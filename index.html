@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HS ERP CLL - Inventory Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: {
+      sky: { 50:'#eef3ff',100:'#dfe8ff',200:'#c3d3fb',300:'#98b2f3',400:'#6288e6',500:'#3560cc',600:'#1e44a8',700:'#17378a',800:'#122b6c',900:'#0d2054',950:'#08153a' },
+      slate: { 50:'#f2f5fb',100:'#e6ecf6',700:'#2a3b63',800:'#15234d',900:'#0b1a42',950:'#06112f' }
+    } } } };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
-    .loader { border-top-color: #0284c7; animation: spinner 0.8s linear infinite; }
+    .loader { border-top-color: #1e44a8; animation: spinner 0.8s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   </style>
 </head>
@@ -28,9 +34,9 @@
   <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950 p-4">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
       <div class="bg-slate-900 p-8 text-center">
-        <div class="w-16 h-16 bg-sky-500/20 border border-sky-400/30 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl">📦</div>
+        <div class="bg-white rounded-2xl px-6 py-3 inline-flex items-center justify-center mb-4 shadow-lg"><img class="brand-logo h-14 w-auto" alt="Chughtai Healthcare"></div>
         <h1 class="text-2xl font-black text-white tracking-tight">HS ERP CLL</h1>
-        <p class="text-xs text-sky-300 font-semibold mt-1">Office & Rider Inventory Management System</p>
+        <p class="text-xs text-sky-300 font-semibold mt-1">Chughtai Healthcare Lahore — Inventory Management System</p>
       </div>
       <div class="p-8 space-y-5">
         <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold p-3 rounded-xl text-center">Invalid Username Or Password!</div>
@@ -42,7 +48,12 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label>
           <input type="password" id="loginPassword" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500">
         </div>
-        <button onclick="handleLogin()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3.5 rounded-xl text-sm transition shadow-lg shadow-sky-600/30">🔐 Sign In To Portal</button>
+        <div id="loginOtpBox" class="hidden">
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Admin Verification Code (OTP)</label>
+          <input type="text" id="loginOtp" inputmode="numeric" maxlength="6" placeholder="------" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-lg tracking-[0.5em] text-center font-black">
+          <p id="loginOtpInfo" class="text-[11px] text-slate-500 mt-1"></p>
+        </div>
+        <button id="loginBtn" onclick="handleLogin()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3.5 rounded-xl text-sm transition shadow-lg shadow-sky-600/30">🔐 Sign In To Portal</button>
         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
           <button type="button" onclick="openRecoverPasswordModal()" class="text-sky-700 hover:text-sky-900 font-bold underline underline-offset-2">🔄 Recover Password</button>
           <button type="button" onclick="openCreateLoginModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-2 rounded-xl transition">➕ Create New Login</button>
@@ -59,10 +70,10 @@
     <aside id="sidebar" class="fixed inset-y-0 left-0 flex flex-col w-72 bg-slate-900 text-slate-300 min-h-screen p-5 space-y-6 shrink-0 z-40 transition-transform duration-200 -translate-x-full shadow-2xl overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-4">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-md">HS</div>
+          <div class="bg-white rounded-lg px-2 py-1.5 flex items-center shadow-md"><img class="brand-logo h-8 w-auto" alt="Chughtai Healthcare"></div>
           <div>
             <h2 class="font-black text-white text-base leading-tight">HS ERP CLL</h2>
-            <p class="text-[11px] text-sky-400 font-semibold">Inventory Control</p>
+            <p class="text-[11px] text-sky-300 font-semibold">Inventory Control</p>
           </div>
         </div>
         <button onclick="closeSidebar()" class="text-slate-400 hover:text-white font-bold px-2 py-1 rounded hover:bg-slate-800">✕</button>
@@ -90,6 +101,7 @@
 
       <!-- FOOTER ACTIONS -->
       <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>⚙️</span> Settings</button>
         <button onclick="openPasswordModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>🔑</span> Change Password</button>
         <button onclick="logout()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold transition"><span>🚪</span> Logout</button>
       </div>
@@ -108,6 +120,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2.5">
+          <img class="brand-logo h-9 w-auto hidden md:block" alt="Chughtai Healthcare">
           <button onclick="loadData(true)" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5"><span>🔄</span> Sync Now</button>
           <button onclick="logout()" class="lg:hidden bg-rose-100 text-rose-700 font-bold px-3 py-2 rounded-xl text-xs">Logout</button>
         </div>
@@ -452,7 +465,8 @@
             </div>
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
-            <h3 class="font-bold text-slate-800 text-lg mb-4">Office Inventory Issued Records</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Office Inventory Issued Records</h3>
+              <button onclick="openBulkRecordModal('issued')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></div>
             <div id="issuedRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
           </div>
         </section>
@@ -486,7 +500,8 @@
             </div>
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
-            <h3 class="font-bold text-slate-800 text-lg mb-4">Daily Consumption Records</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Daily Consumption Records</h3>
+              <button onclick="openBulkRecordModal('consumed')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></div>
             <div id="consumptionRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
           </div>
         </section>
@@ -818,14 +833,123 @@
     </div>
   </div>
 
+<!-- Settings (profile / email / password / admin security) -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6">
+      <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">⚙️ Settings</h3><button onclick="closeSettingsModal()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div id="settingsMsg" class="hidden text-xs font-bold p-3 rounded-xl"></div>
+
+        <div id="setProfileBox" class="space-y-2">
+          <h4 class="font-bold text-slate-900 text-sm">👤 Profile</h4>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Employee ID</label><input id="setEmpId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Name</label><input id="setEmpName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><input id="setEmpRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"></div>
+          </div>
+          <p class="text-[11px] text-slate-500">Name، Employee ID اور Region صرف ایڈمن تبدیل کر سکتا ہے۔</p>
+        </div>
+
+        <div class="space-y-2 border-t border-slate-100 pt-4">
+          <h4 id="setEmailTitle" class="font-bold text-slate-900 text-sm">📧 Email</h4>
+          <p id="setEmailCurrent" class="text-[11px] text-slate-500"></p>
+          <div class="flex gap-2">
+            <input type="email" id="setEmail" placeholder="new@example.com" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            <button type="button" onclick="sendSettingsOtp()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 rounded-xl text-xs whitespace-nowrap transition">📧 Send OTP</button>
+          </div>
+          <div id="setOtpBox" class="hidden space-y-2">
+            <input type="text" id="setOtp" inputmode="numeric" maxlength="6" placeholder="------" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-lg tracking-[0.5em] text-center font-black">
+            <button type="button" onclick="saveSettingsEmail()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">✅ Verify OTP & Save Email</button>
+          </div>
+        </div>
+
+        <div id="setEmpPassBox" class="space-y-2 border-t border-slate-100 pt-4">
+          <h4 class="font-bold text-slate-900 text-sm">🔑 Change Password</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="password" id="setNewPass" placeholder="New password" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            <input type="password" id="setConfirmPass" placeholder="Confirm password" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+          <button type="button" onclick="saveEmpPassword()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition">Save Password</button>
+        </div>
+
+        <div id="setAdminBox" class="hidden space-y-5">
+          <div id="setAuthBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+            <p class="text-xs font-bold text-amber-900">🛡️ Settings 2FA آن ہے: نیچے کوئی بھی تبدیلی کرنے سے پہلے Admin Email پر آیا Security Code درج کریں۔</p>
+            <div class="flex gap-2">
+              <input type="text" id="setAuthOtp" inputmode="numeric" maxlength="6" placeholder="Security code" class="flex-1 min-w-0 bg-white border border-amber-300 rounded-lg px-3 py-2 text-sm font-bold text-center">
+              <button type="button" onclick="sendAuthOtp()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 rounded-lg text-xs whitespace-nowrap">📧 Send Code</button>
+            </div>
+          </div>
+          <div class="space-y-2 border-t border-slate-100 pt-4">
+            <h4 class="font-bold text-slate-900 text-sm">🔐 Two-Factor Authentication (Admin)</h4>
+            <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="set2faLogin" class="mt-0.5"> <span>Admin Login پر OTP لازمی (Login 2FA)</span></label>
+            <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="set2faSettings" class="mt-0.5"> <span>Admin Settings / Password تبدیل کرنے پر OTP لازمی (Settings 2FA)</span></label>
+            <p class="text-[11px] text-slate-500">آن کرنے کے لیے پہلے اوپر Admin Email محفوظ کریں۔ OTP اسی ای میل پر آئے گا۔</p>
+            <button type="button" onclick="saveAdmin2fa()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition">💾 Save 2FA Options</button>
+          </div>
+          <div class="space-y-2 border-t border-slate-100 pt-4">
+            <h4 class="font-bold text-slate-900 text-sm">🔑 Change Admin Password</h4>
+            <input type="password" id="setAdminOld" placeholder="Current admin password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="password" id="setAdminNew" placeholder="New (min 6)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <input type="password" id="setAdminConfirm" placeholder="Confirm" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <button type="button" onclick="saveAdminPassword()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition">Save Admin Password</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forced password change (riders, first login / default password) -->
+  <div id="forcePasswordModal" class="hidden fixed inset-0 bg-slate-950/90 z-[90] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white p-5"><h3 class="font-bold text-base">🔒 نیا پاسورڈ سیٹ کریں</h3><p class="text-xs text-sky-200 mt-1">سیکیورٹی کے لیے ڈیفالٹ / ایڈمن کا دیا ہوا پاسورڈ تبدیل کرنا لازمی ہے۔ "12345" نہیں چلے گا۔</p></div>
+      <div class="p-6 space-y-3">
+        <div id="forceMsg" class="hidden text-xs font-bold p-3 rounded-xl"></div>
+        <input type="password" id="forceNewPass" placeholder="New password (min 4)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+        <input type="password" id="forceConfirmPass" placeholder="Confirm new password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+        <button onclick="submitForcePassword()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-sm transition">✅ Save & Continue</button>
+        <button onclick="logout()" class="w-full text-xs font-bold text-rose-600 hover:text-rose-800 py-1">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk add Issued / Consumption from Excel -->
+  <div id="bulkRecordModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6">
+      <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 id="bulkRecTitle" class="font-bold text-lg">📤 Bulk Add</h3><button onclick="closeBulkRecordModal()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <p id="bulkRecHelp" class="text-xs text-slate-600 leading-relaxed"></p>
+        <div class="flex flex-wrap gap-2 items-center">
+          <button onclick="downloadRecordTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 rounded-lg text-xs transition">📥 Download Template</button>
+          <input type="file" id="bulkRecFile" accept=".xlsx,.xls,.csv" onchange="parseBulkRecordFile()" class="flex-1 min-w-[180px] bg-slate-50 border border-slate-300 rounded-lg p-1.5 text-xs">
+        </div>
+        <div id="bulkRecPreview" class="hidden space-y-2 text-xs"></div>
+        <button id="bulkRecSubmit" disabled onclick="submitBulkRecords()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl text-sm transition shadow-md">📤 Upload & Save To Sheet</button>
+      </div>
+    </div>
+  </div>
+
 <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykGf3XDxsFZjXmAQAqgtLmECNrDNIYJQhT3l7kKYrDOne0XfbkF1XiTrhMdJtqZBEFJg/exec";
+    const LOGO_URL = "https://chughtailab.com/wp-content/uploads/2023/11/resize-1747284178869867616websitelogo.png";
+    function brandFallbackHtml() {
+      return '<span class="text-center leading-tight inline-block"><span class="block font-black tracking-wider text-sky-800 text-lg">CHUGHTAI</span><span class="block text-[9px] tracking-[0.3em] font-bold text-slate-500">HEALTHCARE</span></span>';
+    }
+    function initBrand() {
+      document.querySelectorAll('img.brand-logo').forEach(img => {
+        const fb = () => { const w = document.createElement('div'); w.innerHTML = brandFallbackHtml(); img.replaceWith(w.firstChild); };
+        if (!LOGO_URL) { fb(); return; }
+        img.onerror = fb; img.src = LOGO_URL;
+      });
+    }
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzASuboguVyysI5zv1EZ7AunStz107inuA5keiTA832jkOlhivHH7OnAK_4aO0qMRvWUA/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
-    let rawDeviceReqs = [], empEmailMap = {}, deviceStatus = "active", authExpiredShown = false;
+    let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
     let isSyncing = false, pendingSync = false;
     let activeKpiFilter = null;
@@ -834,7 +958,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS"];
-    const MODAL_IDS = ['demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -898,10 +1022,10 @@
     }
     function deviceInfoStr() { return (navigator.userAgent || "").slice(0, 100); }
     function getToken() { try { return localStorage.getItem('erp_token') || ""; } catch (_e) { return ""; } }
-    function handleAuthExpired() {
+    function handleAuthExpired(msg) {
       if (authExpiredShown) return;
       authExpiredShown = true;
-      alert("آپ کا سیشن ختم ہو گیا ہے۔ براہ کرم دوبارہ لاگ ان کریں۔");
+      alert(msg || "آپ کا سیشن ختم ہو گیا ہے۔ براہ کرم دوبارہ لاگ ان کریں۔");
       logout();
     }
 
@@ -909,7 +1033,7 @@
     async function apiGet() {
       const res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow" });
       const data = await res.json();
-      if (data && data.code === "AUTH") { handleAuthExpired(); throw new Error("Session expired"); }
+      if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
       if (data && data.status === "error") throw new Error(data.message || "Server error");
       return data;
     }
@@ -924,7 +1048,7 @@
         let d;
         try { d = JSON.parse(text); }
         catch (_e) { throw new Error("Server ne unexpected jawab diya. Apps Script Deployment me 'Who has access: Anyone' check karein."); }
-        if (d && d.code === "AUTH") { handleAuthExpired(); throw new Error(d.message || "Session expired"); }
+        if (d && d.code === "AUTH") { handleAuthExpired(/deactivated/i.test(d.message || "") ? d.message : ""); throw new Error(d.message || "Session expired"); }
         if (!d || d.status !== "success") throw new Error((d && d.message) || "Server Error");
         return d;
       } catch (err) {
@@ -943,6 +1067,7 @@
 
     /* ---------- init ---------- */
     window.onload = function () {
+      initBrand();
       ['modalDate', 'reqDate', 'demandDate', 'adminConsDate'].forEach(id => { document.getElementById(id).valueAsDate = new Date(); });
 
       document.addEventListener('click', function (e) {
@@ -997,7 +1122,7 @@
 
     /* ---------- employees parsing ---------- */
     function parseEmployees(rows) {
-      const out = { map: {}, reg: {}, pass: {}, email: {} };
+      const out = { map: {}, reg: {}, pass: {}, email: {}, status: {} };
       if (!rows || rows.length < 2) return out;
       const eh = rows[0].map(h => h ? h.toString().trim().toLowerCase() : "");
       let idIdx = eh.findIndex(h => ["id", "emp id", "empid", "employee id", "employeeid", "rider id"].includes(h));
@@ -1005,6 +1130,7 @@
       let regIdx = eh.findIndex(h => ["region", "area", "center"].includes(h));
       let passIdx = eh.findIndex(h => ["password", "pass"].includes(h));
       const emailIdx = eh.findIndex(h => ["email", "email id", "emailid", "e-mail"].includes(h));
+      const statusIdx = eh.findIndex(h => ["status", "login status"].includes(h));
       if (idIdx === -1) idIdx = 1; if (nameIdx === -1) nameIdx = 0; if (regIdx === -1) regIdx = 2; if (passIdx === -1) passIdx = 3;
       for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
@@ -1015,6 +1141,7 @@
         out.reg[id] = row[regIdx] ? cleanRegion(row[regIdx]) : "Center 1";
         out.pass[id] = row[passIdx] ? row[passIdx].toString().trim() : "";
         out.email[id] = (emailIdx !== -1 && row[emailIdx]) ? row[emailIdx].toString().trim() : "";
+        out.status[id] = (statusIdx !== -1 && row[statusIdx]) ? row[statusIdx].toString().trim() : "Active";
       }
       return out;
     }
@@ -1025,6 +1152,7 @@
       localStorage.setItem('erp_role', result.role);
       localStorage.setItem('erp_token', result.token || "");
       deviceStatus = result.deviceStatus || "active";
+      if (result.mustChange) localStorage.setItem('erp_must', '1'); else localStorage.removeItem('erp_must');
       if (result.role === 'admin') {
         localStorage.setItem('logged_id', 'Admin');
         localStorage.setItem('logged_name', 'Administrator');
@@ -1037,30 +1165,67 @@
       loadDataAndInitSession();
     }
 
+    async function postRaw(payload) {
+      const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" });
+      return JSON.parse(await res.text());
+    }
+    function showLoginError(msg) {
+      const errBox = document.getElementById('loginError');
+      errBox.innerText = msg; errBox.classList.remove('hidden');
+    }
+    function resetLoginStep() {
+      loginChallenge = "";
+      document.getElementById('loginOtpBox').classList.add('hidden');
+      document.getElementById('loginOtp').value = "";
+      document.getElementById('loginBtn').innerText = "🔐 Sign In To Portal";
+      ['loginUser', 'loginPassword'].forEach(id => { document.getElementById(id).disabled = false; });
+    }
+
     async function handleLogin() {
+      document.getElementById('loginError').classList.add('hidden');
+
+      // step 2 (admin two-factor): verify the e-mailed code
+      if (loginChallenge) {
+        const otp = document.getElementById('loginOtp').value.trim();
+        if (!/^\d{6}$/.test(otp)) { showLoginError("6 ہندسوں کا کوڈ درج کریں۔"); return; }
+        showLoader("Verifying Code...");
+        let r2;
+        try { r2 = await postRaw({ type: "login_verify", challenge: loginChallenge, otp }); }
+        catch (e) { hideLoader(); alert("Login Error: server tak rasai nahi ho saki."); return; }
+        hideLoader();
+        if (r2 && r2.status === "success") { resetLoginStep(); startSession(r2); return; }
+        showLoginError((r2 && r2.message) || "Invalid code");
+        if (r2 && (r2.code === "BAD_CREDENTIALS" || (r2.code === "OTP" && /expired|too many/i.test(r2.message || "")))) resetLoginStep();
+        return;
+      }
+
       const username = document.getElementById('loginUser').value.trim();
       const pass = document.getElementById('loginPassword').value.trim();
-      const errBox = document.getElementById('loginError');
-      errBox.classList.add('hidden');
       if (!username || !pass) { alert("Please Enter Username And Password."); return; }
 
       showLoader("Verifying Credentials...");
       let result = null;
       try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ type: "login", username, password: pass, deviceId: getDeviceId(), deviceInfo: deviceInfoStr() }), redirect: "follow"
-        });
-        result = JSON.parse(await res.text());
+        result = await postRaw({ type: "login", username, password: pass, deviceId: getDeviceId(), deviceInfo: deviceInfoStr() });
       } catch (e) {
         hideLoader();
         alert("Login Error: server tak rasai nahi ho saki.\n\nInternet connection aur Apps Script Deployment ('Who has access: Anyone') check karein.");
         return;
       }
       hideLoader();
-      if (result && result.status === "success") { startSession(result); return; }
-      errBox.innerText = (result && result.code && result.code !== "BAD_CREDENTIALS" && result.message) ? result.message : "Invalid Username Or Password!";
-      errBox.classList.remove('hidden');
+      if (result && result.status === "success") {
+        if (result.needOtp) {
+          loginChallenge = result.challenge;
+          document.getElementById('loginOtpBox').classList.remove('hidden');
+          document.getElementById('loginOtpInfo').innerText = `کوڈ ${result.maskedEmail || 'admin email'} پر بھیج دیا گیا ہے (10 منٹ)۔`;
+          document.getElementById('loginBtn').innerText = "✅ Verify Code & Sign In";
+          ['loginUser', 'loginPassword'].forEach(id => { document.getElementById(id).disabled = true; });
+          document.getElementById('loginOtp').focus();
+          return;
+        }
+        startSession(result); return;
+      }
+      showLoginError((result && result.code && result.code !== "BAD_CREDENTIALS" && result.message) ? result.message : "Invalid Username Or Password!");
     }
 
     function logout() {
@@ -1068,7 +1233,7 @@
         const t = getToken();
         if (t) fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "logout", token: t }), keepalive: true }).catch(() => {});
       } catch (_e) {}
-      ['erp_role', 'erp_token', 'logged_id', 'logged_name', 'logged_reg'].forEach(k => localStorage.removeItem(k));
+      ['erp_role', 'erp_token', 'erp_must', 'logged_id', 'logged_name', 'logged_reg'].forEach(k => localStorage.removeItem(k));
       setTimeout(() => location.reload(), 150);
     }
 
@@ -1092,6 +1257,7 @@
         const empId = localStorage.getItem('logged_id') || '';
         document.getElementById('welcomeEmpTitle').innerText = `خوش آمدید! ${empName} (${empId})`;
         document.getElementById('pageTitle').innerText = `Rider Portal - ${empName}`;
+        if (localStorage.getItem('erp_must') === '1') showForcePassword();
         loadData(true);
       } else {
         logout();
@@ -1181,6 +1347,10 @@
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
         if (data.deviceStatus) deviceStatus = data.deviceStatus;
+        if (localStorage.getItem('erp_role') === 'employee') {
+          if (data.mustChange) { localStorage.setItem('erp_must', '1'); showForcePassword(); }
+          else localStorage.removeItem('erp_must');
+        }
 
         // normalized, de-duplicated item list
         const seen = new Set();
@@ -1197,7 +1367,7 @@
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
         const emp = parseEmployees(rawEmployees);
-        empMap = emp.map; empRegionMap = emp.reg; empPassMap = emp.pass; empEmailMap = emp.email;
+        empMap = emp.map; empRegionMap = emp.reg; empPassMap = emp.pass; empEmailMap = emp.email; empStatusMap = emp.status;
 
         // riders that appear in history sheets but not in Employees (display only; no login created)
         const recoverFromSheet = (rows, idCol, nameCol, regCol) => {
@@ -1775,10 +1945,10 @@
         let totIssued = 0, totUsed = 0;
         fieldCategories.forEach(cat => { totIssued += item.items[cat].issued; totUsed += item.items[cat].used; });
         return `
-          <tr class="hover:bg-slate-50 transition">
+          <tr class="hover:bg-slate-50 transition ${isInactiveEmp(item.id) ? 'opacity-60 bg-rose-50/40' : ''}">
             <td class="p-4 font-bold text-sky-700">${esc(cleanRegion(item.region))}</td>
             <td class="p-4 font-semibold text-slate-700">${esc(item.id)}</td>
-            <td class="p-4 font-medium text-slate-900">${T(item.name)}</td>
+            <td class="p-4 font-medium text-slate-900">${T(item.name)}${isInactiveEmp(item.id) ? ' <span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">Inactive</span>' : ''}</td>
             <td class="p-4 text-center text-slate-600">${totIssued}</td>
             <td class="p-4 text-center text-slate-600">${totUsed}</td>
             <td class="p-4 text-center font-bold text-slate-900">${totIssued - totUsed}</td>
@@ -1786,6 +1956,8 @@
               <button data-id="${esc(item.id)}" onclick="openEmployeeFormModal(this.dataset.id)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">✏️ Edit / Login</button>
               <button data-id="${esc(item.id)}" onclick="openRiderHistory(this.dataset.id)" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">History</button>
               <button data-id="${esc(item.id)}" onclick="resetRiderDevice(this.dataset.id)" title="Registered device hata do (agla login naya device ban jaye ga)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">📱 Reset Device</button>
+              <button data-id="${esc(item.id)}" onclick="toggleRiderStatus(this.dataset.id)" class="${isInactiveEmp(item.id) ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-orange-100 hover:bg-orange-200 text-orange-800'} font-bold px-3 py-1.5 rounded-xl text-xs transition">${isInactiveEmp(item.id) ? '✅ Activate' : '⛔ Deactivate'}</button>
+              <button data-id="${esc(item.id)}" onclick="removeRider(this.dataset.id)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">🗑️ Remove</button>
             </td>
           </tr>`;
       }).join("");
@@ -1886,6 +2058,7 @@
 
     /* ---------- passwords ---------- */
     function openPasswordModal() {
+      if (localStorage.getItem('erp_role') === 'admin') { openSettingsModal(); return; }
       document.getElementById('newPasswordInput').value = "";
       document.getElementById('confirmPasswordInput').value = "";
       document.getElementById('passwordModal').classList.remove('hidden');
@@ -2244,6 +2417,7 @@
       let hasDefaulter = false;
       const summary = computeRiderSummary();
       Object.values(summary).forEach(emp => {
+        if (isInactiveEmp(emp.id)) return;
         fieldCategories.forEach(cat => {
           const bal = emp.items[cat].issued - emp.items[cat].used;
           if (bal <= (itemThresholds[cat] || 5)) hasDefaulter = true;
@@ -2262,6 +2436,7 @@
       const summary = computeRiderSummary();
       let html = "", count = 0;
       Object.values(summary).forEach(emp => {
+        if (isInactiveEmp(emp.id)) return;
         const itemData = emp.items[selectedItem] || { issued: 0, used: 0 };
         const bal = itemData.issued - itemData.used;
         if (bal <= limit) {
@@ -2417,6 +2592,310 @@
       }
       t.innerText = msg; t.classList.remove('hidden');
       clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), ms || 2800);
+    }
+
+
+    /* ---------- v3: rider status ---------- */
+    function isInactiveEmp(id) { return (empStatusMap[id] || "").toString().toUpperCase() === "INACTIVE"; }
+
+    async function toggleRiderStatus(empId) {
+      const makeInactive = !isInactiveEmp(empId);
+      const msg = makeInactive
+        ? `${empId} کا لاگ ان ڈی ایکٹیویٹ کر دیں؟ وہ لاگ ان نہیں کر سکے گا (ریکارڈ اور ہسٹری محفوظ رہے گی)۔`
+        : `${empId} کا لاگ ان دوبارہ ایکٹیویٹ کر دیں؟`;
+      if (!confirm(msg)) return;
+      showLoader(makeInactive ? "Deactivating Login..." : "Activating Login...");
+      try {
+        await apiPost({ type: "set_employee_status", empId, active: !makeInactive }, { strict: true });
+        await loadData(true);
+        toast(makeInactive ? "⛔ لاگ ان ڈی ایکٹیویٹ ہو گیا" : "✅ لاگ ان ایکٹیویٹ ہو گیا");
+      } catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+
+    async function removeRider(empId) {
+      const typed = prompt(`⚠️ ${empId} کا لاگ ان Employees شیٹ سے مستقل ہٹا دیا جائے گا (Issued / Consumption ہسٹری رہے گی)۔\nعارضی بندش کے لیے "Deactivate" استعمال کریں۔\n\nتصدیق کے لیے Employee ID ٹائپ کریں:`);
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== String(empId).toLowerCase()) { alert("ID میچ نہیں ہوئی، کچھ ڈیلیٹ نہیں ہوا۔"); return; }
+      showLoader("Removing Rider Login...");
+      try {
+        await apiPost({ type: "delete_employee", empId }, { strict: true });
+        await loadData(true);
+        toast("🗑️ رائیڈر کا لاگ ان ہٹا دیا گیا");
+      } catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+
+    /* ---------- v3: forced password change ---------- */
+    function showForcePassword() {
+      ['forceNewPass', 'forceConfirmPass'].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById('forcePasswordModal').classList.remove('hidden');
+    }
+    async function submitForcePassword() {
+      const p1 = document.getElementById('forceNewPass').value.trim();
+      const p2 = document.getElementById('forceConfirmPass').value.trim();
+      if (p1.length < 4) { boxMsg('forceMsg', "پاسورڈ کم از کم 4 حروف کا ہو۔", false); return; }
+      if (p1 === "12345") { boxMsg('forceMsg', "یہ ڈیفالٹ پاسورڈ ہے، کوئی دوسرا پاسورڈ چنیں۔", false); return; }
+      if (p1 !== p2) { boxMsg('forceMsg', "دونوں پاسورڈ آپس میں میچ نہیں کر رہے!", false); return; }
+      showLoader("Saving New Password...");
+      try {
+        await apiPost({ type: "update_password", empId: localStorage.getItem('logged_id'), newPassword: p1 }, { strict: true });
+        localStorage.removeItem('erp_must');
+        document.getElementById('forcePasswordModal').classList.add('hidden');
+        await loadData(true);
+        alert("✅ آپ کا نیا پاسورڈ محفوظ ہو گیا۔ اگلی بار اسی سے لاگ ان کریں۔");
+      } catch (e) { hideLoader(); boxMsg('forceMsg', "❌ " + e.message, false); }
+    }
+
+    /* ---------- v3: settings ---------- */
+    let adminSet = { hasEmail: false, maskedEmail: "", login2fa: false, settings2fa: false };
+    function setMsg(text, okFlag) { boxMsg('settingsMsg', text, okFlag); }
+    function isAdminRole() { return localStorage.getItem('erp_role') === 'admin'; }
+
+    async function openSettingsModal() {
+      closeSidebar();
+      document.getElementById('settingsMsg').classList.add('hidden');
+      ['setOtp', 'setNewPass', 'setConfirmPass', 'setAdminOld', 'setAdminNew', 'setAdminConfirm', 'setAuthOtp', 'setEmail'].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById('setOtpBox').classList.add('hidden');
+      const admin = isAdminRole();
+      document.getElementById('setProfileBox').classList.toggle('hidden', admin);
+      document.getElementById('setEmpPassBox').classList.toggle('hidden', admin);
+      document.getElementById('setAdminBox').classList.toggle('hidden', !admin);
+      document.getElementById('settingsModal').classList.remove('hidden');
+      if (admin) {
+        document.getElementById('setEmailTitle').innerText = "📧 Admin Email (OTP / 2FA کے لیے)";
+        document.getElementById('setEmailCurrent').innerText = "Loading...";
+        try { await loadAdminSettings(); } catch (e) { setMsg("❌ " + e.message, false); }
+      } else {
+        const id = localStorage.getItem('logged_id') || "";
+        document.getElementById('setEmpId').value = id;
+        document.getElementById('setEmpName').value = toTitleCase(localStorage.getItem('logged_name') || "");
+        document.getElementById('setEmpRegion').value = cleanRegion(localStorage.getItem('logged_reg'));
+        document.getElementById('setEmailTitle').innerText = "📧 Email";
+        document.getElementById('setEmailCurrent').innerText = empEmailMap[id] ? `موجودہ ای میل: ${empEmailMap[id]}` : "اس اکاؤنٹ پر ابھی ای میل محفوظ نہیں۔";
+      }
+    }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+    async function loadAdminSettings() {
+      const r = await apiPost({ type: "admin_settings", action: "status" }, { strict: true });
+      adminSet = { hasEmail: !!r.hasEmail, maskedEmail: r.maskedEmail || "", login2fa: !!r.login2fa, settings2fa: !!r.settings2fa };
+      document.getElementById('setEmailCurrent').innerText = adminSet.hasEmail ? `موجودہ Admin Email: ${adminSet.maskedEmail}` : "Admin Email ابھی محفوظ نہیں۔ 2FA کے لیے پہلے ای میل محفوظ کریں۔";
+      document.getElementById('set2faLogin').checked = adminSet.login2fa;
+      document.getElementById('set2faSettings').checked = adminSet.settings2fa;
+      document.getElementById('setAuthBox').classList.toggle('hidden', !adminSet.settings2fa);
+    }
+
+    function authOtpValue() {
+      if (!adminSet.settings2fa) return { ok: true, val: "" };
+      const v = document.getElementById('setAuthOtp').value.trim();
+      if (!/^\d{6}$/.test(v)) { setMsg("پہلے 'Send Code' دبائیں اور Admin Email پر آیا 6 ہندسوں کا Security Code درج کریں۔", false); return { ok: false }; }
+      return { ok: true, val: v };
+    }
+    async function sendAuthOtp() {
+      showLoader("Sending Code...");
+      try {
+        const r = await apiPost({ type: "admin_settings", action: "send_code" }, { strict: true });
+        hideLoader(); setMsg(`✅ Security code ${r.maskedEmail || ''} پر بھیج دیا گیا ہے۔`, true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    async function sendSettingsOtp() {
+      const email = document.getElementById('setEmail').value.trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) { setMsg("درست Email درج کریں۔", false); return; }
+      showLoader("Sending OTP...");
+      try {
+        const r = isAdminRole()
+          ? await apiPost({ type: "admin_settings", action: "send_code", newEmail: email }, { strict: true })
+          : await apiPost({ type: "send_otp", purpose: "change_email", email }, { strict: true });
+        hideLoader();
+        document.getElementById('setOtpBox').classList.remove('hidden');
+        setMsg(`✅ OTP ${r.maskedEmail || email} پر بھیج دیا گیا ہے۔ 10 منٹ میں درج کریں۔`, true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    async function saveSettingsEmail() {
+      const email = document.getElementById('setEmail').value.trim().toLowerCase();
+      const otp = document.getElementById('setOtp').value.trim();
+      if (!EMAIL_RE.test(email)) { setMsg("درست Email درج کریں۔", false); return; }
+      if (!/^\d{6}$/.test(otp)) { setMsg("6 ہندسوں کا OTP درج کریں۔", false); return; }
+      const admin = isAdminRole();
+      let payload;
+      if (admin) {
+        const a = authOtpValue(); if (!a.ok) return;
+        payload = { type: "admin_settings", action: "set_email", newEmail: email, otp, authOtp: a.val };
+      } else payload = { type: "update_profile", email, otp };
+      showLoader("Saving Email...");
+      try {
+        await apiPost(payload, { strict: true });
+        hideLoader();
+        if (admin) await loadAdminSettings(); else { empEmailMap[localStorage.getItem('logged_id')] = email; document.getElementById('setEmailCurrent').innerText = `موجودہ ای میل: ${email}`; }
+        document.getElementById('setOtpBox').classList.add('hidden');
+        document.getElementById('setOtp').value = ""; document.getElementById('setAuthOtp').value = "";
+        setMsg("✅ ای میل محفوظ ہو گئی۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    async function saveEmpPassword() {
+      const p1 = document.getElementById('setNewPass').value.trim();
+      const p2 = document.getElementById('setConfirmPass').value.trim();
+      if (p1.length < 4) { setMsg("پاسورڈ کم از کم 4 حروف کا ہو۔", false); return; }
+      if (p1 === "12345") { setMsg("یہ ڈیفالٹ پاسورڈ ہے، کوئی دوسرا پاسورڈ چنیں۔", false); return; }
+      if (p1 !== p2) { setMsg("دونوں پاسورڈ آپس میں میچ نہیں کر رہے!", false); return; }
+      showLoader("Saving Password...");
+      try {
+        await apiPost({ type: "update_password", empId: localStorage.getItem('logged_id'), newPassword: p1 }, { strict: true });
+        hideLoader(); document.getElementById('setNewPass').value = ""; document.getElementById('setConfirmPass').value = "";
+        setMsg("✅ پاسورڈ اپ ڈیٹ ہو گیا۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    async function saveAdmin2fa() {
+      const a = authOtpValue(); if (!a.ok) return;
+      showLoader("Saving 2FA Options...");
+      try {
+        await apiPost({ type: "admin_settings", action: "set_2fa", login2fa: document.getElementById('set2faLogin').checked,
+          settings2fa: document.getElementById('set2faSettings').checked, authOtp: a.val }, { strict: true });
+        await loadAdminSettings(); document.getElementById('setAuthOtp').value = "";
+        hideLoader(); setMsg("✅ 2FA آپشنز محفوظ ہو گئے۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    async function saveAdminPassword() {
+      const oldP = document.getElementById('setAdminOld').value.trim();
+      const n1 = document.getElementById('setAdminNew').value.trim();
+      const n2 = document.getElementById('setAdminConfirm').value.trim();
+      if (!oldP) { setMsg("موجودہ Admin پاسورڈ درج کریں۔", false); return; }
+      if (n1.length < 6) { setMsg("Admin پاسورڈ کم از کم 6 حروف کا ہونا چاہیے۔", false); return; }
+      if (n1 !== n2) { setMsg("دونوں پاسورڈ آپس میں میچ نہیں کر رہے!", false); return; }
+      const a = authOtpValue(); if (!a.ok) return;
+      showLoader("Updating Admin Password...");
+      try {
+        await apiPost({ type: "change_admin_password", oldPassword: oldP, newPassword: n1, authOtp: a.val }, { strict: true });
+        hideLoader();
+        ['setAdminOld', 'setAdminNew', 'setAdminConfirm', 'setAuthOtp'].forEach(id => { document.getElementById(id).value = ""; });
+        setMsg("✅ Admin پاسورڈ تبدیل ہو گیا۔ اگلی بار نئے پاسورڈ سے لاگ ان کریں۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
+    /* ---------- v3: bulk add Issued / Consumption from Excel ---------- */
+    let bulkRec = { kind: "", rows: [] };
+    function openBulkRecordModal(kind) {
+      bulkRec = { kind, rows: [] };
+      document.getElementById('bulkRecTitle').innerText = kind === 'issued' ? '📤 Bulk Add — Inventory Issued' : '📤 Bulk Add — Daily Consumption';
+      document.getElementById('bulkRecHelp').innerHTML = (kind === 'issued'
+        ? "Template میں <b>Date, Emp ID</b> اور آئٹمز کے کالمز ہیں۔ "
+        : "Template میں <b>Date, Emp ID, Case Number</b> اور آئٹمز کے کالمز ہیں۔ ")
+        + "Date کا فارمیٹ <b>YYYY-MM-DD</b> یا <b>DD/MM/YYYY</b> ہو۔ Emp Name اور Region شیٹ میں رائیڈر کے ریکارڈ سے خود بھر جائیں گے۔ "
+        + "<b>موجودہ ریکارڈز برقرار رہتے ہیں، نئی قطاریں شامل ہوتی ہیں۔</b> کوئی ایک قطار غلط ہوئی تو پوری فائل مسترد ہو گی اور کچھ سیو نہیں ہوگا۔"
+        + (kind === 'issued' ? " Issued میں Demand Room کا اسٹاک بھی چیک ہوتا ہے۔" : "");
+      document.getElementById('bulkRecFile').value = "";
+      document.getElementById('bulkRecPreview').classList.add('hidden');
+      document.getElementById('bulkRecSubmit').disabled = true;
+      document.getElementById('bulkRecordModal').classList.remove('hidden');
+    }
+    function closeBulkRecordModal() { document.getElementById('bulkRecordModal').classList.add('hidden'); }
+
+    function downloadRecordTemplate() {
+      const head = ["Date", "Emp ID"].concat(bulkRec.kind === 'consumed' ? ["Case Number"] : []).concat(allCategories.map(c => toTitleCase(c)));
+      const ws = XLSX.utils.aoa_to_sheet([head]);
+      ws['!cols'] = head.map(() => ({ wch: 16 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, bulkRec.kind === 'issued' ? "Issued" : "Consumption");
+      XLSX.writeFile(wb, bulkRec.kind === 'issued' ? "HS_ERP_Issued_Template.xlsx" : "HS_ERP_Consumption_Template.xlsx");
+    }
+
+    function parseExcelDate(v) {
+      const mk = (y, m, d) => {
+        y = Number(y); m = Number(m); d = Number(d);
+        const t = new Date(y, m - 1, d);
+        if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return "";
+        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      };
+      if (v instanceof Date && !isNaN(v)) return toISODate(v);
+      if (typeof v === 'number' && isFinite(v)) { const d = XLSX.SSF.parse_date_code(v); return d ? mk(d.y, d.m, d.d) : ""; }
+      const s = (v === null || v === undefined ? "" : v).toString().trim();
+      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (m) return mk(m[1], m[2], m[3]);
+      m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+      if (m) return mk(m[3], m[2], m[1]);
+      return "";
+    }
+
+    function parseBulkRecordFile() {
+      const fi = document.getElementById('bulkRecFile');
+      if (!fi.files || !fi.files.length) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+          buildBulkPreview(rows);
+        } catch (err) { alert("❌ " + (err.message || err)); }
+      };
+      reader.readAsArrayBuffer(fi.files[0]);
+    }
+
+    function buildBulkPreview(rows) {
+      const kind = bulkRec.kind;
+      const box = document.getElementById('bulkRecPreview');
+      const submit = document.getElementById('bulkRecSubmit');
+      bulkRec.rows = []; submit.disabled = true;
+      const hdr = (rows[0] || []).map(norm);
+      const dateCol = hdr.indexOf("DATE");
+      const idCol = hdr.findIndex(h => ["EMP ID", "EMPID", "EMPLOYEE ID", "ID", "RIDER ID"].includes(h));
+      const caseCol = hdr.findIndex(h => ["CASE NUMBER", "CASE NO", "CASE"].includes(h));
+      const ignore = new Set(["DATE", "EMP ID", "EMPID", "EMPLOYEE ID", "ID", "RIDER ID", "CASE NUMBER", "CASE NO", "CASE", "EMP NAME", "EMPLOYEE NAME", "NAME", "RIDER NAME", "REGION", "AREA", "CENTER", "REMARKS", "STATUS"]);
+      const fatal = [];
+      if (dateCol === -1) fatal.push("'Date' کالم نہیں ملا۔");
+      if (idCol === -1) fatal.push("'Emp ID' کالم نہیں ملا۔");
+      if (kind === 'consumed' && caseCol === -1) fatal.push("'Case Number' کالم نہیں ملا۔");
+      const itemCols = [], unknown = [];
+      hdr.forEach((h, c) => { if (!h || ignore.has(h)) return; if (allCategories.includes(h)) itemCols.push([c, h]); else unknown.push(h); });
+      if (unknown.length) fatal.push("نامعلوم آئٹم کالمز (پہلے آئٹم بنائیں یا نام درست کریں): " + unknown.join(", "));
+      if (!itemCols.length && !unknown.length) fatal.push("کوئی آئٹم کالم نہیں ملا۔ Template ڈاؤن لوڈ کریں۔");
+      if (fatal.length) { box.innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-700 font-bold p-3 rounded-xl">${fatal.map(esc).join("<br>")}</div>`; box.classList.remove('hidden'); return; }
+
+      const errors = [], out = [], totals = {};
+      let skipped = 0, minD = "", maxD = "";
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.every(x => x === "" || x === null)) continue;
+        const items = {}; let any = false;
+        itemCols.forEach(([c, h]) => { const q = Number(r[c]); if (q > 0) { items[h] = q; any = true; } });
+        if (!any) { skipped++; continue; }
+        const line = i + 1;
+        const date = parseExcelDate(r[dateCol]);
+        const empId = (r[idCol] === null || r[idCol] === undefined ? "" : r[idCol]).toString().trim();
+        const cn = caseCol !== -1 ? (r[caseCol] === null || r[caseCol] === undefined ? "" : r[caseCol]).toString().trim() : "";
+        if (!date) { errors.push(`Row ${line}: تاریخ درست نہیں`); continue; }
+        if (!empId || empStatusMap[empId] === undefined) { errors.push(`Row ${line}: Employee ID '${empId}' نہیں ملی`); continue; }
+        if (kind === 'consumed' && !cn) { errors.push(`Row ${line}: Case Number خالی ہے`); continue; }
+        Object.keys(items).forEach(k => { totals[k] = (totals[k] || 0) + items[k]; });
+        if (!minD || date < minD) minD = date; if (!maxD || date > maxD) maxD = date;
+        out.push({ line, date, empId, caseNumber: cn, items });
+      }
+      const warns = [];
+      if (kind === 'issued') Object.keys(totals).forEach(k => { const av = demandBalanceMap[k] || 0; if (totals[k] > av) errors.push(`${toTitleCase(k)}: Demand Room میں Available ${av}، فائل میں ${totals[k]}`); });
+      if (out.length > 2000) errors.push("ایک وقت میں زیادہ سے زیادہ 2000 قطاریں۔ فائل تقسیم کریں۔");
+      if (skipped) warns.push(`${skipped} قطاریں (سب مقداریں 0/خالی) چھوڑ دی گئیں۔`);
+      let html = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+        <div class="font-bold text-slate-900">${out.length} valid rows${out.length ? ` • ${esc(minD)} → ${esc(maxD)}` : ''}</div>
+        <div class="flex flex-wrap gap-1.5">${Object.keys(totals).map(k => `<span class="bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-semibold">${T(k)}: ${totals[k]}</span>`).join("")}</div></div>`;
+      if (warns.length) html += `<div class="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-xl">${warns.map(esc).join("<br>")}</div>`;
+      if (errors.length) html += `<div class="bg-rose-50 border border-rose-200 text-rose-700 font-semibold p-3 rounded-xl max-h-40 overflow-y-auto">❌ فائل میں غلطیاں ہیں، ٹھیک کر کے دوبارہ منتخب کریں:<br>${errors.slice(0, 25).map(esc).join("<br>")}${errors.length > 25 ? `<br>... +${errors.length - 25} more` : ''}</div>`;
+      box.innerHTML = html; box.classList.remove('hidden');
+      if (!errors.length && out.length) { bulkRec.rows = out; submit.disabled = false; }
+    }
+
+    async function submitBulkRecords() {
+      if (!bulkRec.rows.length) return;
+      if (!confirm(`${bulkRec.rows.length} ریکارڈز شیٹ میں شامل کیے جائیں گے (موجودہ ریکارڈز برقرار رہیں گے)۔ جاری رکھیں؟`)) return;
+      showLoader("Uploading Records To Sheet...");
+      try {
+        const res = await apiPost({ type: bulkRec.kind === 'issued' ? "bulk_issued_import" : "bulk_consumed_import", rows: bulkRec.rows }, { strict: true });
+        closeBulkRecordModal();
+        await loadData(true);
+        alert(`✅ ${res.count || bulkRec.rows.length} ریکارڈز کامیابی سے شامل ہو گئے۔`);
+      } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
 
     /* ---------- edit / delete Issued + Consumption records ---------- */
