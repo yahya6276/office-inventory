@@ -12,11 +12,33 @@
     } } } };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
     .loader { border-top-color: #1e44a8; animation: spinner 0.8s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    /* sidebar: never blocks the page. On desktop it pushes the content, on phones it overlays without a dimmed backdrop */
+    #contentScrollArea { transition: margin-left .2s ease; }
+    @media (min-width: 1024px) { body.sb-open #contentScrollArea { margin-left: 18rem; } }
+    /* frozen (sticky) columns for the wide data tables */
+    .rawtbl thead th { position: sticky; top: 0; z-index: 3; background: #e6ecf6; }
+    .rawtbl tbody td.fz, .rawtbl thead th.fz { position: sticky; z-index: 2; }
+    .rawtbl tbody td.fz { background: #ffffff; }
+    .rawtbl thead th.fz { z-index: 5; }
+    .rawtbl .fz-last { box-shadow: 2px 0 0 #dbe3f1; }
+    .rawtbl tbody td.fz-r, .rawtbl thead th.fz-r { position: sticky; right: 0; z-index: 2; box-shadow: -2px 0 0 #dbe3f1; }
+    .rawtbl tbody td.fz-r { background: #ffffff; }
+    .rawtbl thead th.fz-r { z-index: 5; }
+    .qa { background:#f8fafc; border:1px solid #e2e8f0; border-radius:.75rem; padding:.7rem .75rem; font-size:.8rem; font-weight:700; color:#1e293b; text-align:left; transition:.15s; }
+    .qa:hover { background:#eef2ff; border-color:#a5b4fc; }
+    .rchip { padding:.35rem .8rem; border-radius:9999px; font-size:.75rem; font-weight:700; background:#f1f5f9; color:#475569; transition:.15s; }
+    .rchip:hover { background:#e2e8f0; }
+    .rchip.on { background:#0f172a; color:#fff; }
+    .ktile { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem 1.1rem; cursor:pointer; transition:.15s; border-left-width:4px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .ktile:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
+    .live-dot { animation: livepulse 1.6s ease-in-out infinite; }
+    @keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-sky-200 selection:text-sky-900">
@@ -64,7 +86,6 @@
 
   <!-- MAIN APPLICATION -->
   <div id="mainApp" class="hidden min-h-screen flex flex-col relative">
-    <div id="sidebarBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] z-30"></div>
 
     <!-- SIDEBAR -->
     <aside id="sidebar" class="fixed inset-y-0 left-0 flex flex-col w-72 bg-slate-900 text-slate-300 min-h-screen p-5 space-y-6 shrink-0 z-40 transition-transform duration-200 -translate-x-full shadow-2xl overflow-y-auto">
@@ -91,6 +112,10 @@
         <button onclick="switchTab('categories')" id="nav-categories" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>⚙️</span> Categories & Thresholds</button>
         <button onclick="switchTab('issued')" id="nav-issued" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📦</span> Inventory Issued</button>
         <button onclick="switchTab('consumption')" id="nav-consumption" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📝</span> Daily Consumption</button>
+        <button onclick="switchTab('expiry')" id="nav-expiry" class="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition">
+          <span class="flex items-center gap-3"><span>⏳</span> Expiry Tracker</span>
+          <span id="expBadge" class="hidden bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+        </button>
       </nav>
 
       <!-- EMPLOYEE QUICK ACTIONS (hidden for admin) -->
@@ -143,54 +168,119 @@
 
         <!-- TAB 1: ADMIN DASHBOARD -->
         <section id="tab-dashboard" class="hidden space-y-6">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div onclick="filterKpi('issued')" class="cursor-pointer bg-white p-6 rounded-2xl shadow-xs border border-slate-200 hover:border-indigo-400 transition">
+          <!-- range bar + live badge -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div id="rangeChips" class="flex flex-wrap items-center gap-2"></div>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="liveBadge" class="font-bold text-slate-500"></span>
+              <button id="liveToggleBtn" onclick="toggleLive()" class="px-3 py-1.5 rounded-full font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Live: ON</button>
+              <button onclick="loadData(false)" class="px-3 py-1.5 rounded-full font-bold bg-slate-900 text-white hover:bg-slate-800 transition">⟳ Refresh</button>
+            </div>
+          </div>
+
+          <!-- clickable KPI tiles -->
+          <div id="kpiTiles" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 id="reqChartTitle" class="font-bold text-slate-900 text-sm">Requests</h3>
+                <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Opened <b id="lgOpened">0</b></span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#059669"></i>Closed <b id="lgClosed">0</b></span></div>
+              </div>
+              <div id="reqChart"></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <h3 class="font-bold text-slate-900 text-sm mb-2">Needs my action</h3>
+              <div id="needsAction" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📤 Rider-wise Demand (Issued) <span class="text-slate-400 font-medium">• high → low</span></h3><button id="demandMoreBtn" onclick="toggleBars('demand')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
+              <div id="demandBars"></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📝 Rider-wise Consumption <span class="text-slate-400 font-medium">• high → low</span></h3><button id="usedMoreBtn" onclick="toggleBars('used')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
+              <div id="usedBars"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <h3 class="font-bold text-slate-900 text-sm mb-3">Quick actions</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button onclick="switchTab('requests')" class="qa">📥 Requests</button>
+                <button onclick="switchTab('demandroom')" class="qa">🏢 Demand Room</button>
+                <button onclick="switchTab('riders')" class="qa">🏍️ Riders</button>
+                <button onclick="switchTab('issued')" class="qa">📤 Issued</button>
+                <button onclick="switchTab('consumption')" class="qa">📝 Consumption</button>
+                <button onclick="switchTab('expiry')" class="qa">⏳ Expiry Tracker</button>
+              </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-slate-900 text-sm">Latest requests</h3><button onclick="switchTab('requests')" class="text-xs font-bold text-sky-700 hover:underline">View all ›</button></div>
+              <div id="latestReqs" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <!-- filters + report -->
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Region</label>
+                <select id="regionFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                  <option value="ALL">All Regions</option>
+                  <option value="Center 1">Center 1</option><option value="Center 2">Center 2</option>
+                  <option value="South 1">South 1</option><option value="South 2">South 2</option>
+                  <option value="North 1">North 1</option><option value="North 2">North 2</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Search Rider (ID/Name)</label>
+                <input type="text" id="empSearch" onkeyup="renderDashboard()" placeholder="Search ID or Name..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Category</label>
+                <select id="catFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                  <option value="ALL">All Categories</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
+                <input type="date" id="startDateFilter" onchange="customRangeChanged()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
+                <input type="date" id="endDateFilter" onchange="customRangeChanged()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Report for last (days)</label>
+                <input type="number" id="reportDays" min="1" max="3650" placeholder="e.g. 45" class="w-32 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              </div>
+              <button onclick="downloadExcelReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📊 Download Excel Report</button>
+              <button onclick="exportDashboardCSV()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Summary CSV</button>
+              <p class="text-[11px] text-slate-500">دن خالی چھوڑیں تو اوپر منتخب Date Range کی رپورٹ بنے گی۔</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div onclick="filterKpi('issued')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-indigo-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Total Field Issued</p>
               <h3 id="kpiIssued" class="text-3xl font-black text-indigo-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to filter issued items</p>
             </div>
-            <div onclick="filterKpi('used')" class="cursor-pointer bg-white p-6 rounded-2xl shadow-xs border border-slate-200 hover:border-amber-400 transition">
+            <div onclick="filterKpi('used')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-amber-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Total Field Consumed</p>
               <h3 id="kpiUsed" class="text-3xl font-black text-amber-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to filter consumed items</p>
             </div>
-            <div onclick="filterKpi('balance')" class="cursor-pointer bg-white p-6 rounded-2xl shadow-xs border border-slate-200 hover:border-emerald-400 transition">
+            <div onclick="filterKpi('balance')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-emerald-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Remaining Field Balance</p>
               <h3 id="kpiBal" class="text-3xl font-black text-emerald-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to view low-balance items</p>
-            </div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Region</label>
-              <select id="regionFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-                <option value="ALL">All Regions</option>
-                <option value="Center 1">Center 1</option><option value="Center 2">Center 2</option>
-                <option value="South 1">South 1</option><option value="South 2">South 2</option>
-                <option value="North 1">North 1</option><option value="North 2">North 2</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Search Rider (ID/Name)</label>
-              <input type="text" id="empSearch" onkeyup="renderDashboard()" placeholder="Search ID or Name..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Category</label>
-              <select id="catFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-                <option value="ALL">All Categories</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
-              <input type="date" id="startDateFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
-              <input type="date" id="endDateFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-            </div>
-            <div class="flex items-end">
-              <button onclick="exportDashboardCSV()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Report</button>
             </div>
           </div>
 
@@ -505,6 +595,22 @@
             <div id="consumptionRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
           </div>
         </section>
+
+        <!-- TAB: EXPIRY TRACKER -->
+        <section id="tab-expiry" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div id="expChips" class="flex flex-wrap gap-2"></div>
+              <button onclick="exportExpiryCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Expiry Csv</button>
+            </div>
+            <input type="text" id="expSearch" onkeyup="renderExpiryTab()" placeholder="Search item, rider, request ID..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+          </div>
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Expiry Records <span id="expCount" class="text-xs text-slate-400 font-semibold"></span></h3></div>
+            <p class="text-[11px] text-slate-500 mb-3">یہ تاریخیں Request Approve کرتے وقت کیلنڈر سے منتخب کی جاتی ہیں۔ رائیڈر کو Expiry نظر نہیں آتی۔</p>
+            <div id="expiryBox" class="overflow-x-auto max-h-[600px]"></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -808,6 +914,17 @@
   </div>
 
   <!-- Edit Issued / Consumption record -->
+  <div id="expiryEditModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white p-4 flex justify-between items-center"><h3 class="font-bold">✏️ Edit Expiry Date</h3><button onclick="closeExpiryEdit()" class="text-white font-bold px-2">✕</button></div>
+      <div class="p-5 space-y-3">
+        <p id="expEditInfo" class="text-xs font-bold text-slate-700"></p>
+        <input type="date" id="expEditDate" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold">
+        <button onclick="saveExpiryEdit()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
   <div id="recordEditModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6">
       <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 id="recEditTitle" class="font-bold text-lg">✏️ Edit Record</h3><button onclick="closeRecordEdit()" class="text-white font-bold px-2 py-1">✕</button></div>
@@ -874,18 +991,32 @@
 
         <div id="setAdminBox" class="hidden space-y-5">
           <div id="setAuthBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
-            <p class="text-xs font-bold text-amber-900">🛡️ Settings 2FA آن ہے: نیچے کوئی بھی تبدیلی کرنے سے پہلے Admin Email پر آیا Security Code درج کریں۔</p>
+            <p id="authBoxText" class="text-xs font-bold text-amber-900">🛡️ Settings 2FA آن ہے: نیچے کوئی بھی تبدیلی کرنے سے پہلے Admin Email پر آیا Security Code درج کریں۔</p>
             <div class="flex gap-2">
               <input type="text" id="setAuthOtp" inputmode="numeric" maxlength="6" placeholder="Security code" class="flex-1 min-w-0 bg-white border border-amber-300 rounded-lg px-3 py-2 text-sm font-bold text-center">
-              <button type="button" onclick="sendAuthOtp()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 rounded-lg text-xs whitespace-nowrap">📧 Send Code</button>
+              <button type="button" id="sendAuthBtn" onclick="sendAuthOtp()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 rounded-lg text-xs whitespace-nowrap">📧 Send Code</button>
             </div>
           </div>
           <div class="space-y-2 border-t border-slate-100 pt-4">
             <h4 class="font-bold text-slate-900 text-sm">🔐 Two-Factor Authentication (Admin)</h4>
             <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="set2faLogin" class="mt-0.5"> <span>Admin Login پر OTP لازمی (Login 2FA)</span></label>
             <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="set2faSettings" class="mt-0.5"> <span>Admin Settings / Password تبدیل کرنے پر OTP لازمی (Settings 2FA)</span></label>
-            <p class="text-[11px] text-slate-500">آن کرنے کے لیے پہلے اوپر Admin Email محفوظ کریں۔ OTP اسی ای میل پر آئے گا۔</p>
+            <p class="text-[11px] text-slate-500">ای میل 2FA کے لیے پہلے اوپر Admin Email محفوظ کریں۔ Authenticator سیٹ ہو تو ای میل کی ضرورت نہیں۔</p>
             <button type="button" onclick="saveAdmin2fa()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition">💾 Save 2FA Options</button>
+          </div>
+          <div class="space-y-2 border-t border-slate-100 pt-4">
+            <h4 class="font-bold text-slate-900 text-sm">📱 Authenticator App (Google / Microsoft Authenticator)</h4>
+            <p id="totpState" class="text-[11px] font-bold text-slate-600"></p>
+            <button type="button" id="totpBeginBtn" onclick="totpBegin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm transition">📱 Set up Authenticator</button>
+            <div id="totpSetupBox" class="hidden space-y-2 bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+              <p class="text-[11px] text-indigo-900">1) فون میں Google Authenticator / Microsoft Authenticator کھولیں۔ 2) "+" دبا کر نیچے والا QR اسکین کریں (یا Secret Key ہاتھ سے لکھیں)۔ 3) ایپ میں نظر آنے والا 6 ہندسوں کا کوڈ نیچے درج کریں۔</p>
+              <div id="totpQr" class="flex justify-center bg-white rounded-lg p-2"></div>
+              <p class="text-[11px] text-slate-600">Secret Key: <code id="totpSecret" class="font-bold break-all select-all"></code></p>
+              <input type="text" id="totpConfirmCode" inputmode="numeric" maxlength="6" placeholder="------" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-lg tracking-[0.5em] text-center font-black">
+              <button type="button" onclick="totpConfirm()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">✅ Verify & Enable Authenticator</button>
+            </div>
+            <button type="button" id="totpRemoveBtn" onclick="totpRemove()" class="hidden w-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-2.5 rounded-xl text-sm transition">🗑️ Remove Authenticator (Email پر واپس)</button>
+            <p class="text-[11px] text-slate-500">Authenticator چالو ہونے کے بعد Login / Settings 2FA کا کوڈ ایپ سے لیا جائے گا، ای میل سے نہیں۔ ہر کوڈ صرف ایک بار چلتا ہے، اگلی بار نیا کوڈ آنے کا انتظار کریں۔</p>
           </div>
           <div class="space-y-2 border-t border-slate-100 pt-4">
             <h4 class="font-bold text-slate-900 text-sm">🔑 Change Admin Password</h4>
@@ -943,12 +1074,13 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzASuboguVyysI5zv1EZ7AunStz107inuA5keiTA832jkOlhivHH7OnAK_4aO0qMRvWUA/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyklxuZWfmYaQiD-OoEuS4R-t3rZwLymB9H0EZ4PxtMOVi8GZrXUUo10tF3P5nHbuFuLQ/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
+    let rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
     let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
     let isSyncing = false, pendingSync = false;
@@ -957,8 +1089,8 @@
     const VALID_REGIONS = ["Center 1", "Center 2", "South 1", "South 2", "North 1", "North 2"];
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
-    const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal'];
+    const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -1070,12 +1202,6 @@
       initBrand();
       ['modalDate', 'reqDate', 'demandDate', 'adminConsDate'].forEach(id => { document.getElementById(id).valueAsDate = new Date(); });
 
-      document.addEventListener('click', function (e) {
-        const sb = document.getElementById('sidebar');
-        if (!sb || sb.classList.contains('-translate-x-full')) return;
-        if (!sb.contains(e.target) && !e.target.closest('button[onclick*="toggleSidebar"]')) closeSidebar();
-      });
-
       window.addEventListener('keydown', function (e) {
         const loginVisible = !document.getElementById('loginScreen').classList.contains('hidden');
         const loginModalOpen = ['createLoginModal', 'recoverPasswordModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
@@ -1109,18 +1235,21 @@
     }
     function openSidebar() {
       document.getElementById('sidebar').classList.remove('-translate-x-full');
-      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      document.body.classList.add('sb-open');
+      setTimeout(reapplyFreeze, 260);
     }
     function closeSidebar() {
       document.getElementById('sidebar').classList.add('-translate-x-full');
-      document.getElementById('sidebarBackdrop').classList.add('hidden');
+      document.body.classList.remove('sb-open');
+      setTimeout(reapplyFreeze, 260);
     }
+    function closeSidebarIfMobile() { if (window.innerWidth < 1024) closeSidebar(); }
     function toggleSidebar(e) {
       if (e) e.stopPropagation();
       if (document.getElementById('sidebar').classList.contains('-translate-x-full')) openSidebar(); else closeSidebar();
     }
 
-    /* ---------- employees parsing ---------- */
+        /* ---------- employees parsing ---------- */
     function parseEmployees(rows) {
       const out = { map: {}, reg: {}, pass: {}, email: {}, status: {} };
       if (!rows || rows.length < 2) return out;
@@ -1217,7 +1346,9 @@
         if (result.needOtp) {
           loginChallenge = result.challenge;
           document.getElementById('loginOtpBox').classList.remove('hidden');
-          document.getElementById('loginOtpInfo').innerText = `کوڈ ${result.maskedEmail || 'admin email'} پر بھیج دیا گیا ہے (10 منٹ)۔`;
+          document.getElementById('loginOtpInfo').innerText = result.method === "totp"
+            ? "اپنی Authenticator ایپ میں HS ERP کا 6 ہندسوں کا کوڈ درج کریں۔"
+            : `کوڈ ${result.maskedEmail || 'admin email'} پر بھیج دیا گیا ہے (10 منٹ)۔`;
           document.getElementById('loginBtn').innerText = "✅ Verify Code & Sign In";
           ['loginUser', 'loginPassword'].forEach(id => { document.getElementById(id).disabled = true; });
           document.getElementById('loginOtp').focus();
@@ -1265,7 +1396,7 @@
     }
 
     /* ---------- tabs ---------- */
-    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption'];
+    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
     const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition";
     const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-sky-600 text-white font-medium transition shadow-md shadow-sky-900/40";
 
@@ -1280,24 +1411,25 @@
       hideAllTabs();
       TAB_IDS.forEach(t => {
         const nav = document.getElementById(`nav-${t}`);
-        if (nav && t !== 'requests') nav.className = NAV_OFF;
-        if (nav && t === 'requests') nav.className = NAV_OFF.replace("gap-3", "justify-between");
+        if (nav && t !== 'requests' && t !== 'expiry') nav.className = NAV_OFF;
+        if (nav && (t === 'requests' || t === 'expiry')) nav.className = NAV_OFF.replace("gap-3", "justify-between");
       });
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
       const nav = document.getElementById(`nav-${tab}`);
-      if (nav) nav.className = (tab === 'requests') ? NAV_ON.replace("gap-3", "justify-between") : NAV_ON;
+      if (nav) nav.className = (tab === 'requests' || tab === 'expiry') ? NAV_ON.replace("gap-3", "justify-between") : NAV_ON;
       const titles = {
         dashboard: "Admin Dashboard", demandroom: "Demand Room Management", requests: "Stock Requests Management",
         riders: "Rider Management & Logins", categories: "Category, Threshold & Max Limits",
-        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records"
+        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", expiry: "Expiry Tracker"
       };
       document.getElementById('pageTitle').innerText = titles[tab] || "HS ERP Portal";
-      closeSidebar();
+      closeSidebarIfMobile();
       if (tab === 'dashboard') renderDashboard();
       else if (tab === 'demandroom') renderDemandRoom();
       else if (tab === 'requests') renderRequests();
       else if (tab === 'riders') renderRidersTable();
       else if (tab === 'categories') renderCategoriesTable();
+      else if (tab === 'expiry') renderExpiryTab();
       else renderRawTables();
     }
     function switchTab(tab) { showTab(tab); loadData(false); }
@@ -1306,7 +1438,8 @@
     function parseRequestRow(row) {
       const headers = rawRequests[0] || [];
       const up = headers.map(norm);
-      const statusIdx = up.indexOf("STATUS"), handlerIdx = up.indexOf("HANDLER"), remarksIdx = up.indexOf("REMARKS");
+      const statusIdx = up.indexOf("STATUS"), handlerIdx = up.indexOf("HANDLER"), remarksIdx = up.indexOf("REMARKS"), closedIdx = up.indexOf("CLOSED DATE");
+      const closedDate = (closedIdx !== -1 && row[closedIdx]) ? dateOnly(row[closedIdx]) : "";
       const status = (statusIdx !== -1 && row[statusIdx] !== undefined && row[statusIdx] !== null && row[statusIdx] !== "") ? toTitleCase(row[statusIdx]) : "Open";
       const handler = (handlerIdx !== -1 && row[handlerIdx]) ? toTitleCase(row[handlerIdx]) : "Unassigned";
       const remarks = (remarksIdx !== -1 && row[remarksIdx]) ? row[remarksIdx].toString() : "";
@@ -1323,8 +1456,18 @@
         region: cleanRegion(row[2]),
         empId: row[3] ? row[3].toString().trim() : "",
         empName: row[4] ? toTitleCase(row[4]) : "",
-        itemsObj, status, handler, remarks
+        itemsObj, status, handler, remarks, closedDate
       };
+    }
+    function dateOnly(v) {
+      if (v === null || v === undefined || v === "") return "";
+      if (v instanceof Date && !isNaN(v.getTime())) return toISODate(v);
+      const t = v.toString().trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+      const d = new Date(t); return isNaN(d.getTime()) ? "" : toISODate(d);
+    }
+    function stripExp(t) {   // riders must never see expiry information
+      return (t || "").toString().split(";").map(x => x.trim()).filter(x => x && !/\bexp(iry)?\b\s*:/i.test(x)).join("; ");
     }
     function allRequests() { return rawRequests.slice(1).filter(r => r && r[0]).map(parseRequestRow); }
 
@@ -1346,6 +1489,7 @@
         rawRequests = data.requests || [];
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
+        rawExpiry = data.expiry || [];
         if (data.deviceStatus) deviceStatus = data.deviceStatus;
         if (localStorage.getItem('erp_role') === 'employee') {
           if (data.mustChange) { localStorage.setItem('erp_must', '1'); showForcePassword(); }
@@ -1361,8 +1505,9 @@
         for (let i = 1; i < rawThresholds.length; i++) {
           const k = norm(rawThresholds[i][0]);
           if (!k) continue;
-          itemThresholds[k] = Number(rawThresholds[i][1]) || 5;
-          itemMaxLimits[k] = Number(rawThresholds[i][2]) || 50;
+          const mn = parseFloat(rawThresholds[i][1]), mx = parseFloat(rawThresholds[i][2]);
+          itemThresholds[k] = isNaN(mn) ? 5 : mn;
+          itemMaxLimits[k] = isNaN(mx) ? 50 : mx;
         }
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
@@ -1399,11 +1544,13 @@
         const role = localStorage.getItem('erp_role');
         if (role === 'admin') {
           renderDashboard(); renderDemandRoom(); renderRequests(); renderRidersTable();
-          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts();
+          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab();
         } else if (role === 'employee') {
           renderEmployeePortalView();
         }
-        if (syncEl) syncEl.innerText = "Live Synced • " + new Date().toLocaleTimeString();
+        lastSyncAt = new Date();
+        if (syncEl) syncEl.innerText = "Live Synced • " + lastSyncAt.toLocaleTimeString();
+        updateLiveBadge();
       } catch (e) {
         console.error(e);
         if (syncEl) syncEl.innerText = "Sync Warning! " + (e && e.message ? e.message : "");
@@ -1653,7 +1800,7 @@
               </div>
               ${isOpen ? `
               <div class="flex flex-wrap items-center gap-2">
-                ${hasExpiry ? `<input type="text" class="req-exp-input w-40 bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}" placeholder="Expiry Date (e.g. 2027-08)">` : ``}
+                ${hasExpiry ? `<label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label><input type="date" min="${toISODate(new Date())}" class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">` : ``}
                 <label class="text-[11px] text-slate-500">Issue Qty</label>
                 <input type="number" min="0" value="${qty}" class="req-qty-input w-16 bg-white border border-slate-300 rounded px-2 py-1 text-center font-bold" data-req="${rid}" data-item="${esc(itemKey)}" data-req-qty="${qty}">
               </div>` : ``}
@@ -1689,7 +1836,8 @@
                 <button data-req="${rid}" onclick="toggleResolvedDetails(this)" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">▼ View Details</button>
               </div>
               <div id="req_details_${rid}" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2">
-                <p class="text-xs text-slate-500">Handler: <strong class="text-indigo-600">${T(r.handler)}</strong> ${r.remarks ? `• Note: <span class="text-slate-700 font-medium">${esc(r.remarks)}</span>` : ''}</p>
+                <p class="text-xs text-slate-500">Handler: <strong class="text-indigo-600">${T(r.handler)}</strong> ${r.closedDate ? `• Closed: ${esc(r.closedDate)}` : ''} ${r.remarks ? `• Note: <span class="text-slate-700 font-medium">${esc(stripExp(r.remarks))}</span>` : ''}</p>
+                ${expiryLinesForReq(r.reqId)}
                 ${itemsHtml}
                 ${adminToolsHtml}
               </div>
@@ -1708,6 +1856,12 @@
             ${adminToolsHtml}
           </div>`;
       }).join("");
+    }
+
+    function expiryLinesForReq(reqId) {
+      const rows = (rawExpiry || []).slice(1).filter(x => x && (x[1] || "").toString().trim() === reqId);
+      if (!rows.length) return "";
+      return `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">⏳ Expiry: ${rows.map(x => `<strong>${T(x[4])}</strong> (Qty ${esc(x[5])}) → ${esc(dateOnly(x[6]))}`).join(" • ")}</p>`;
     }
 
     async function processRequestAction(reqId, action) {
@@ -1733,7 +1887,10 @@
           approvedItems[item] = qty;
           if (qty !== reqQty) notes.push(`${toTitleCase(item)}: requested ${reqQty}, issued ${qty}`);
           const expEl = expInputs.find(e => e.dataset.item === item);
-          if (expEl && expEl.value.trim()) { expiryData[item] = expEl.value.trim(); notes.push(`${toTitleCase(item)} Exp: ${expEl.value.trim()}`); }
+          if (expEl && expEl.value.trim()) {
+            if (expEl.value < toISODate(new Date()) && !confirm(`${toTitleCase(item)} کی Expiry Date (${expEl.value}) گزر چکی ہے۔ کیا پھر بھی جاری کریں؟`)) return;
+            expiryData[item] = expEl.value.trim();
+          }
           else if (needsExpiryInput(item)) missingExpiry.push(toTitleCase(item));
         }
         if (Object.keys(approvedItems).length === 0) { alert("کم از کم ایک آئٹم کی مقدار 0 سے زیادہ ہونی چاہیے۔ سب آئٹمز رد کرنے ہوں تو 'Cancel All' استعمال کریں۔"); return; }
@@ -2464,6 +2621,7 @@
       const itemsSummaryBody = document.getElementById('itemsSummaryTableBody');
       const reportTitle = document.getElementById('summaryReportTitle');
       if (!itemsSummaryBody) return;
+      initRangeOnce();
 
       const selectedRegion = document.getElementById('regionFilter').value;
       const search = document.getElementById('empSearch').value.toLowerCase().trim();
@@ -2523,6 +2681,413 @@
       document.getElementById('kpiIssued').innerText = totIssued;
       document.getElementById('kpiUsed').innerText = totUsed;
       document.getElementById('kpiBal').innerText = totIssued - totUsed;
+      try { renderDashExtras(); } catch (e) { console.error("dashboard extras", e); }
+    }
+
+    /* ================= DASHBOARD v4: range, tiles, charts, report, live ================= */
+    const RANGE_PRESETS = [["today", "Today"], ["7", "7 Days"], ["30", "30 Days"], ["month", "This Month"], ["all", "All Time"], ["custom", "Custom"]];
+    let rangePreset = "7", rangeInit = false, barsAll = { demand: false, used: false };
+
+    function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+    function todayISO() { return toISODate(new Date()); }
+    function initRangeOnce() {
+      if (rangeInit) return; rangeInit = true;
+      let pre = "7", f = "", t = "";
+      try { pre = localStorage.getItem('erp_range') || "7"; f = localStorage.getItem('erp_range_from') || ""; t = localStorage.getItem('erp_range_to') || ""; } catch (e) {}
+      if (!RANGE_PRESETS.some(x => x[0] === pre)) pre = "7";
+      rangePreset = pre;
+      if (pre === "custom") { document.getElementById('startDateFilter').value = f; document.getElementById('endDateFilter').value = t; }
+      else applyPresetDates(pre);
+      renderRangeChips();
+    }
+    function applyPresetDates(pre) {
+      const now = new Date(); let f = "", t = "";
+      if (pre === "today") { f = t = toISODate(now); }
+      else if (pre === "7") { f = toISODate(addDays(now, -6)); t = toISODate(now); }
+      else if (pre === "30") { f = toISODate(addDays(now, -29)); t = toISODate(now); }
+      else if (pre === "month") { f = toISODate(new Date(now.getFullYear(), now.getMonth(), 1)); t = toISODate(now); }
+      document.getElementById('startDateFilter').value = f;
+      document.getElementById('endDateFilter').value = t;
+    }
+    function renderRangeChips() {
+      document.getElementById('rangeChips').innerHTML = RANGE_PRESETS.map(x => `<button onclick="setRange('${x[0]}')" class="rchip ${rangePreset === x[0] ? 'on' : ''}">${x[1]}</button>`).join("") +
+        `<span class="text-[11px] text-slate-500 font-semibold ml-1" id="rangeLabel"></span>`;
+    }
+    function setRange(pre) {
+      rangePreset = pre;
+      if (pre === "custom") { const sd = document.getElementById('startDateFilter'); if (!sd.value) sd.focus(); }
+      else applyPresetDates(pre);
+      try { localStorage.setItem('erp_range', pre); } catch (e) {}
+      renderRangeChips(); renderDashboard();
+    }
+    function customRangeChanged() {
+      rangePreset = "custom";
+      try { localStorage.setItem('erp_range', 'custom'); localStorage.setItem('erp_range_from', document.getElementById('startDateFilter').value); localStorage.setItem('erp_range_to', document.getElementById('endDateFilter').value); } catch (e) {}
+      renderRangeChips(); renderDashboard();
+    }
+
+    // one pass over the sheet rows with the dashboard filters (date range, region, rider search, optional category)
+    function dashFilters() {
+      const search = document.getElementById('empSearch').value.toLowerCase().trim();
+      const matched = [];
+      if (search) Object.keys(empMap).forEach(id => { if (id.toLowerCase().includes(search) || empMap[id].toLowerCase().includes(search)) matched.push(id); });
+      return { from: document.getElementById('startDateFilter').value, to: document.getElementById('endDateFilter').value,
+        region: document.getElementById('regionFilter').value, search, matched, cat: document.getElementById('catFilter').value };
+    }
+    function aggRiders(rows, startCol, f) {
+      const out = {};
+      if (!rows || rows.length < 2) return out;
+      const h = rows[0].map(norm);
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const d = getRowDate(r);
+        if (f.from && d && d < f.from) continue;
+        if (f.to && d && d > f.to) continue;
+        const id = r[2] ? r[2].toString().trim() : "";
+        if (!id) continue;
+        if (f.search && !f.matched.includes(id)) continue;
+        const reg = cleanRegion(empRegionMap[id] || r[1]);
+        if (f.region !== "ALL" && reg.toUpperCase() !== f.region.toUpperCase()) continue;
+        let tot = 0; const items = {};
+        for (let c = startCol; c < h.length; c++) {
+          if (!fieldCategories.includes(h[c])) continue;
+          if (f.cat !== "ALL" && h[c] !== f.cat) continue;
+          const v = Number(r[c]) || 0; if (!v) continue;
+          items[h[c]] = (items[h[c]] || 0) + v; tot += v;
+        }
+        if (!out[id]) out[id] = { id, name: empMap[id] || (r[3] || "").toString(), region: reg, total: 0, items: {} };
+        out[id].total += tot;
+        Object.keys(items).forEach(k => { out[id].items[k] = (out[id].items[k] || 0) + items[k]; });
+      }
+      return out;
+    }
+    function sortedRiders(map) { return Object.values(map).filter(x => x.total > 0).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)); }
+
+    function expiryStats() {
+      const today = todayISO(), t0 = new Date(today + "T00:00:00");
+      const rows = (rawExpiry || []).slice(1).filter(x => x && x[6]);
+      let expired = 0, soon = 0; const weeks = [0, 0, 0, 0, 0];
+      rows.forEach(x => {
+        const d = dateOnly(x[6]); if (!d) return;
+        const days = Math.round((new Date(d + "T00:00:00") - t0) / 86400000);
+        if (days < 0) expired++; else if (days <= 30) soon++;
+        if (days >= 0 && days < 35) weeks[Math.floor(days / 7)]++;
+      });
+      return { expired, soon, weeks, total: rows.length };
+    }
+    function thresholdStats() {
+      let riders = 0; const summary = computeRiderSummary();
+      Object.values(summary).forEach(emp => {
+        if (isInactiveEmp(emp.id)) return;
+        if (fieldCategories.some(cat => (emp.items[cat].issued - emp.items[cat].used) <= (itemThresholds[cat] || 5))) riders++;
+      });
+      return riders;
+    }
+    function outOfStockCount() {
+      if (!allCategories.length) return 0;
+      const t = computeDemandRoomTotals();
+      return allCategories.filter(c => Math.max(0, t.received[c] - t.out[c]) <= 0).length;
+    }
+
+    function sparkSvg(vals, color) {
+      const n = vals.length, max = Math.max(1, ...vals), W = 100, H = 28;
+      const pts = vals.map((v, i) => [n === 1 ? 0 : i * (W / (n - 1)), H - 3 - (v / max) * (H - 8)]);
+      return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-7 mt-2"><polyline fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/></svg>`;
+    }
+    function tile(opt) {
+      return `<div class="ktile" style="border-left-color:${opt.color}" onclick="${opt.click}">
+        <div class="flex items-start justify-between"><div class="text-3xl font-black" style="color:${opt.color}">${opt.value}</div><span class="text-base bg-slate-50 rounded-lg px-2 py-1">${opt.icon}</span></div>
+        <div class="text-xs text-slate-500 font-semibold mt-1">${opt.label}</div>
+        ${sparkSvg(opt.spark, opt.color)}
+        <div class="text-[11px] font-bold text-slate-600 mt-1">${opt.sub}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">View ›</div></div>`;
+    }
+
+    function renderDashExtras() {
+      const f = dashFilters();
+      const today = new Date(), todayS = toISODate(today);
+      const lbl = document.getElementById('rangeLabel');
+      if (lbl) lbl.innerText = `${f.from || "Start"} → ${f.to || "Present"}`;
+
+      // ---- requests (region + rider filter only) ----
+      const reqs = allRequests().filter(r => {
+        if (f.region !== "ALL" && cleanRegion(r.region).toUpperCase() !== f.region.toUpperCase()) return false;
+        if (f.search && !f.matched.includes(r.empId)) return false;
+        return true;
+      });
+      const isOpen = r => !["Resolved", "Cancelled"].includes(r.status);
+      const closedOf = r => r.closedDate || (isOpen(r) ? "" : r.date);
+      const inRange = d => d && (!f.from || d >= f.from) && (!f.to || d <= f.to);
+      const openNow = reqs.filter(isOpen).length;
+      const last7 = []; for (let i = 6; i >= 0; i--) last7.push(toISODate(addDays(today, -i)));
+      const open7 = last7.map(d => reqs.filter(r => r.date === d).length);
+      const newWeek = open7.reduce((a, b) => a + b, 0);
+      const prevWeek = reqs.filter(r => r.date >= toISODate(addDays(today, -13)) && r.date <= toISODate(addDays(today, -7))).length;
+      const trend = prevWeek ? (newWeek >= prevWeek ? "▲ " : "▼ ") + Math.abs(Math.round((newWeek - prevWeek) / prevWeek * 100)) + "%" : "";
+
+      // ---- tiles ----
+      const th = thresholdStats(), oos = outOfStockCount(), ex = expiryStats();
+      document.getElementById('kpiTiles').innerHTML =
+        tile({ color: "#c2410c", icon: "📥", value: openNow, label: "Open requests", spark: open7, sub: `${newWeek} new this week ${trend}`, click: "gotoRequests('Open')" }) +
+        tile({ color: "#0369a1", icon: "🏍️", value: th, label: "Riders at / below threshold", spark: [th, th, th, th, th, th, th], sub: "Stock balance alert", click: "openThresholdModal()" }) +
+        tile({ color: "#b45309", icon: "🏢", value: oos, label: "Demand Room out-of-stock items", spark: [oos, oos, oos, oos, oos, oos, oos], sub: `${allCategories.length} items tracked`, click: "switchTab('demandroom')" }) +
+        tile({ color: "#a16207", icon: "⏳", value: ex.soon + ex.expired, label: "Expiring within 30 days", spark: ex.weeks, sub: ex.expired ? `${ex.expired} already expired` : "Next 5 weeks", click: "gotoExpiry('SOON')" });
+      const badge = document.getElementById('expBadge');
+      if (badge) { const n = ex.soon + ex.expired; badge.innerText = n; badge.classList.toggle('hidden', !n); }
+
+      // ---- requests chart ----
+      drawRequestsChart(reqs, f, closedOf, inRange);
+
+      // ---- rider bars ----
+      drawBars('demand', sortedRiders(aggRiders(rawIssued, 4, f)), "#4f46e5");
+      drawBars('used', sortedRiders(aggRiders(rawConsumed, 5, f)), "#d97706");
+
+      // ---- needs action ----
+      const pendingDev = (rawDeviceReqs || []).slice(1).filter(r => r && (r[5] || "").toString().trim() === "Pending").length;
+      const acts = [
+        [openNow, "Open requests to process", "gotoRequests('Open')", "bg-rose-100 text-rose-700"],
+        [pendingDev, "Device approvals pending", "switchTab('riders')", "bg-amber-100 text-amber-700"],
+        [th, "Riders at / below threshold", "openThresholdModal()", "bg-sky-100 text-sky-700"],
+        [oos, "Demand Room items out of stock", "switchTab('demandroom')", "bg-orange-100 text-orange-700"],
+        [ex.expired, "Expired items", "gotoExpiry('EXPIRED')", "bg-rose-100 text-rose-700"],
+        [ex.soon, "Expiring within 30 days", "gotoExpiry('SOON')", "bg-amber-100 text-amber-700"]
+      ].filter(a => a[0] > 0);
+      document.getElementById('needsAction').innerHTML = acts.length
+        ? acts.map(a => `<div onclick="${a[2]}" class="flex items-center gap-3 py-2.5 cursor-pointer hover:bg-slate-50 rounded-lg px-1"><span class="min-w-9 text-center text-sm font-black rounded-lg px-2 py-1 ${a[3]}">${a[0]}</span><span class="text-sm text-slate-700 flex-1">${a[1]}</span><span class="text-slate-400">›</span></div>`).join("")
+        : `<p class="text-sm text-emerald-700 font-bold py-6 text-center">✅ سب کچھ ٹھیک ہے۔</p>`;
+
+      // ---- latest requests ----
+      const latest = reqs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.reqId.localeCompare(a.reqId)).slice(0, 6);
+      document.getElementById('latestReqs').innerHTML = latest.length ? latest.map(r => {
+        const st = r.status === "Resolved" ? "bg-emerald-100 text-emerald-800" : r.status === "Cancelled" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800";
+        return `<div onclick="gotoRequests('ALL')" class="flex items-center justify-between gap-2 py-2 cursor-pointer hover:bg-slate-50 rounded-lg px-1"><div class="min-w-0"><div class="text-sm font-bold text-slate-800 truncate">${T(r.empName)} <span class="text-slate-400 font-semibold">(${esc(r.empId)})</span></div><div class="text-[11px] text-slate-500">${esc(r.reqId)} • ${esc(r.date)}</div></div><span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${st}">${esc(r.status)}</span></div>`;
+      }).join("") : `<p class="text-sm text-slate-400 py-6 text-center">No requests yet.</p>`;
+    }
+
+    function gotoRequests(status) { switchTab('requests'); setReqStatusFilter(status); renderRequests(); }
+    function gotoExpiry(f) { expiryFilter = f; switchTab('expiry'); }
+
+    function drawRequestsChart(reqs, f, closedOf, inRange) {
+      // buckets: days (or weeks when the span is long)
+      let from = f.from, to = f.to || todayISO();
+      if (!from) {
+        const ds = reqs.map(r => r.date).filter(Boolean).sort();
+        from = ds.length ? ds[0] : toISODate(addDays(new Date(), -6));
+      }
+      if (from > to) { const t = from; from = to; to = t; }
+      const start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00");
+      const span = Math.round((end - start) / 86400000) + 1;
+      const weekly = span > 62;
+      const buckets = [], idx = {};
+      if (!weekly) {
+        for (let i = 0; i < span; i++) { const d = toISODate(addDays(start, i)); idx[d] = buckets.length; buckets.push({ key: d, label: span <= 8 ? start.toLocaleDateString(undefined, {}) && addDays(start, i).toLocaleDateString('en-GB', { weekday: 'short' }) : d.slice(5), o: 0, c: 0 }); }
+      } else {
+        const wk = d => { const x = new Date(d + "T00:00:00"); const dow = (x.getDay() + 6) % 7; return toISODate(addDays(x, -dow)); };
+        for (let i = 0; i < span; i++) { const w = wk(toISODate(addDays(start, i))); if (!(w in idx)) { idx[w] = buckets.length; buckets.push({ key: w, label: w.slice(5), o: 0, c: 0 }); } }
+        buckets.wk = wk;
+      }
+      const keyOf = d => weekly ? buckets.wk(d) : d;
+      let to_ = 0, tc = 0;
+      reqs.forEach(r => {
+        if (r.date && inRange(r.date) && (keyOf(r.date) in idx)) { buckets[idx[keyOf(r.date)]].o++; to_++; }
+        const c = closedOf(r);
+        if (c && inRange(c) && (keyOf(c) in idx)) { buckets[idx[keyOf(c)]].c++; tc++; }
+      });
+      document.getElementById('lgOpened').innerText = to_; document.getElementById('lgClosed').innerText = tc;
+      document.getElementById('reqChartTitle').innerText = `Requests ${weekly ? "(weekly)" : "(daily)"} • ${from} → ${to}`;
+
+      const W = 640, H = 230, L = 34, R = 12, Tp = 14, B = 28;
+      const n = buckets.length, max = Math.max(1, ...buckets.map(b => Math.max(b.o, b.c)));
+      const niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
+      const X = i => n === 1 ? (L + (W - L - R) / 2) : L + i * ((W - L - R) / (n - 1));
+      const Y = v => Tp + (H - Tp - B) * (1 - v / niceMax);
+      let g = "";
+      for (let k = 0; k <= 4; k++) { const v = niceMax * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0" stroke-width="1"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(v * 10) / 10}</text>`; }
+      const step = Math.max(1, Math.ceil(n / 12));
+      buckets.forEach((b, i) => { if (i % step === 0 || i === n - 1) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#94a3b8">${b.label}</text>`; });
+      const line = (key, color, fill) => {
+        const pts = buckets.map((b, i) => X(i).toFixed(1) + "," + Y(b[key]).toFixed(1));
+        let out = "";
+        if (fill && n > 1) out += `<polygon points="${X(0)},${Y(0)} ${pts.join(' ')} ${X(n - 1)},${Y(0)}" fill="${color}" opacity=".08"/>`;
+        out += `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" points="${pts.join(' ')}"/>`;
+        if (n <= 40) buckets.forEach((b, i) => { out += `<circle cx="${X(i)}" cy="${Y(b[key])}" r="3.2" fill="${color}"><title>${b.key}: ${key === 'o' ? 'Opened' : 'Closed'} ${b[key]}</title></circle>`; });
+        return out;
+      };
+      document.getElementById('reqChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Requests opened versus closed">${g}${line('o', '#4f46e5', true)}${line('c', '#059669', false)}</svg>`;
+    }
+
+    function drawBars(kind, list, color) {
+      const box = document.getElementById(kind + 'Bars'), btn = document.getElementById(kind === 'demand' ? 'demandMoreBtn' : 'usedMoreBtn');
+      if (!list.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">اس مدت میں کوئی ڈیٹا نہیں۔</p>`; btn.innerText = ""; return; }
+      const all = barsAll[kind], shown = all ? list : list.slice(0, 10), max = list[0].total;
+      box.innerHTML = `<div class="max-h-[420px] overflow-y-auto pr-1 space-y-1.5">` + shown.map((x, i) => `
+        <div class="flex items-center gap-2 cursor-pointer group" onclick="openRiderHistory('${esc(x.id)}')" title="${esc(Object.keys(x.items).sort((a,b)=>x.items[b]-x.items[a]).slice(0,6).map(k=>toTitleCase(k)+': '+x.items[k]).join(' • '))}">
+          <span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span>
+          <div class="w-28 sm:w-36 truncate text-xs font-semibold text-slate-700 group-hover:text-sky-700">${T(x.name)} <span class="text-slate-400">${esc(x.id)}</span></div>
+          <div class="flex-1 bg-slate-100 rounded-full h-3.5 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(2, x.total / max * 100)}%;background:${color}"></div></div>
+          <span class="w-10 text-right text-xs font-black text-slate-800">${x.total}</span>
+        </div>`).join("") + `</div>`;
+      btn.innerText = list.length > 10 ? (all ? "Show top 10" : `Show all (${list.length})`) : "";
+    }
+    function toggleBars(kind) { barsAll[kind] = !barsAll[kind]; renderDashExtras(); }
+
+    /* ---------- live refresh ---------- */
+    function anyModalOpen() { return MODAL_IDS.concat(['thresholdModal']).some(id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); }); }
+    function liveTick() {
+      if (!liveOn || document.hidden || !isAdminRole() || anyModalOpen()) return;
+      const dash = document.getElementById('tab-dashboard');
+      if (!dash || dash.classList.contains('hidden')) return;     // other tabs hold half-filled forms; never re-render them behind the admin's back
+      loadData(false);
+    }
+    function updateLiveBadge() {
+      const b = document.getElementById('liveBadge'); if (!b) return;
+      b.innerHTML = lastSyncAt ? `<span class="${liveOn ? 'text-emerald-600 live-dot' : 'text-slate-400'}">●</span> Updated ${lastSyncAt.toLocaleTimeString()}` : "";
+    }
+    function toggleLive() {
+      liveOn = !liveOn;
+      document.getElementById('liveToggleBtn').innerText = "Live: " + (liveOn ? "ON" : "OFF");
+      try { localStorage.setItem('erp_live', liveOn ? "1" : "0"); } catch (e) {}
+      updateLiveBadge();
+    }
+    try { liveOn = localStorage.getItem('erp_live') !== "0"; } catch (e) {}
+    if (!liveTimer) liveTimer = setInterval(liveTick, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
+
+    /* ---------- Excel report (any number of days) ---------- */
+    function downloadExcelReport() {
+      const days = parseInt(document.getElementById('reportDays').value, 10);
+      const f = dashFilters();
+      let from = f.from, to = f.to || todayISO();
+      if (days > 0) { from = toISODate(addDays(new Date(), -(days - 1))); to = todayISO(); }
+      const rf = { from, to, region: f.region, search: "", matched: [], cat: "ALL" };
+      const inR = d => !d || ((!from || d >= from) && (!to || d <= to));
+      const wb = XLSX.utils.book_new();
+      const add = (name, aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if (widths) ws['!cols'] = widths.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+
+      const dem = aggRiders(rawIssued, 4, rf), con = aggRiders(rawConsumed, 5, rf);
+      const itemIss = {}, itemUse = {};
+      Object.values(dem).forEach(x => Object.keys(x.items).forEach(k => itemIss[k] = (itemIss[k] || 0) + x.items[k]));
+      Object.values(con).forEach(x => Object.keys(x.items).forEach(k => itemUse[k] = (itemUse[k] || 0) + x.items[k]));
+      const reqs = allRequests().filter(r => (rf.region === "ALL" || cleanRegion(r.region).toUpperCase() === rf.region.toUpperCase()) && (inR(r.date) || inR(r.closedDate)));
+      const opened = reqs.filter(r => r.date && inR(r.date)).length;
+      const closed = reqs.filter(r => (r.closedDate || (["Resolved", "Cancelled"].includes(r.status) ? r.date : "")) && inR(r.closedDate || r.date) && ["Resolved", "Cancelled"].includes(r.status)).length;
+
+      const sum = [["HS ERP CLL — Inventory Report"], ["Generated", new Date().toLocaleString()], ["Period", `${from || "Start"} to ${to}`], ["Region", rf.region === "ALL" ? "All Regions" : rf.region], [],
+        ["Requests opened", opened], ["Requests closed", closed], [],
+        ["Item", "Issued (Demand)", "Consumed", "Difference"]];
+      fieldCategories.forEach(c => { const a = itemIss[c] || 0, b = itemUse[c] || 0; if (a || b) sum.push([toTitleCase(c), a, b, a - b]); });
+      sum.push(["TOTAL", Object.values(itemIss).reduce((a, b) => a + b, 0), Object.values(itemUse).reduce((a, b) => a + b, 0), ""]);
+      add("Summary", sum, [30, 18, 14, 14]);
+
+      const riderSheet = (map) => {
+        const cols = fieldCategories.filter(c => Object.values(map).some(x => x.items[c]));
+        const rows = [["Rank", "Emp ID", "Name", "Region", "Total"].concat(cols.map(toTitleCase))];
+        sortedRiders(map).forEach((x, i) => rows.push([i + 1, x.id, toTitleCase(x.name), x.region, x.total].concat(cols.map(c => x.items[c] || 0))));
+        return rows;
+      };
+      add("Rider Demand", riderSheet(dem), [6, 12, 26, 12, 8]);
+      add("Rider Consumption", riderSheet(con), [6, 12, 26, 12, 8]);
+
+      const rq = [["Req ID", "Date", "Region", "Emp ID", "Name", "Items", "Status", "Handler", "Closed Date", "Remarks"]];
+      reqs.forEach(r => rq.push([r.reqId, r.date, r.region, r.empId, toTitleCase(r.empName), Object.keys(r.itemsObj || {}).map(k => `${toTitleCase(k)} x${r.itemsObj[k]}`).join(", "), r.status, r.handler, r.closedDate, stripExp(r.remarks)]));
+      add("Requests", rq, [14, 12, 12, 10, 24, 50, 11, 16, 12, 30]);
+
+      const rawSheet = (rows, startCol) => {
+        if (!rows || rows.length < 1) return [["No data"]];
+        const out = [rows[0].map((h, i) => (startCol === 5 ? ["Date", "Region", "Emp ID", "Emp Name", "Case Number"] : ["Date", "Region", "Emp ID", "Emp Name"])[i] || h)];
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i], d = getRowDate(r), id = (r[2] || "").toString().trim();
+          if (d && !inR(d)) continue;
+          if (rf.region !== "ALL" && cleanRegion(empRegionMap[id] || r[1]).toUpperCase() !== rf.region.toUpperCase()) continue;
+          out.push(r.map((v, c) => c === 0 && d ? d : v));
+        }
+        return out;
+      };
+      add("Issued Records", rawSheet(rawIssued, 4), [12, 12, 10, 24]);
+      add("Consumed Records", rawSheet(rawConsumed, 5), [12, 12, 10, 24, 14]);
+
+      const ex = [["Expiry Date", "Days Left", "Item", "Qty", "Emp ID", "Emp Name", "Req ID", "Logged"]];
+      const t0 = new Date(todayISO() + "T00:00:00");
+      (rawExpiry || []).slice(1).filter(x => x && x[6]).sort((a, b) => dateOnly(a[6]).localeCompare(dateOnly(b[6]))).forEach(x => {
+        const d = dateOnly(x[6]); ex.push([d, Math.round((new Date(d + "T00:00:00") - t0) / 86400000), toTitleCase(x[4]), x[5], x[2], toTitleCase(x[3]), x[1], dateOnly(x[0])]);
+      });
+      add("Expiry", ex, [13, 10, 28, 8, 10, 24, 14, 12]);
+
+      XLSX.writeFile(wb, `HS_ERP_Report_${from || "start"}_to_${to}.xlsx`);
+      toast("📊 رپورٹ ڈاؤن لوڈ ہو گئی");
+    }
+
+    /* ================= EXPIRY TRACKER ================= */
+    let expEdit = null;
+    function expiryRowsParsed() {
+      const t0 = new Date(todayISO() + "T00:00:00");
+      return (rawExpiry || []).map((x, i) => ({ x, i })).slice(1).filter(o => o.x && o.x[6]).map(o => {
+        const d = dateOnly(o.x[6]);
+        const days = d ? Math.round((new Date(d + "T00:00:00") - t0) / 86400000) : null;
+        return { rowNum: o.i + 1, cells: o.x, d, days, item: (o.x[4] || "").toString(), qty: o.x[5], empId: (o.x[2] || "").toString(), empName: (o.x[3] || "").toString(), reqId: (o.x[1] || "").toString(), logged: dateOnly(o.x[0]) };
+      }).sort((a, b) => (a.d || "9").localeCompare(b.d || "9"));
+    }
+    function expStatus(days) {
+      if (days === null) return ["—", "bg-slate-100 text-slate-600"];
+      if (days < 0) return ["Expired", "bg-rose-100 text-rose-800"];
+      if (days <= 30) return ["≤ 30 days", "bg-amber-100 text-amber-800"];
+      if (days <= 90) return ["≤ 90 days", "bg-sky-100 text-sky-800"];
+      return ["OK", "bg-emerald-100 text-emerald-800"];
+    }
+    function setExpFilter(f) { expiryFilter = f; renderExpiryTab(); }
+    function expFiltered() {
+      const q = ((document.getElementById('expSearch') || {}).value || "").toLowerCase().trim();
+      return expiryRowsParsed().filter(r => {
+        if (expiryFilter === "EXPIRED" && !(r.days !== null && r.days < 0)) return false;
+        if (expiryFilter === "SOON" && !(r.days !== null && r.days <= 30)) return false;   // includes expired: those need action too
+        if (expiryFilter === "90" && !(r.days !== null && r.days >= 0 && r.days <= 90)) return false;
+        if (q && !`${r.item} ${r.empId} ${r.empName} ${r.reqId}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+    function renderExpiryTab() {
+      const box = document.getElementById('expiryBox'); if (!box) return;
+      const all = expiryRowsParsed();
+      const cnt = { ALL: all.length, EXPIRED: all.filter(r => r.days !== null && r.days < 0).length, SOON: all.filter(r => r.days !== null && r.days <= 30).length, "90": all.filter(r => r.days !== null && r.days >= 0 && r.days <= 90).length };
+      document.getElementById('expChips').innerHTML = [["ALL", "All"], ["EXPIRED", "Expired"], ["SOON", "Expired + ≤ 30 days"], ["90", "Next 90 days"]]
+        .map(c => `<button onclick="setExpFilter('${c[0]}')" class="rchip ${expiryFilter === c[0] ? 'on' : ''}">${c[1]} (${cnt[c[0]]})</button>`).join("");
+      const list = expFiltered();
+      document.getElementById('expCount').innerText = `• ${list.length} of ${all.length}`;
+      if (!list.length) { box.innerHTML = `<p class="text-slate-400 py-6 text-center">No expiry records.</p>`; return; }
+      box.innerHTML = `<table id="expiryTable" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">
+        <th class="p-3 border-b">Expiry Date</th><th class="p-3 border-b">Days Left</th><th class="p-3 border-b">Status</th><th class="p-3 border-b">Item</th><th class="p-3 border-b">Qty</th><th class="p-3 border-b">Emp ID</th><th class="p-3 border-b">Emp Name</th><th class="p-3 border-b">Req ID</th><th class="p-3 border-b">Logged</th><th class="p-3 border-b no-export fz-r">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">` +
+        list.map(r => {
+          const st = expStatus(r.days); const fp = r.cells.slice(0, 7).map(v => (v === null || v === undefined) ? "" : v).join("|");
+          return `<tr class="hover:bg-slate-50"><td class="p-3 font-bold whitespace-nowrap">${esc(r.d)}</td><td class="p-3 font-bold ${r.days < 0 ? 'text-rose-600' : 'text-slate-700'}">${r.days === null ? "" : r.days}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td><td class="p-3 font-semibold whitespace-nowrap">${T(r.item)}</td><td class="p-3">${esc(r.qty)}</td><td class="p-3">${esc(r.empId)}</td><td class="p-3 whitespace-nowrap">${T(r.empName)}</td><td class="p-3 whitespace-nowrap">${esc(r.reqId)}</td><td class="p-3 whitespace-nowrap">${esc(r.logged)}</td>
+            <td class="p-3 whitespace-nowrap no-export fz-r"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" onclick="openExpiryEdit(this)" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">✏️ Edit</button>
+            <button data-row="${r.rowNum}" data-fp="${esc(fp)}" onclick="deleteExpiry(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button></td></tr>`;
+        }).join("") + `</tbody></table>`;
+    }
+    function openExpiryEdit(btn) {
+      expEdit = { row: Number(btn.dataset.row), fp: btn.dataset.fp };
+      document.getElementById('expEditInfo').innerText = toTitleCase(btn.dataset.item);
+      document.getElementById('expEditDate').value = btn.dataset.d || "";
+      document.getElementById('expiryEditModal').classList.remove('hidden');
+    }
+    function closeExpiryEdit() { document.getElementById('expiryEditModal').classList.add('hidden'); expEdit = null; }
+    async function saveExpiryEdit() {
+      const d = document.getElementById('expEditDate').value;
+      if (!d || !expEdit) { alert("تاریخ منتخب کریں۔"); return; }
+      showLoader("Saving Expiry...");
+      try { await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); await loadData(true); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    async function deleteExpiry(btn) {
+      if (!confirm("یہ Expiry ریکارڈ ہمیشہ کے لیے ڈیلیٹ کریں؟")) return;
+      showLoader("Deleting...");
+      try { await apiPost({ type: "delete_expiry", row: Number(btn.dataset.row), fp: btn.dataset.fp }); await loadData(true); toast("🗑️ ڈیلیٹ ہو گیا"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    function exportExpiryCSV() {
+      const rows = [["Expiry Date", "Days Left", "Status", "Item", "Qty", "Emp ID", "Emp Name", "Req ID", "Logged"]];
+      expFiltered().forEach(r => rows.push([r.d, r.days === null ? "" : r.days, expStatus(r.days)[0], toTitleCase(r.item), r.qty, r.empId, toTitleCase(r.empName), r.reqId, r.logged]));
+      downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "Expiry_Report.csv");
     }
 
     /* ---------- raw tables ---------- */
@@ -2541,9 +3106,11 @@
           if (cName && !cName.toLowerCase().includes("threshold") && !cName.toLowerCase().includes("max limit")) validColIndices.push(idx);
         });
 
-        let html = `<table id="${tableId}" class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold sticky top-0">`;
-        validColIndices.forEach(idx => { html += `<th class="p-3 border-b whitespace-nowrap">${T(h[idx])}</th>`; });
-        html += `<th class="p-3 border-b whitespace-nowrap no-export">Actions</th>`;
+        // the first columns always hold Date / Region / Emp ID / Emp Name (Case Number for consumption), whatever the sheet header says
+        const POS_LABELS = kind === 'consumed' ? ["Date", "Region", "Emp ID", "Emp Name", "Case Number"] : ["Date", "Region", "Emp ID", "Emp Name"];
+        let html = `<table id="${tableId}" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">`;
+        validColIndices.forEach(idx => { html += `<th data-ci="${idx}" class="p-3 border-b whitespace-nowrap">${idx < POS_LABELS.length ? esc(POS_LABELS[idx]) : T(h[idx])}</th>`; });
+        html += `<th class="p-3 border-b whitespace-nowrap no-export fz-r">Actions</th>`;
         html += `</tr></thead><tbody class="divide-y divide-slate-100">`;
         const fpLen = h.length;
 
@@ -2565,10 +3132,10 @@
             if (idx === 0 && rowDate) val = rowDate;
             else if (idx === 1) val = empMap[rid] ? cleanRegion(empRegionMap[rid]) : toTitleCase(val);
             else if (idx === 3) val = empMap[rid] ? toTitleCase(empMap[rid]) : toTitleCase(val);
-            html += `<td class="p-3 whitespace-nowrap ${Number(val) > 0 && idx >= 4 ? 'font-bold text-sky-700 bg-sky-50/40' : ''}">${esc(val)}</td>`;
+            html += `<td data-ci="${idx}" class="p-3 whitespace-nowrap ${Number(val) > 0 && idx >= (kind === 'consumed' ? 5 : 4) ? 'font-bold text-sky-700 bg-sky-50/40' : ''}">${esc(val)}</td>`;
           });
           const fp = r.slice(0, fpLen).map(x => (x === null || x === undefined) ? "" : x).join("|");
-          html += `<td class="p-3 whitespace-nowrap no-export">
+          html += `<td class="p-3 whitespace-nowrap no-export fz-r">
             <button data-kind="${kind}" data-row="${i + 1}" data-fpl="${fpLen}" data-fp="${esc(fp)}" onclick="openRecordEdit(this)" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">✏️ Edit</button>
             <button data-kind="${kind}" data-row="${i + 1}" data-fpl="${fpLen}" data-fp="${esc(fp)}" onclick="deleteRecord(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button>
           </td>`;
@@ -2579,7 +3146,30 @@
       };
       document.getElementById('issuedRawBox').innerHTML = buildFilteredTable(rawIssued, 'issuedRawTable', 'issuedSearchInput', 'issuedRegionFilter', 'issuedStartDate', 'issuedEndDate', 'issued');
       document.getElementById('consumptionRawBox').innerHTML = buildFilteredTable(rawConsumed, 'consumptionRawTable', 'consSearchInput', 'consRegionFilter', 'consStartDate', 'consEndDate', 'consumed');
+      applyFreeze('issuedRawTable'); applyFreeze('consumptionRawTable');
     }
+
+    // Freeze the identifying columns (Emp ID + Name; Date + Region too when the screen is wide) and pin Actions to the right.
+    function applyFreeze(tableId) {
+      const t = document.getElementById(tableId);
+      if (!t || !t.parentElement || t.parentElement.clientWidth === 0) return;    // hidden tab: re-applied when it is shown
+      const wide = t.parentElement.clientWidth >= 860;
+      const frozen = wide ? [0, 1, 2, 3] : [2, 3];
+      t.querySelectorAll('[data-ci]').forEach(c => { c.classList.remove('fz', 'fz-last'); c.style.left = ''; });
+      const heads = {};
+      t.querySelectorAll('thead th[data-ci]').forEach(th => { heads[th.dataset.ci] = th; });
+      let left = 0, lastCi = null;
+      frozen.forEach(ci => {
+        const th = heads[ci]; if (!th) return;
+        const w = th.getBoundingClientRect().width;
+        t.querySelectorAll('[data-ci="' + ci + '"]').forEach(c => { c.classList.add('fz'); c.style.left = left + 'px'; });
+        left += w; lastCi = ci;
+      });
+      if (lastCi !== null) t.querySelectorAll('[data-ci="' + lastCi + '"]').forEach(c => c.classList.add('fz-last'));
+    }
+    let _frzT = null;
+    function reapplyFreeze() { clearTimeout(_frzT); _frzT = setTimeout(() => { applyFreeze('issuedRawTable'); applyFreeze('consumptionRawTable'); }, 80); }
+    window.addEventListener('resize', reapplyFreeze);
 
     /* ---------- toast ---------- */
     function toast(msg, ms) {
@@ -2651,7 +3241,7 @@
     function isAdminRole() { return localStorage.getItem('erp_role') === 'admin'; }
 
     async function openSettingsModal() {
-      closeSidebar();
+      closeSidebarIfMobile();
       document.getElementById('settingsMsg').classList.add('hidden');
       ['setOtp', 'setNewPass', 'setConfirmPass', 'setAdminOld', 'setAdminNew', 'setAdminConfirm', 'setAuthOtp', 'setEmail'].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById('setOtpBox').classList.add('hidden');
@@ -2677,7 +3267,17 @@
 
     async function loadAdminSettings() {
       const r = await apiPost({ type: "admin_settings", action: "status" }, { strict: true });
-      adminSet = { hasEmail: !!r.hasEmail, maskedEmail: r.maskedEmail || "", login2fa: !!r.login2fa, settings2fa: !!r.settings2fa };
+      adminSet = { hasEmail: !!r.hasEmail, maskedEmail: r.maskedEmail || "", login2fa: !!r.login2fa, settings2fa: !!r.settings2fa, method: r.method || "email", hasTotp: !!r.hasTotp };
+      const isTotp = adminSet.method === "totp";
+      document.getElementById('totpState').innerText = isTotp ? "✅ Authenticator چالو ہے۔" : (adminSet.hasTotp ? "Authenticator سیٹ ہے مگر Email موڈ فعال ہے۔" : "Authenticator ابھی سیٹ نہیں۔");
+      document.getElementById('totpState').className = "text-[11px] font-bold " + (isTotp ? "text-emerald-700" : "text-slate-600");
+      document.getElementById('totpRemoveBtn').classList.toggle('hidden', !isTotp);
+      document.getElementById('totpBeginBtn').innerText = isTotp ? "🔄 Re-setup Authenticator (نئے فون پر)" : "📱 Set up Authenticator";
+      document.getElementById('totpSetupBox').classList.add('hidden');
+      document.getElementById('sendAuthBtn').classList.toggle('hidden', isTotp);
+      document.getElementById('authBoxText').innerText = isTotp
+        ? "🛡️ Settings 2FA آن ہے: نیچے کوئی بھی تبدیلی کرنے سے پہلے Authenticator ایپ کا 6 ہندسوں کا کوڈ درج کریں۔"
+        : "🛡️ Settings 2FA آن ہے: نیچے کوئی بھی تبدیلی کرنے سے پہلے Admin Email پر آیا Security Code درج کریں۔";
       document.getElementById('setEmailCurrent').innerText = adminSet.hasEmail ? `موجودہ Admin Email: ${adminSet.maskedEmail}` : "Admin Email ابھی محفوظ نہیں۔ 2FA کے لیے پہلے ای میل محفوظ کریں۔";
       document.getElementById('set2faLogin').checked = adminSet.login2fa;
       document.getElementById('set2faSettings').checked = adminSet.settings2fa;
@@ -2687,9 +3287,51 @@
     function authOtpValue() {
       if (!adminSet.settings2fa) return { ok: true, val: "" };
       const v = document.getElementById('setAuthOtp').value.trim();
-      if (!/^\d{6}$/.test(v)) { setMsg("پہلے 'Send Code' دبائیں اور Admin Email پر آیا 6 ہندسوں کا Security Code درج کریں۔", false); return { ok: false }; }
+      if (!/^\d{6}$/.test(v)) { setMsg(adminSet.method === "totp" ? "Authenticator ایپ کا 6 ہندسوں کا کوڈ درج کریں۔" : "پہلے 'Send Code' دبائیں اور Admin Email پر آیا 6 ہندسوں کا Security Code درج کریں۔", false); return { ok: false }; }
       return { ok: true, val: v };
     }
+    /* ---------- authenticator app (TOTP) ---------- */
+    async function totpBegin() {
+      const a = authOtpValue(); if (!a.ok) return;
+      showLoader("Creating Secret...");
+      try {
+        const r = await apiPost({ type: "admin_settings", action: "totp_begin", authOtp: a.val }, { strict: true });
+        hideLoader();
+        document.getElementById('setAuthOtp').value = "";
+        document.getElementById('totpSecret').innerText = (r.secret || "").replace(/(.{4})/g, "$1 ").trim();
+        const qrBox = document.getElementById('totpQr');
+        try {
+          if (typeof qrcode === 'undefined') throw new Error("no qr lib");
+          const qr = qrcode(0, 'M'); qr.addData(r.uri); qr.make();
+          qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+          const svg = qrBox.querySelector('svg'); if (svg) { svg.style.width = "190px"; svg.style.height = "190px"; }
+        } catch (e) { qrBox.innerHTML = '<p class="text-[11px] text-rose-700 font-bold p-2">QR نہیں بن سکا۔ ایپ میں "Enter a setup key" چن کر اوپر والی Secret Key درج کریں (Time based)۔</p>'; }
+        document.getElementById('totpConfirmCode').value = "";
+        document.getElementById('totpSetupBox').classList.remove('hidden');
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+    async function totpConfirm() {
+      const code = document.getElementById('totpConfirmCode').value.trim();
+      if (!/^\d{6}$/.test(code)) { setMsg("ایپ کا 6 ہندسوں کا کوڈ درج کریں۔", false); return; }
+      showLoader("Verifying...");
+      try {
+        await apiPost({ type: "admin_settings", action: "totp_confirm", code }, { strict: true });
+        await loadAdminSettings(); hideLoader();
+        setMsg("✅ Authenticator چالو ہو گیا۔ اب 2FA کے آپشنز آن کر کے Save کریں۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+    async function totpRemove() {
+      const code = prompt("Authenticator ہٹانے کے لیے ایپ کا موجودہ 6 ہندسوں کا کوڈ درج کریں:");
+      if (!code) return;
+      if (!/^\d{6}$/.test(code.trim())) { setMsg("6 ہندسوں کا کوڈ درج کریں۔", false); return; }
+      showLoader("Removing...");
+      try {
+        await apiPost({ type: "admin_settings", action: "totp_disable", authOtp: code.trim() }, { strict: true });
+        await loadAdminSettings(); hideLoader();
+        setMsg("✅ Authenticator ہٹا دیا گیا۔", true);
+      } catch (e) { hideLoader(); setMsg("❌ " + e.message, false); }
+    }
+
     async function sendAuthOtp() {
       showLoader("Sending Code...");
       try {
@@ -3069,7 +3711,7 @@
         notifBox.classList.remove('hidden');
         notifList.innerHTML = unseen.map(r => {
           const badgeColor = r.status === "Resolved" ? "text-emerald-700 font-bold" : "text-rose-700 font-bold";
-          return `<div class="p-2.5 bg-white rounded-xl border border-amber-200 flex justify-between items-center"><span>Request <strong>${esc(r.reqId)}</strong>: <span class="${badgeColor}">${T(r.status)}</span> — ${esc(r.remarks || "Processed By Admin")}</span></div>`;
+          return `<div class="p-2.5 bg-white rounded-xl border border-amber-200 flex justify-between items-center"><span>Request <strong>${esc(r.reqId)}</strong>: <span class="${badgeColor}">${T(r.status)}</span> — ${esc(stripExp(r.remarks) || "Processed By Admin")}</span></div>`;
         }).join("");
       } else notifBox.classList.add('hidden');
 
@@ -3086,7 +3728,7 @@
               <div class="space-y-1">
                 <div class="text-xs font-bold text-slate-800">${esc(r.reqId)} <span class="text-slate-400 font-normal">• ${esc(r.date)}</span></div>
                 <div class="flex flex-wrap gap-1.5 text-xs">${itemBadges}</div>
-                ${r.remarks ? `<div class="text-xs text-slate-600 italic">Admin Note: ${esc(r.remarks)}</div>` : ``}
+                ${stripExp(r.remarks) ? `<div class="text-xs text-slate-600 italic">Admin Note: ${esc(stripExp(r.remarks))}</div>` : ``}
               </div>
               <span class="px-3 py-1 rounded-full text-xs font-bold ${statusBadge}">${T(r.status)}</span>
             </div>`;
