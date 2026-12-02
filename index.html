@@ -37,6 +37,8 @@
     .rchip.on { background:#0f172a; color:#fff; }
     .ktile { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem 1.1rem; cursor:pointer; transition:.15s; border-left-width:4px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
     .ktile:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
+    .hit { fill: transparent; cursor: crosshair; }
+    .hit:hover { fill: rgba(79,70,229,.09); }
     .live-dot { animation: livepulse 1.6s ease-in-out infinite; }
     @keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
   </style>
@@ -154,6 +156,11 @@
       <!-- MAIN BODY -->
       <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
 
+        <div id="expiryAlertBanner" class="hidden bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
+          <div class="flex items-center gap-3"><span class="text-2xl">⏳</span>
+            <div><h4 class="font-black text-amber-900 text-sm">Expiry Alert!</h4><p id="expiryAlertText" class="text-xs text-amber-800"></p></div></div>
+          <button onclick="gotoExpiry('SOON')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">View Expiry List</button>
+        </div>
         <!-- THRESHOLD ALERT BANNER (admin only, shown by checkThresholdAlerts) -->
         <div id="thresholdAlertBanner" class="hidden bg-rose-50 border-2 border-rose-300 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
           <div class="flex items-center gap-3">
@@ -206,6 +213,28 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 id="stackTitle" class="font-bold text-slate-900 text-sm">Items by day</h3>
+                <div class="flex gap-1 bg-slate-100 rounded-full p-1"><button id="stk-issued" onclick="setStackKind('issued')" class="rchip on">Issued</button><button id="stk-used" onclick="setStackKind('used')" class="rchip">Consumed</button></div>
+              </div>
+              <div id="stackLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 mb-1"></div>
+              <div id="stackChart"></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <h3 class="font-bold text-slate-900 text-sm mb-1">Region performance</h3>
+              <p class="text-[10px] text-slate-500 mb-2">Requests closed % (selected date range)</p>
+              <div id="regionPerf" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📦 Item-wise: kaun si item zyada Issue / Consume hui <span class="text-slate-400 font-medium">• high → low</span></h3>
+              <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Issued</span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#d97706"></i>Consumed</span><button id="itemMoreBtn" onclick="toggleBars('item')" class="font-bold text-sky-700 hover:underline"></button></div></div>
+            <div id="itemBars"></div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
               <h3 class="font-bold text-slate-900 text-sm mb-3">Quick actions</h3>
@@ -229,12 +258,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Region</label>
-                <select id="regionFilter" onchange="renderDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-                  <option value="ALL">All Regions</option>
-                  <option value="Center 1">Center 1</option><option value="Center 2">Center 2</option>
-                  <option value="South 1">South 1</option><option value="South 2">South 2</option>
-                  <option value="North 1">North 1</option><option value="North 2">North 2</option>
-                </select>
+                <div class="msel relative" id="regionFilter" data-fn="renderDashboard()"><button type="button" onclick="mselToggle('regionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('regionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('regionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('regionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('regionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('regionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('regionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('regionFilter')"> North 2</label></div></div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Search Rider (ID/Name)</label>
@@ -262,6 +286,7 @@
               </div>
               <button onclick="downloadExcelReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📊 Download Excel Report</button>
               <button onclick="exportDashboardCSV()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Summary CSV</button>
+              <button onclick="clearDashFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-xl text-sm transition">✖ Clear Filter</button>
               <p class="text-[11px] text-slate-500">دن خالی چھوڑیں تو اوپر منتخب Date Range کی رپورٹ بنے گی۔</p>
             </div>
           </div>
@@ -322,6 +347,16 @@
               <button onclick="exportDemandRoomCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">📥 Export Ledger</button>
             </div>
           </div>
+          <!-- SIN No. lookup -->
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="flex-1 min-w-[220px]"><label class="block text-xs font-bold text-slate-600 mb-1">🔖 SIN No. سے ڈیمانڈ نکالیں</label>
+                <input type="text" id="sinSearch" list="sinList" onkeyup="renderSinPanel()" onchange="renderSinPanel()" placeholder="SIN No. likhein ya list se chunein..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"><datalist id="sinList"></datalist></div>
+              <button onclick="clearFilters(['sinSearch'], renderSinPanel)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition">✖ Clear Filter</button>
+              <button onclick="exportSinCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition">📥 Export</button>
+            </div>
+            <div id="sinPanel" class="overflow-x-auto max-h-[360px]"></div>
+          </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -332,10 +367,11 @@
                     <th class="p-4 text-center">Total Issued / Consumed</th>
                     <th class="p-4 text-center">Remaining Balance</th>
                     <th class="p-4 text-center">Availability Status</th>
+                    <th class="p-4 text-center">Enable / Disable</th>
                   </tr>
                 </thead>
                 <tbody id="demandRoomTableBody" class="divide-y divide-slate-100 text-sm">
-                  <tr><td colspan="5" class="p-6 text-center text-slate-400">Loading Demand Room...</td></tr>
+                  <tr><td colspan="6" class="p-6 text-center text-slate-400">Loading Demand Room...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -363,7 +399,11 @@
             <div id="deviceReqList" class="space-y-2"></div>
           </div>
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
-            <input type="text" id="riderTabSearch" onkeyup="renderRidersTable()" placeholder="Search Rider By Name Or ID..." class="w-full sm:w-96 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none">
+            <div class="flex flex-wrap items-center gap-3">
+              <input type="text" id="riderTabSearch" onkeyup="renderRidersTable()" placeholder="Search Rider By Name Or ID..." class="w-full sm:w-96 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none">
+              <div class="w-48"><div class="msel relative" id="riderRegionFilter" data-fn="renderRidersTable()"><button type="button" onclick="mselToggle('riderRegionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('riderRegionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('riderRegionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('riderRegionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('riderRegionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('riderRegionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('riderRegionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('riderRegionFilter')"> North 2</label></div></div></div>
+              <button onclick="clearFilters(['riderTabSearch','riderRegionFilter'], renderRidersTable)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs transition">✖ Clear Filter</button>
+            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -435,11 +475,12 @@
                     <th class="p-3 text-center">Type</th>
                     <th class="p-3 text-center">Minimum Threshold</th>
                     <th class="p-3 text-center">Maximum Issue Limit</th>
+                    <th class="p-3 text-center">Status</th>
                     <th class="p-3 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="categoryTableBody" class="divide-y divide-slate-100 text-sm">
-                  <tr><td colspan="6" class="p-4 text-center text-slate-400">Loading Categories...</td></tr>
+                  <tr><td colspan="7" class="p-4 text-center text-slate-400">Loading Categories...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -453,10 +494,14 @@
               <h3 class="text-2xl font-black text-slate-900">Stock Requests</h3>
               <p class="text-xs text-slate-500 mt-0.5">ایڈمن اپروول، ایکسپائری ڈیٹ انٹری، ریکویسٹ ایڈٹ/ڈیلیٹ اور کسٹم تاریخ کے مطابق پرسن ہسٹری ایکسپورٹ۔ کسی آئٹم کو شامل نہ کرنا ہو تو اس کی مقدار 0 کر دیں۔</p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
               <div class="md:col-span-2">
                 <label class="block text-xs font-bold text-slate-500 mb-1">Search Employee Name, ID or Request ID</label>
                 <input type="text" id="reqSearchInput" onkeyup="renderRequests()" placeholder="Search Name, Employee Id, Or Request Id..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Region</label>
+                <div class="msel relative" id="reqRegionFilter" data-fn="renderRequests()"><button type="button" onclick="mselToggle('reqRegionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('reqRegionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('reqRegionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('reqRegionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('reqRegionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('reqRegionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('reqRegionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('reqRegionFilter')"> North 2</label></div></div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
@@ -465,6 +510,9 @@
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
                 <input type="date" id="reqToDate" onchange="renderRequests()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              </div>
+              <div class="flex gap-2">
+                <button onclick="clearFilters(['reqSearchInput','reqFromDate','reqToDate','reqRegionFilter'], function(){ setReqStatusFilter('ALL'); })" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">✖ Clear Filter</button>
               </div>
               <div>
                 <button onclick="exportFilteredRequestsCSV()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-xs">📥 Export History CSV</button>
@@ -493,6 +541,10 @@
             <p class="text-xs text-amber-900 leading-relaxed">یہ ڈیوائس آپ کی رجسٹرڈ ڈیوائس نہیں ہے۔ آپ لاگ ان کر کے اپنا بیلنس دیکھ سکتے ہیں، مگر <strong>Stock Request</strong> اور <strong>Consumption</strong> صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کو منظوری کی درخواست بھیج دی گئی ہے۔ منظوری کے بعد پرانی ڈیوائس ہٹ جائے گی اور یہ ڈیوائس رجسٹرڈ ہو جائے گی۔ منظوری کے بعد "Sync Now" دبائیں۔</p>
           </div>
 
+          <div id="empExpiryBox" class="hidden bg-rose-50 border-2 border-rose-300 p-5 rounded-2xl shadow-xs space-y-2">
+            <h4 class="font-black text-rose-900 text-sm">⏳ Expiry Alert (Demand Room Stock)</h4>
+            <div id="empExpiryList" class="space-y-1.5 text-xs"></div>
+          </div>
           <div id="empNotificationBox" class="hidden bg-amber-50 border-2 border-amber-400 p-5 rounded-2xl shadow-xs space-y-3">
             <div class="flex justify-between items-center">
               <h4 class="font-black text-amber-900 text-sm">🔔 New Stock Request Notifications</h4>
@@ -535,12 +587,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Filter Region</label>
-              <select id="issuedRegionFilter" onchange="renderRawTables()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-                <option value="ALL">All Regions</option>
-                <option value="Center 1">Center 1</option><option value="Center 2">Center 2</option>
-                <option value="South 1">South 1</option><option value="South 2">South 2</option>
-                <option value="North 1">North 1</option><option value="North 2">North 2</option>
-              </select>
+              <div class="msel relative" id="issuedRegionFilter" data-fn="renderRawTables()"><button type="button" onclick="mselToggle('issuedRegionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('issuedRegionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('issuedRegionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('issuedRegionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('issuedRegionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('issuedRegionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('issuedRegionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('issuedRegionFilter')"> North 2</label></div></div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
@@ -550,7 +597,8 @@
               <label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
               <input type="date" id="issuedEndDate" onchange="renderRawTables()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
             </div>
-            <div class="flex items-end">
+            <div class="flex items-end gap-2">
+              <button onclick="clearFilters(['issuedSearchInput','issuedRegionFilter','issuedStartDate','issuedEndDate'], renderRawTables)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-3 rounded-xl text-xs transition whitespace-nowrap">✖ Clear Filter</button>
               <button onclick="exportRawTable('issuedRawTable', 'Inventory_Issued_Report.csv')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Issued Csv</button>
             </div>
           </div>
@@ -570,12 +618,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Filter Region</label>
-              <select id="consRegionFilter" onchange="renderRawTables()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
-                <option value="ALL">All Regions</option>
-                <option value="Center 1">Center 1</option><option value="Center 2">Center 2</option>
-                <option value="South 1">South 1</option><option value="South 2">South 2</option>
-                <option value="North 1">North 1</option><option value="North 2">North 2</option>
-              </select>
+              <div class="msel relative" id="consRegionFilter" data-fn="renderRawTables()"><button type="button" onclick="mselToggle('consRegionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('consRegionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('consRegionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('consRegionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('consRegionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('consRegionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('consRegionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('consRegionFilter')"> North 2</label></div></div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">From Date</label>
@@ -585,7 +628,8 @@
               <label class="block text-xs font-bold text-slate-500 mb-1">To Date</label>
               <input type="date" id="consEndDate" onchange="renderRawTables()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
             </div>
-            <div class="flex items-end">
+            <div class="flex items-end gap-2">
+              <button onclick="clearFilters(['consSearchInput','consRegionFilter','consStartDate','consEndDate'], renderRawTables)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-3 rounded-xl text-xs transition whitespace-nowrap">✖ Clear Filter</button>
               <button onclick="exportRawTable('consumptionRawTable', 'Daily_Consumption_Report.csv')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Consumption Csv</button>
             </div>
           </div>
@@ -600,14 +644,18 @@
         <section id="tab-expiry" class="hidden space-y-6">
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div id="expChips" class="flex flex-wrap gap-2"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div id="expViewChips" class="flex gap-1 bg-slate-100 rounded-full p-1"></div>
+                <div id="expChips" class="flex flex-wrap gap-2"></div>
+              </div>
               <button onclick="exportExpiryCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Expiry Csv</button>
             </div>
-            <input type="text" id="expSearch" onkeyup="renderExpiryTab()" placeholder="Search item, rider, request ID..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+            <div class="flex flex-wrap items-center gap-2"><input type="text" id="expSearch" onkeyup="renderExpiryTab()" placeholder="Search item, SIN, rider, request ID..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+              <button onclick="clearFilters(['expSearch'], function(){ expiryFilter='ALL'; renderExpiryTab(); })" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition">✖ Clear Filter</button></div>
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Expiry Records <span id="expCount" class="text-xs text-slate-400 font-semibold"></span></h3></div>
-            <p class="text-[11px] text-slate-500 mb-3">یہ تاریخیں Request Approve کرتے وقت کیلنڈر سے منتخب کی جاتی ہیں۔ رائیڈر کو Expiry نظر نہیں آتی۔</p>
+            <p class="text-[11px] text-slate-500 mb-3"><b>Demand Room Batches:</b> Add New Stock میں SIN کے ساتھ دی گئی Expiry (30 دن باقی رہ جائیں تو الرٹ، Expire ہونے پر سرخ)۔ <b>Issued to Riders:</b> Request Approve کرتے وقت کیلنڈر سے لگائی گئی Expiry (رائیڈر کو نظر نہیں آتی)۔</p>
             <div id="expiryBox" class="overflow-x-auto max-h-[600px]"></div>
           </div>
         </section>
@@ -623,6 +671,11 @@
         <div class="grid grid-cols-2 gap-4">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Date Received</label><input type="date" id="demandDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Added By</label><input type="text" id="demandAddedBy" placeholder="Your Name/Id..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <label class="text-sm font-black text-sky-900">🔖 SIN No.</label>
+          <input type="text" id="demandSin" placeholder="SIN number likhein (e.g. 4587)" class="sm:col-span-2 w-full bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none">
+          <p class="sm:col-span-3 text-[11px] text-sky-800">اسی SIN No. کے تحت ڈالے گئے تمام آئٹمز اور ان کی تعداد بعد میں SIN سرچ سے مل جائے گی۔ ہر آئٹم کے نیچے Expiry Date اختیاری ہے (خالی چھوڑ سکتے ہیں)، دی گئی ہو تو 30 دن پہلے خودکار الرٹ آئے گا۔</p>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-2">Quantities For All Items</label><div id="demandItemsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div></div>
         <button onclick="submitDemandStock()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">Save Stock Entry</button>
@@ -655,6 +708,7 @@
         <div class="space-y-3">
           <h4 class="font-bold text-slate-900 text-sm">📦 Bulk Import Stock Quantities</h4>
           <p class="text-xs text-slate-500">ہر لائن میں <code class="bg-slate-100 px-1 py-0.5 rounded">Item Name, Quantity</code> لکھیں (نیا آئٹم ہو تو خودکار شیٹ میں بن جائے گا):</p>
+          <input type="text" id="bulkDemandSin" placeholder="SIN No. (optional)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <textarea id="bulkDemandText" rows="5" placeholder="Aerobic, 200&#10;Anaerobic, 150&#10;Peads, 100" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm focus:outline-none"></textarea>
           <button onclick="submitBulkDemandImport()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">Import Bulk Stock To Sheet</button>
         </div>
@@ -919,6 +973,7 @@
       <div class="bg-slate-900 text-white p-4 flex justify-between items-center"><h3 class="font-bold">✏️ Edit Expiry Date</h3><button onclick="closeExpiryEdit()" class="text-white font-bold px-2">✕</button></div>
       <div class="p-5 space-y-3">
         <p id="expEditInfo" class="text-xs font-bold text-slate-700"></p>
+        <input type="text" id="expEditSin" placeholder="SIN No." class="hidden w-full bg-sky-50 border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold">
         <input type="date" id="expEditDate" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold">
         <button onclick="saveExpiryEdit()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">💾 Save</button>
       </div>
@@ -1074,13 +1129,13 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyklxuZWfmYaQiD-OoEuS4R-t3rZwLymB9H0EZ4PxtMOVi8GZrXUUo10tF3P5nHbuFuLQ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7RqYG-NvhJOror7MkJ1_iobkEfWZnRG24WYtk4MZTKapQPIzM6AKppBr4IyuoLXf5bA/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
-    let rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
+    let rawBatches = [], rawExpAlerts = [], itemLabels = {}, itemEnabled = {}, sinQuery = "", expView = "BATCH", rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
     let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
     let isSyncing = false, pendingSync = false;
@@ -1100,6 +1155,8 @@
     function norm(s) { return (s === null || s === undefined) ? "" : s.toString().trim().toUpperCase(); }
     function toTitleCase(str) {
       if (str === null || str === undefined) return "";
+      const lbl = itemLabels[str.toString().trim().toUpperCase()];
+      if (lbl) return lbl;                       // item names show EXACTLY as the admin typed them
       return str.toString().trim().toLowerCase().replace(/(?:^|[\s\-\/\.])([a-z])/g, m => m.toUpperCase());
     }
     function T(s) { return esc(toTitleCase(s)); }
@@ -1459,6 +1516,7 @@
         itemsObj, status, handler, remarks, closedDate
       };
     }
+    function isEnabled(k) { return itemEnabled[k] !== false; }
     function dateOnly(v) {
       if (v === null || v === undefined || v === "") return "";
       if (v instanceof Date && !isNaN(v.getTime())) return toISODate(v);
@@ -1490,6 +1548,8 @@
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
         rawExpiry = data.expiry || [];
+        rawBatches = data.batches || [];
+        rawExpAlerts = data.expiryAlerts || [];
         if (data.deviceStatus) deviceStatus = data.deviceStatus;
         if (localStorage.getItem('erp_role') === 'employee') {
           if (data.mustChange) { localStorage.setItem('erp_must', '1'); showForcePassword(); }
@@ -1501,13 +1561,16 @@
         allCategories = [];
         (data.allItems || []).forEach(it => { const n = norm(it); if (n && !seen.has(n)) { seen.add(n); allCategories.push(n); } });
 
-        itemThresholds = {}; itemMaxLimits = {};
+        itemThresholds = {}; itemMaxLimits = {}; itemLabels = {}; itemEnabled = {};
         for (let i = 1; i < rawThresholds.length; i++) {
           const k = norm(rawThresholds[i][0]);
           if (!k) continue;
           const mn = parseFloat(rawThresholds[i][1]), mx = parseFloat(rawThresholds[i][2]);
           itemThresholds[k] = isNaN(mn) ? 5 : mn;
           itemMaxLimits[k] = isNaN(mx) ? 50 : mx;
+          const lb = (rawThresholds[i][3] || "").toString().trim();
+          if (lb) itemLabels[k] = lb;
+          itemEnabled[k] = (rawThresholds[i][4] || "").toString().trim().toLowerCase() !== "no";
         }
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
@@ -1579,13 +1642,14 @@
         demandCont.innerHTML = allCategories.map(item => `
           <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
             <label class="block text-xs font-bold text-slate-700 mb-1">${T(item)}</label>
+            <input type="date" data-item="${esc(item)}" title="Expiry (optional)" class="demandExp-input w-full mb-1 bg-white border border-amber-300 rounded-lg px-2 py-1 text-[11px] text-amber-900">
             <input type="number" min="0" value="0" onfocus="if(this.value=='0')this.value='';" onblur="if(this.value=='')this.value='0';" class="demandItemsContainer-input w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none" data-item="${esc(item)}">
           </div>`).join("");
       }
 
       const adminConsCont = document.getElementById('adminConsItemsContainer');
       if (adminConsCont) {
-        adminConsCont.innerHTML = allCategories.map(item => {
+        adminConsCont.innerHTML = allCategories.filter(isEnabled).map(item => {
           const avail = Math.max(0, demandBalanceMap[item] || 0);
           const disabledAttr = avail <= 0 ? "disabled" : "";
           const boxStyle = avail <= 0 ? "bg-rose-50/60 border-rose-200 opacity-75" : "bg-slate-50 border-slate-200";
@@ -1600,7 +1664,7 @@
       ['modalItemsContainer', 'reqItemsContainer'].forEach(containerId => {
         const container = document.getElementById(containerId);
         if (!container) return;
-        container.innerHTML = fieldCategories.map(item => {
+        container.innerHTML = fieldCategories.filter(isEnabled).map(item => {
           const maxLim = itemMaxLimits[item] || 50;
           const extra = containerId === 'modalItemsContainer'
             ? `<span class="bal-span text-[10px] text-emerald-600"></span>`
@@ -1628,6 +1692,101 @@
       const t = computeDemandRoomTotals();
       allCategories.forEach(cat => { demandBalanceMap[cat] = Math.max(0, t.received[cat] - t.out[cat]); });
     }
+    // ---------- SIN No. lookup ----------
+    function sinGroups() {
+      const g = {};
+      batchRowsParsed().forEach(r => { const k = r.sin || "(No SIN)"; (g[k] = g[k] || []).push(r); });
+      return g;
+    }
+    function renderSinPanel() {
+      const box = document.getElementById('sinPanel'); if (!box) return;
+      const g = sinGroups();
+      const dl = document.getElementById('sinList'); if (dl) dl.innerHTML = Object.keys(g).map(k => `<option value="${esc(k)}">`).join("");
+      const q = ((document.getElementById('sinSearch') || {}).value || "").trim().toLowerCase();
+      const keys = Object.keys(g).filter(k => !q || k.toLowerCase().includes(q)).sort((a, b) => (g[b][0].logged || "").localeCompare(g[a][0].logged || ""));
+      if (!keys.length) { box.innerHTML = `<p class="text-slate-400 text-sm py-4 text-center">${q ? "اس SIN No. کا کوئی ریکارڈ نہیں ملا۔" : "ابھی کوئی SIN ریکارڈ نہیں۔ Add New Stock میں SIN No. لکھ کر اسٹاک ڈالیں۔"}</p>`; return; }
+      if (!q) {
+        box.innerHTML = `<table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-50 text-slate-500 font-bold border-b"><th class="p-2">SIN No.</th><th class="p-2">Date</th><th class="p-2 text-center">Items</th><th class="p-2 text-center">Total Qty</th><th class="p-2"></th></tr></thead><tbody class="divide-y divide-slate-100">` +
+          keys.map(k => `<tr class="hover:bg-slate-50"><td class="p-2 font-black text-slate-800">${esc(k)}</td><td class="p-2">${esc(g[k][0].logged)}</td><td class="p-2 text-center">${g[k].length}</td><td class="p-2 text-center font-bold text-sky-700">${g[k].reduce((a, r) => a + (Number(r.qty) || 0), 0)}</td><td class="p-2 text-right"><button data-k="${esc(k)}" onclick="document.getElementById('sinSearch').value=this.dataset.k;renderSinPanel()" class="text-sky-700 font-bold hover:underline">View ›</button></td></tr>`).join("") + `</tbody></table>`;
+        return;
+      }
+      box.innerHTML = keys.map(k => `<div class="mb-4"><div class="flex justify-between items-center mb-1"><h4 class="font-black text-slate-900 text-sm">🔖 SIN ${esc(k)} <span class="text-slate-400 font-semibold text-xs">• ${esc(g[k][0].logged)} • Total ${g[k].reduce((a, r) => a + (Number(r.qty) || 0), 0)}</span></h4></div>
+        <table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-50 text-slate-500 font-bold border-b"><th class="p-2">Item</th><th class="p-2 text-center">Qty Added</th><th class="p-2">Expiry</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-100">` +
+        g[k].map(r => { const st = r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"]; const red = r.days !== null && r.days < 0;
+          return `<tr><td class="p-2 font-semibold ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-2 text-center font-bold text-sky-700">${esc(r.qty)}</td><td class="p-2 ${red ? 'text-rose-600 font-bold' : ''}">${esc(r.d) || "—"}</td><td class="p-2"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td></tr>`; }).join("") + `</tbody></table></div>`).join("");
+    }
+    function exportSinCSV() {
+      const q = ((document.getElementById('sinSearch') || {}).value || "").trim().toLowerCase();
+      const rows = [["SIN No.", "Date", "Item", "Qty", "Expiry Date", "Status"]];
+      batchRowsParsed().filter(r => !q || (r.sin || "(No SIN)").toLowerCase().includes(q)).forEach(r => rows.push([r.sin, r.logged, toTitleCase(r.item), r.qty, r.d, r.d ? expStatus(r.days)[0] : "No expiry"]));
+      downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "SIN_Report.csv");
+    }
+    // ---------- multi-select region dropdown ----------
+    function mselVals(id) {
+      const el = document.getElementById(id); if (!el) return [];
+      const v = Array.from(el.querySelectorAll('.msel-opt:checked')).map(c => c.value);
+      return v.length === VALID_REGIONS.length ? [] : v;     // nothing / everything ticked = all regions
+    }
+    function regOk(sel, reg) { return !sel || !sel.length || sel.some(x => x.toUpperCase() === (reg || "").toString().toUpperCase()); }
+    function regLabel(sel) { return (!sel || !sel.length) ? "All Regions" : sel.join(" + "); }
+    function mselToggle(id) {
+      document.querySelectorAll('.msel-panel').forEach(p => { if (!p.parentElement || p.parentElement.id !== id) p.classList.add('hidden'); });
+      document.querySelector('#' + id + ' .msel-panel').classList.toggle('hidden');
+    }
+    function mselRefresh(id) {
+      const el = document.getElementById(id); if (!el) return;
+      const v = Array.from(el.querySelectorAll('.msel-opt:checked')).map(c => c.value);
+      el.querySelector('.msel-all').checked = (v.length === 0 || v.length === VALID_REGIONS.length);
+      el.querySelector('.msel-lbl').innerText = (v.length === 0 || v.length === VALID_REGIONS.length) ? "All Regions" : (v.length <= 2 ? v.join(", ") : v.length + " Regions");
+    }
+    function mselFire(id) { const el = document.getElementById(id); if (el && el.dataset.fn) (new Function(el.dataset.fn))(); }
+    function mselChange(id) { mselRefresh(id); mselFire(id); }
+    function mselAll(id, on) {
+      document.querySelectorAll('#' + id + ' .msel-opt').forEach(c => { c.checked = false; });
+      mselRefresh(id); mselFire(id);
+    }
+    function mselClear(id) { document.querySelectorAll('#' + id + ' .msel-opt').forEach(c => { c.checked = false; }); mselRefresh(id); }
+    document.addEventListener('click', function (e) { if (!e.target.closest('.msel')) document.querySelectorAll('.msel-panel').forEach(p => p.classList.add('hidden')); });
+
+    // ---------- floating tooltip for charts ----------
+    (function () {
+      const tip = document.createElement('div'); tip.id = 'chartTip';
+      tip.style.cssText = 'position:fixed;z-index:100;pointer-events:none;display:none;background:#0f172a;color:#fff;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:260px;white-space:pre-line';
+      document.addEventListener('DOMContentLoaded', () => document.body.appendChild(tip));
+      const show = (e) => {
+        const t = e.target.closest && e.target.closest('[data-tip]');
+        if (!t) { tip.style.display = 'none'; return; }
+        tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block';
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        let x = e.clientX + 14, y = e.clientY + 14;
+        if (x + w > window.innerWidth - 6) x = e.clientX - w - 14;
+        if (y + h > window.innerHeight - 6) y = e.clientY - h - 14;
+        tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+      };
+      document.addEventListener('mousemove', show); document.addEventListener('mouseover', show);
+      document.addEventListener('touchstart', e => { const t = e.touches[0]; show({ target: document.elementFromPoint(t.clientX, t.clientY), clientX: t.clientX, clientY: t.clientY }); }, { passive: true });
+      document.addEventListener('scroll', () => { tip.style.display = 'none'; }, true);
+    })();
+
+    function clearDashFilters() {
+      ['regionFilter'].forEach(mselClear);
+      document.getElementById('empSearch').value = "";
+      document.getElementById('catFilter').value = "ALL";
+      document.getElementById('reportDays').value = "";
+      setRange('all');
+    }
+
+    // generic "Clear Filter": empties inputs, resets selects / multi-selects, then re-renders
+    function clearFilters(ids, fn) {
+      ids.forEach(id => {
+        const e = document.getElementById(id); if (!e) return;
+        if (e.classList.contains('msel')) { mselClear(id); return; }
+        if (e.tagName === 'SELECT') e.value = e.options.length ? e.options[0].value : "";
+        else e.value = "";
+      });
+      if (typeof fn === 'function') fn();
+    }
+
     function renderDemandRoom() {
       const tbody = document.getElementById('demandRoomTableBody');
       if (!tbody) return;
@@ -1639,13 +1798,15 @@
           : `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">Available</span>`;
         return `
           <tr class="hover:bg-slate-50 transition">
-            <td class="p-4 font-bold text-slate-800">${T(cat)}</td>
+            <td class="p-4 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}">${T(cat)}</td>
             <td class="p-4 text-center font-bold text-sky-600">${t.received[cat]}</td>
             <td class="p-4 text-center font-semibold text-amber-600">${t.out[cat]}</td>
             <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : 'text-emerald-700'}">${balance}</td>
             <td class="p-4 text-center">${statusBadge}</td>
+            <td class="p-4 text-center">${enableBtn(cat)}</td>
           </tr>`;
       }).join("");
+      renderSinPanel();
     }
 
     function openBulkDemandModal() { document.getElementById('bulkDemandModal').classList.remove('hidden'); }
@@ -1653,17 +1814,17 @@
 
     async function submitRenameItem() {
       const oldName = document.getElementById('renameOldItemSelect').value;
-      const newName = norm(document.getElementById('renameNewItemInput').value);
+      const newName = document.getElementById('renameNewItemInput').value.trim();
       if (!oldName || !newName) { alert("پرانا اور نیا آئٹم نام درج کریں۔"); return; }
-      if (oldName === newName) { alert("دونوں نام ایک جیسے ہیں۔"); return; }
-      if (allCategories.includes(newName)) { alert("یہ نام پہلے سے موجود ہے۔"); return; }
+      if (oldName === norm(newName) && (itemLabels[oldName] || toTitleCase(oldName)) === newName) { alert("دونوں نام ایک جیسے ہیں۔"); return; }
+      if (norm(newName) !== oldName && allCategories.includes(norm(newName))) { alert("یہ نام پہلے سے موجود ہے۔"); return; }
       showLoader("Renaming Item Across All Backend Sheets...");
       try {
         const res = await apiPost({ type: "rename_item", oldName, newName });
         document.getElementById('renameNewItemInput').value = "";
         closeBulkDemandModal();
         await loadData(true);
-        alert(savedMsg(res, `✅ '${oldName}' کا نام '${newName}' کر دیا گیا ہے!`));
+        alert(savedMsg(res, `✅ نام '${newName}' کر دیا گیا ہے!`));
       } catch (e) {
         hideLoader();
         alert("❌ آئٹم کا نام تبدیل نہیں ہو سکا: " + e.message + "\n\n(Apps Script میں rename_item سپورٹ شامل کرنا ضروری ہے۔)");
@@ -1684,7 +1845,7 @@
       if (Object.keys(itemsObj).length === 0) { alert("درست فارمیٹ میں ڈیٹا درج کریں: Item, Qty"); return; }
       showLoader("Importing Bulk Demand Stock To Backend...");
       try {
-        const res = await apiPost({ type: "bulk_demand_import", date: toISODate(new Date()), addedBy: toTitleCase(localStorage.getItem('logged_name') || 'Admin'), items: itemsObj });
+        const res = await apiPost({ type: "bulk_demand_import", date: toISODate(new Date()), addedBy: toTitleCase(localStorage.getItem('logged_name') || 'Admin'), items: itemsObj, sin: (document.getElementById('bulkDemandSin').value || "").trim() });
         document.getElementById('bulkDemandText').value = "";
         closeBulkDemandModal();
         await loadData(true);
@@ -1741,6 +1902,7 @@
       return allRequests().filter(r => {
         if (currentReqStatusFilter !== "ALL" && r.status.toLowerCase() !== currentReqStatusFilter.toLowerCase()) return false;
         if (search && !`${r.reqId} ${r.empId} ${r.empName}`.toLowerCase().includes(search)) return false;
+        if (!regOk(mselVals('reqRegionFilter'), cleanRegion(r.region))) return false;
         if (fromDate && r.date && r.date < fromDate) return false;
         if (toDate && r.date && r.date > toDate) return false;
         return true;
@@ -2095,7 +2257,8 @@
       renderDeviceRequests();
       const searchInput = document.getElementById('riderTabSearch').value.toLowerCase().trim();
       const summary = computeRiderSummary();
-      const riders = Object.values(summary).filter(r => !searchInput || r.id.toLowerCase().includes(searchInput) || r.name.toLowerCase().includes(searchInput));
+      const rsel = mselVals('riderRegionFilter');
+      const riders = Object.values(summary).filter(r => (!searchInput || r.id.toLowerCase().includes(searchInput) || r.name.toLowerCase().includes(searchInput)) && regOk(rsel, cleanRegion(r.region)));
       document.getElementById('riderCountBadge').innerText = `${riders.length} Riders`;
       if (riders.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No Matching Riders Found.</td></tr>`; return; }
       tbody.innerHTML = riders.map(item => {
@@ -2136,13 +2299,38 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 text-center"><input type="checkbox" class="cat-select-chk" data-cat="${esc(cat)}"></td>
-            <td class="p-3 font-bold text-slate-800">${T(cat)}</td>
+            <td class="p-3 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}">${T(cat)}</td>
             <td class="p-3 text-center">${typeBadge}</td>
             <td class="p-3 text-center"><input type="number" value="${limit}" data-cat="${esc(cat)}" onchange="autoSaveThresholds()" class="cat-thresh-input w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm"></td>
             <td class="p-3 text-center"><input type="number" value="${maxLim}" data-cat="${esc(cat)}" onchange="autoSaveThresholds()" class="cat-max-input w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm text-sky-600"></td>
-            <td class="p-3 text-center"><button data-cat="${esc(cat)}" onclick="deleteCategory(this.dataset.cat)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-1 rounded-lg text-xs transition">Delete</button></td>
+            <td class="p-3 text-center">${enableBtn(cat)}</td>
+            <td class="p-3 text-center whitespace-nowrap"><button data-cat="${esc(cat)}" onclick="renameCategoryPrompt(this.dataset.cat)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1 rounded-lg text-xs transition mr-1">✏️ Rename</button><button data-cat="${esc(cat)}" onclick="deleteCategory(this.dataset.cat)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-1 rounded-lg text-xs transition">Delete</button></td>
           </tr>`;
       }).join("");
+    }
+    function enableBtn(cat) {
+      return isEnabled(cat)
+        ? `<button data-cat="${esc(cat)}" onclick="toggleItemEnabled(this.dataset.cat)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-3 py-1 rounded-lg text-xs transition">✅ Enabled</button>`
+        : `<button data-cat="${esc(cat)}" onclick="toggleItemEnabled(this.dataset.cat)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-1 rounded-lg text-xs transition">⛔ Disabled</button>`;
+    }
+    async function toggleItemEnabled(cat) {
+      const now = isEnabled(cat);
+      if (now && !confirm(`'${toTitleCase(cat)}' کو Disable کریں؟\n\nرائیڈرز کے Stock Request اور Consumption فارم میں یہ آئٹم نظر نہیں آئے گا (ڈیٹا محفوظ رہے گا)۔`)) return;
+      itemEnabled[cat] = !now;
+      renderCategoriesTable(); renderDemandRoom();
+      await saveCategoriesAndThresholds({ silent: true, msg: now ? `⛔ '${toTitleCase(cat)}' Disable ہو گیا` : `✅ '${toTitleCase(cat)}' Enable ہو گیا` });
+      populateDropdownsAndForms();
+    }
+    async function renameCategoryPrompt(cat) {
+      const cur = toTitleCase(cat);
+      const nn = prompt("نیا نام ویسے ہی لکھیں جیسے دکھانا ہے (چھوٹے/بڑے حروف جوں کے توں رہیں گے):", cur);
+      if (nn === null) return;
+      const name = nn.trim();
+      if (!name || name === cur) return;
+      if (norm(name) !== cat && allCategories.includes(norm(name))) { alert("یہ نام پہلے سے موجود ہے۔"); return; }
+      showLoader("Renaming Item Across All Backend Sheets...");
+      try { await apiPost({ type: "rename_item", oldName: cat, newName: name }); await loadData(true); toast("✅ نام تبدیل ہو گیا"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     function toggleAllCatsCheckboxes(masterChk) { document.querySelectorAll('.cat-select-chk').forEach(chk => { chk.checked = masterChk.checked; }); }
 
@@ -2170,6 +2358,7 @@
       if (!name) { alert("Please Enter Category Name."); return; }
       if (allCategories.includes(name)) { alert("Category Already Exists."); return; }
       allCategories.push(name);
+      itemLabels[name] = document.getElementById('newCatInput').value.trim();
       if (!EXCLUDED_FIELD_ITEMS.includes(name)) fieldCategories.push(name);
       itemThresholds[name] = limit; itemMaxLimits[name] = maxLim;
       document.getElementById('newCatInput').value = "";
@@ -2202,7 +2391,7 @@
         let maxVal = (cat in itemMaxLimits) ? itemMaxLimits[cat] : 50;
         document.querySelectorAll('.cat-thresh-input').forEach(inp => { if (inp.dataset.cat === cat) minVal = num(inp.value, 5); });
         document.querySelectorAll('.cat-max-input').forEach(inp => { if (inp.dataset.cat === cat) maxVal = num(inp.value, 50); });
-        payload[cat] = { min: minVal, max: maxVal };
+        payload[cat] = { min: minVal, max: maxVal, label: itemLabels[cat] || "", enabled: isEnabled(cat) };
       });
       if (!opts.silent) showLoader("Syncing Categories & Thresholds To Sheet...");
       try {
@@ -2434,12 +2623,17 @@
       const date = document.getElementById('demandDate').value;
       const addedBy = toTitleCase(document.getElementById('demandAddedBy').value.trim());
       if (!date || !addedBy) { alert("Date And Name Required."); return; }
-      const items = {}; let any = false;
+      const sin = document.getElementById('demandSin').value.trim();
+      if (!sin) { alert("SIN No. لازمی لکھیں۔"); return; }
+      const items = {}, expiry = {}; let any = false;
       document.querySelectorAll('.demandItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; items[inp.dataset.item] = v; if (v > 0) any = true; });
+      document.querySelectorAll('.demandExp-input').forEach(inp => { if (inp.value && (items[inp.dataset.item] || 0) > 0) expiry[inp.dataset.item] = inp.value; });
       if (!any) { alert("کم از کم ایک آئٹم کی مقدار درج کریں۔"); return; }
       showLoader("Saving Demand Stock...");
       try {
-        const res = await apiPost({ type: "demand", date, addedBy, items });
+        const res = await apiPost({ type: "demand", date, addedBy, sin, items, expiry });
+        document.getElementById('demandSin').value = "";
+        document.querySelectorAll('.demandExp-input').forEach(i => { i.value = ""; });
         closeDemandModal();
         await loadData(true);
         alert(savedMsg(res, "✅ Demand Stock Added!"));
@@ -2582,6 +2776,7 @@
       });
       if (hasDefaulter && localStorage.getItem('erp_role') === 'admin') banner.classList.remove('hidden');
       else banner.classList.add('hidden');
+      updateExpiryAlert();
     }
     function openThresholdModal() { document.getElementById('thresholdModal').classList.remove('hidden'); renderDefaultersList(); }
     function closeThresholdModal() { document.getElementById('thresholdModal').classList.add('hidden'); }
@@ -2623,7 +2818,7 @@
       if (!itemsSummaryBody) return;
       initRangeOnce();
 
-      const selectedRegion = document.getElementById('regionFilter').value;
+      const selectedRegion = mselVals('regionFilter');
       const search = document.getElementById('empSearch').value.toLowerCase().trim();
       const catFilter = document.getElementById('catFilter').value;
       const startDate = document.getElementById('startDateFilter').value;
@@ -2649,7 +2844,7 @@
           const id = r[2] ? r[2].toString().trim() : "";
           if (search && !matchedEmpIds.includes(id)) continue;
           const rowReg = cleanRegion(r[1]);
-          if (selectedRegion !== "ALL" && rowReg.toUpperCase() !== selectedRegion.toUpperCase()) continue;
+          if (!regOk(selectedRegion, rowReg)) continue;
           for (let c = startCol; c < h.length; c++) {
             if (itemTotals[h[c]]) itemTotals[h[c]][key] += Number(r[c]) || 0;
           }
@@ -2686,7 +2881,7 @@
 
     /* ================= DASHBOARD v4: range, tiles, charts, report, live ================= */
     const RANGE_PRESETS = [["today", "Today"], ["7", "7 Days"], ["30", "30 Days"], ["month", "This Month"], ["all", "All Time"], ["custom", "Custom"]];
-    let rangePreset = "7", rangeInit = false, barsAll = { demand: false, used: false };
+    let rangePreset = "7", rangeInit = false, barsAll = { demand: false, used: false, item: false }, stackKind = "issued";
 
     function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
     function todayISO() { return toISODate(new Date()); }
@@ -2732,7 +2927,7 @@
       const matched = [];
       if (search) Object.keys(empMap).forEach(id => { if (id.toLowerCase().includes(search) || empMap[id].toLowerCase().includes(search)) matched.push(id); });
       return { from: document.getElementById('startDateFilter').value, to: document.getElementById('endDateFilter').value,
-        region: document.getElementById('regionFilter').value, search, matched, cat: document.getElementById('catFilter').value };
+        region: mselVals('regionFilter'), search, matched, cat: document.getElementById('catFilter').value };
     }
     function aggRiders(rows, startCol, f) {
       const out = {};
@@ -2747,7 +2942,7 @@
         if (!id) continue;
         if (f.search && !f.matched.includes(id)) continue;
         const reg = cleanRegion(empRegionMap[id] || r[1]);
-        if (f.region !== "ALL" && reg.toUpperCase() !== f.region.toUpperCase()) continue;
+        if (!regOk(f.region, reg)) continue;
         let tot = 0; const items = {};
         for (let c = startCol; c < h.length; c++) {
           if (!fieldCategories.includes(h[c])) continue;
@@ -2765,10 +2960,10 @@
 
     function expiryStats() {
       const today = todayISO(), t0 = new Date(today + "T00:00:00");
-      const rows = (rawExpiry || []).slice(1).filter(x => x && x[6]);
+      const rows = (rawExpiry || []).slice(1).filter(x => x && x[6]).map(x => x[6]).concat((rawBatches || []).slice(1).filter(x => x && x[4]).map(x => x[4]));
       let expired = 0, soon = 0; const weeks = [0, 0, 0, 0, 0];
-      rows.forEach(x => {
-        const d = dateOnly(x[6]); if (!d) return;
+      rows.forEach(v => {
+        const d = dateOnly(v); if (!d) return;
         const days = Math.round((new Date(d + "T00:00:00") - t0) / 86400000);
         if (days < 0) expired++; else if (days <= 30) soon++;
         if (days >= 0 && days < 35) weeks[Math.floor(days / 7)]++;
@@ -2811,7 +3006,7 @@
 
       // ---- requests (region + rider filter only) ----
       const reqs = allRequests().filter(r => {
-        if (f.region !== "ALL" && cleanRegion(r.region).toUpperCase() !== f.region.toUpperCase()) return false;
+        if (!regOk(f.region, cleanRegion(r.region))) return false;
         if (f.search && !f.matched.includes(r.empId)) return false;
         return true;
       });
@@ -2842,6 +3037,10 @@
       drawBars('demand', sortedRiders(aggRiders(rawIssued, 4, f)), "#4f46e5");
       drawBars('used', sortedRiders(aggRiders(rawConsumed, 5, f)), "#d97706");
 
+      drawItemBars(f);
+      drawStack(f);
+      drawRegionPerf(f, closedOf, inRange);
+
       // ---- needs action ----
       const pendingDev = (rawDeviceReqs || []).slice(1).filter(r => r && (r[5] || "").toString().trim() === "Pending").length;
       const acts = [
@@ -2865,7 +3064,12 @@
     }
 
     function gotoRequests(status) { switchTab('requests'); setReqStatusFilter(status); renderRequests(); }
-    function gotoExpiry(f) { expiryFilter = f; switchTab('expiry'); }
+    function gotoExpiry(f) {
+      expiryFilter = f;
+      const nb = batchRowsParsed().filter(r => r.days !== null && r.days <= 30).length, ni = expiryRowsParsed().filter(r => r.days !== null && r.days <= 30).length;
+      expView = (nb === 0 && ni > 0) ? "ISSUED" : "BATCH";
+      switchTab('expiry');
+    }
 
     function drawRequestsChart(reqs, f, closedOf, inRange) {
       // buckets: days (or weeks when the span is long)
@@ -2910,10 +3114,13 @@
         let out = "";
         if (fill && n > 1) out += `<polygon points="${X(0)},${Y(0)} ${pts.join(' ')} ${X(n - 1)},${Y(0)}" fill="${color}" opacity=".08"/>`;
         out += `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" points="${pts.join(' ')}"/>`;
-        if (n <= 40) buckets.forEach((b, i) => { out += `<circle cx="${X(i)}" cy="${Y(b[key])}" r="3.2" fill="${color}"><title>${b.key}: ${key === 'o' ? 'Opened' : 'Closed'} ${b[key]}</title></circle>`; });
+        if (n <= 40) buckets.forEach((b, i) => { out += `<circle cx="${X(i)}" cy="${Y(b[key])}" r="3.2" fill="${color}" pointer-events="none"/>`; });
         return out;
       };
-      document.getElementById('reqChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Requests opened versus closed">${g}${line('o', '#4f46e5', true)}${line('c', '#059669', false)}</svg>`;
+      const bw = n === 1 ? (W - L - R) : (W - L - R) / (n - 1);
+      let hits = "";
+      buckets.forEach((b, i) => { hits += `<rect class="hit" x="${(X(i) - bw / 2).toFixed(1)}" y="${Tp}" width="${bw.toFixed(1)}" height="${H - Tp - B}" data-tip="${b.key}${weekly ? ' (week)' : ''}\n● Opened: ${b.o}\n● Closed: ${b.c}"/>`; });
+      document.getElementById('reqChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Requests opened versus closed">${g}${line('o', '#4f46e5', true)}${line('c', '#059669', false)}${hits}</svg>`;
     }
 
     function drawBars(kind, list, color) {
@@ -2921,7 +3128,7 @@
       if (!list.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">اس مدت میں کوئی ڈیٹا نہیں۔</p>`; btn.innerText = ""; return; }
       const all = barsAll[kind], shown = all ? list : list.slice(0, 10), max = list[0].total;
       box.innerHTML = `<div class="max-h-[420px] overflow-y-auto pr-1 space-y-1.5">` + shown.map((x, i) => `
-        <div class="flex items-center gap-2 cursor-pointer group" onclick="openRiderHistory('${esc(x.id)}')" title="${esc(Object.keys(x.items).sort((a,b)=>x.items[b]-x.items[a]).slice(0,6).map(k=>toTitleCase(k)+': '+x.items[k]).join(' • '))}">
+        <div class="flex items-center gap-2 cursor-pointer group" onclick="openRiderHistory('${esc(x.id)}')" data-tip="${esc(T(x.name) + ' (' + x.id + ') • ' + x.region + '\nTotal: ' + x.total + '\n' + Object.keys(x.items).sort((a,b)=>x.items[b]-x.items[a]).slice(0,8).map(k=>toTitleCase(k)+': '+x.items[k]).join('\n'))}">
           <span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span>
           <div class="w-28 sm:w-36 truncate text-xs font-semibold text-slate-700 group-hover:text-sky-700">${T(x.name)} <span class="text-slate-400">${esc(x.id)}</span></div>
           <div class="flex-1 bg-slate-100 rounded-full h-3.5 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(2, x.total / max * 100)}%;background:${color}"></div></div>
@@ -2929,6 +3136,106 @@
         </div>`).join("") + `</div>`;
       btn.innerText = list.length > 10 ? (all ? "Show top 10" : `Show all (${list.length})`) : "";
     }
+    const PAL = ["#2563eb", "#ea580c", "#16a34a", "#ca8a04", "#db2777", "#94a3b8"];
+    function setStackKind(k) { stackKind = k; ['issued', 'used'].forEach(x => { const b = document.getElementById('stk-' + x); if (b) b.classList.toggle('on', x === k); }); renderDashExtras(); }
+
+    function drawItemBars(f) {
+      const box = document.getElementById('itemBars'), btn = document.getElementById('itemMoreBtn');
+      const dem = aggRiders(rawIssued, 4, f), con = aggRiders(rawConsumed, 5, f);
+      const M = {};
+      const add = (map, kind) => Object.values(map).forEach(x => Object.keys(x.items).forEach(k => {
+        const m = M[k] = M[k] || { k, iss: 0, use: 0, issBy: [], useBy: [] };
+        m[kind === 'i' ? 'iss' : 'use'] += x.items[k]; m[kind === 'i' ? 'issBy' : 'useBy'].push([x.name || x.id, x.items[k]]);
+      }));
+      add(dem, 'i'); add(con, 'u');
+      const list = Object.values(M).sort((a, b) => b.iss - a.iss || b.use - a.use);
+      if (!list.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">اس مدت میں کوئی ڈیٹا نہیں۔</p>`; btn.innerText = ""; return; }
+      const shown = barsAll.item ? list : list.slice(0, 10), mx = Math.max(1, ...shown.map(x => Math.max(x.iss, x.use)));
+      const top3 = a => a.sort((p, q) => q[1] - p[1]).slice(0, 3).map(p => `${T(p[0])} (${p[1]})`).join(", ") || "—";
+      box.innerHTML = `<div class="max-h-[460px] overflow-y-auto pr-1 space-y-2">` + shown.map((x, i) => `
+        <div class="flex items-center gap-2" data-tip="${esc(T(x.k) + '\nIssued: ' + x.iss + '\nConsumed: ' + x.use + '\nSabse zyada liya: ' + top3(x.issBy.slice()) + '\nSabse zyada use: ' + top3(x.useBy.slice()))}">
+          <span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span>
+          <div class="w-32 sm:w-44 truncate text-xs font-semibold text-slate-700">${T(x.k)}</div>
+          <div class="flex-1 space-y-1">
+            <div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full rounded-full" style="width:${x.iss ? Math.max(2, x.iss / mx * 100) : 0}%;background:#4f46e5"></div></div>
+            <div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full rounded-full" style="width:${x.use ? Math.max(2, x.use / mx * 100) : 0}%;background:#d97706"></div></div>
+          </div>
+          <span class="w-20 text-right text-[11px] font-black leading-tight"><span class="text-indigo-700">${x.iss}</span> / <span class="text-amber-700">${x.use}</span></span>
+        </div>`).join("") + `</div>`;
+      btn.innerText = list.length > 10 ? (barsAll.item ? "Show top 10" : `Show all (${list.length})`) : "";
+    }
+
+    function drawStack(f) {
+      const rows = stackKind === "issued" ? rawIssued : rawConsumed, startCol = stackKind === "issued" ? 4 : 5;
+      const box = document.getElementById('stackChart'), leg = document.getElementById('stackLegend');
+      document.getElementById('stackTitle').innerText = `Items ${stackKind === 'issued' ? 'issued' : 'consumed'} by day`;
+      let from = f.from, to = f.to || todayISO();
+      if (!rows || rows.length < 2) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">No data.</p>`; leg.innerHTML = ""; return; }
+      const h = rows[0].map(norm);
+      if (!from) { const ds = rows.slice(1).map(getRowDate).filter(Boolean).sort(); from = ds.length ? ds[0] : toISODate(addDays(new Date(), -6)); }
+      if (from > to) { const t = from; from = to; to = t; }
+      const start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00");
+      const span = Math.round((end - start) / 86400000) + 1, weekly = span > 62;
+      const wk = d => { const x = new Date(d + "T00:00:00"); return toISODate(addDays(x, -((x.getDay() + 6) % 7))); };
+      const keys = [], idx = {};
+      for (let i = 0; i < span; i++) { const d = toISODate(addDays(start, i)), k = weekly ? wk(d) : d; if (!(k in idx)) { idx[k] = keys.length; keys.push(k); } }
+      const data = keys.map(() => ({})), tot = {};
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], d = getRowDate(r); if (!d || d < from || d > to) continue;
+        const id = (r[2] || "").toString().trim(); if (!id) continue;
+        if (f.search && !f.matched.includes(id)) continue;
+        if (!regOk(f.region, cleanRegion(empRegionMap[id] || r[1]))) continue;
+        const b = idx[weekly ? wk(d) : d]; if (b === undefined) continue;
+        for (let c = startCol; c < h.length; c++) {
+          if (!fieldCategories.includes(h[c])) continue;
+          if (f.cat !== "ALL" && h[c] !== f.cat) continue;
+          const v = Number(r[c]) || 0; if (!v) continue;
+          data[b][h[c]] = (data[b][h[c]] || 0) + v; tot[h[c]] = (tot[h[c]] || 0) + v;
+        }
+      }
+      const order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+      if (!order.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">اس مدت میں کوئی ڈیٹا نہیں۔</p>`; leg.innerHTML = ""; return; }
+      const top = order.slice(0, 5), hasOther = order.length > 5;
+      const names = top.concat(hasOther ? ["__OTHER"] : []);
+      const colOf = k => PAL[names.indexOf(k)];
+      leg.innerHTML = names.map(k => `<span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${colOf(k)}"></i>${k === "__OTHER" ? "Others" : T(k)}</span>`).join("");
+      const cols = data.map((d, i) => { const seg = {}; let t = 0; Object.keys(d).forEach(k => { const kk = top.includes(k) ? k : "__OTHER"; seg[kk] = (seg[kk] || 0) + d[k]; t += d[k]; }); return { key: keys[i], seg, t, raw: d }; });
+      const W = 640, H = 230, L = 34, R = 8, Tp = 16, B = 28, n = cols.length;
+      const max = Math.max(1, ...cols.map(c => c.t)), niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
+      const slot = (W - L - R) / n, bw = Math.min(34, slot * 0.7);
+      const Y = v => Tp + (H - Tp - B) * (1 - v / niceMax);
+      let g = "";
+      for (let k = 0; k <= 4; k++) { const v = niceMax * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(v * 10) / 10}</text>`; }
+      const step = Math.max(1, Math.ceil(n / 12));
+      cols.forEach((c, i) => {
+        const cx = L + slot * i + slot / 2; let y0 = Y(0);
+        names.forEach(k => { const v = c.seg[k] || 0; if (!v) return; const y1 = Y(v) - (Y(0) - y0); g += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - y1).toFixed(1)}" fill="${colOf(k)}" pointer-events="none"/>`; y0 = y1; });
+        if (c.t) g += `<text x="${cx.toFixed(1)}" y="${(y0 - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#334155">${c.t}</text>`;
+        if (i % step === 0 || i === n - 1) g += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#94a3b8">${weekly ? c.key.slice(5) : c.key.slice(5)}</text>`;
+        const tip = c.key + (weekly ? " (week)" : "") + "\nTotal: " + c.t + Object.keys(c.raw).sort((a, b) => c.raw[b] - c.raw[a]).slice(0, 10).map(k => "\n" + toTitleCase(k) + ": " + c.raw[k]).join("");
+        g += `<rect class="hit" x="${(L + slot * i).toFixed(1)}" y="${Tp}" width="${slot.toFixed(1)}" height="${H - Tp - B}" data-tip="${esc(tip)}"/>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Items by day">${g}</svg>`;
+    }
+
+    function drawRegionPerf(f, closedOf, inRange) {
+      const box = document.getElementById('regionPerf');
+      const all = allRequests().filter(r => !f.search || f.matched.includes(r.empId));
+      const regs = (f.region && f.region.length) ? f.region : VALID_REGIONS;
+      const isOpen = r => !["Resolved", "Cancelled"].includes(r.status);
+      const rows = regs.map(rg => {
+        const rs = all.filter(r => cleanRegion(r.region).toUpperCase() === rg.toUpperCase() && inRange(r.date));
+        const open = rs.filter(isOpen).length, tot = rs.length, pct = tot ? Math.round((tot - open) / tot * 100) : null;
+        return { rg, tot, open, pct };
+      }).sort((a, b) => b.tot - a.tot);
+      box.innerHTML = rows.map(x => {
+        const col = x.pct === null ? ["#cbd5e1", "bg-slate-100 text-slate-500", "No requests"] : x.pct >= 80 ? ["#16a34a", "bg-emerald-100 text-emerald-800", "On target"] : x.pct >= 60 ? ["#ca8a04", "bg-amber-100 text-amber-800", "Watch"] : ["#dc2626", "bg-rose-100 text-rose-800", "Behind"];
+        return `<div data-tip="${esc(x.rg + '\nRequests: ' + x.tot + '\nClosed: ' + (x.tot - x.open) + '\nStill open: ' + x.open)}"><div class="flex justify-between items-baseline"><span class="text-sm font-bold text-slate-800">${esc(x.rg)}</span><span class="text-lg font-black text-slate-900">${x.tot}</span></div>
+          <div class="bg-slate-100 rounded-full h-2 my-1 overflow-hidden"><div class="h-full rounded-full" style="width:${x.pct === null ? 0 : x.pct}%;background:${col[0]}"></div></div>
+          <div class="flex justify-between items-center text-[11px] text-slate-500"><span>${x.pct === null ? "—" : x.pct + "% closed · " + x.open + " still open"}</span><span class="px-2 py-0.5 rounded-full font-bold ${col[1]}">${col[2]}</span></div></div>`;
+      }).join("");
+    }
+
     function toggleBars(kind) { barsAll[kind] = !barsAll[kind]; renderDashExtras(); }
 
     /* ---------- live refresh ---------- */
@@ -2968,11 +3275,11 @@
       const itemIss = {}, itemUse = {};
       Object.values(dem).forEach(x => Object.keys(x.items).forEach(k => itemIss[k] = (itemIss[k] || 0) + x.items[k]));
       Object.values(con).forEach(x => Object.keys(x.items).forEach(k => itemUse[k] = (itemUse[k] || 0) + x.items[k]));
-      const reqs = allRequests().filter(r => (rf.region === "ALL" || cleanRegion(r.region).toUpperCase() === rf.region.toUpperCase()) && (inR(r.date) || inR(r.closedDate)));
+      const reqs = allRequests().filter(r => regOk(rf.region, cleanRegion(r.region)) && (inR(r.date) || inR(r.closedDate)));
       const opened = reqs.filter(r => r.date && inR(r.date)).length;
       const closed = reqs.filter(r => (r.closedDate || (["Resolved", "Cancelled"].includes(r.status) ? r.date : "")) && inR(r.closedDate || r.date) && ["Resolved", "Cancelled"].includes(r.status)).length;
 
-      const sum = [["HS ERP CLL — Inventory Report"], ["Generated", new Date().toLocaleString()], ["Period", `${from || "Start"} to ${to}`], ["Region", rf.region === "ALL" ? "All Regions" : rf.region], [],
+      const sum = [["HS ERP CLL — Inventory Report"], ["Generated", new Date().toLocaleString()], ["Period", `${from || "Start"} to ${to}`], ["Region", regLabel(rf.region)], [],
         ["Requests opened", opened], ["Requests closed", closed], [],
         ["Item", "Issued (Demand)", "Consumed", "Difference"]];
       fieldCategories.forEach(c => { const a = itemIss[c] || 0, b = itemUse[c] || 0; if (a || b) sum.push([toTitleCase(c), a, b, a - b]); });
@@ -2998,7 +3305,7 @@
         for (let i = 1; i < rows.length; i++) {
           const r = rows[i], d = getRowDate(r), id = (r[2] || "").toString().trim();
           if (d && !inR(d)) continue;
-          if (rf.region !== "ALL" && cleanRegion(empRegionMap[id] || r[1]).toUpperCase() !== rf.region.toUpperCase()) continue;
+          if (!regOk(rf.region, cleanRegion(empRegionMap[id] || r[1]))) continue;
           out.push(r.map((v, c) => c === 0 && d ? d : v));
         }
         return out;
@@ -3045,7 +3352,61 @@
         return true;
       });
     }
+    function batchRowsParsed() {
+      const t0 = new Date(todayISO() + "T00:00:00");
+      return (rawBatches || []).map((x, i) => ({ x, i })).slice(1).filter(o => o.x && (o.x[2] || o.x[1])).map(o => {
+        const d = dateOnly(o.x[4]);
+        const days = d ? Math.round((new Date(d + "T00:00:00") - t0) / 86400000) : null;
+        return { rowNum: o.i + 1, cells: o.x, d, days, sin: (o.x[1] || "").toString(), item: (o.x[2] || "").toString(), qty: o.x[3], by: (o.x[5] || "").toString(), logged: dateOnly(o.x[0]) };
+      }).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999"));
+    }
+    function batchFiltered() {
+      const q = ((document.getElementById('expSearch') || {}).value || "").toLowerCase().trim();
+      return batchRowsParsed().filter(r => {
+        if (expiryFilter === "EXPIRED" && !(r.days !== null && r.days < 0)) return false;
+        if (expiryFilter === "SOON" && !(r.days !== null && r.days <= 30)) return false;
+        if (expiryFilter === "90" && !(r.days !== null && r.days >= 0 && r.days <= 90)) return false;
+        if (q && !`${toTitleCase(r.item)} ${r.item} ${r.sin} ${r.by}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
     function renderExpiryTab() {
+      const vc = document.getElementById('expViewChips'); if (!vc) return;
+      vc.innerHTML = [["BATCH", "🏢 Demand Room Batches"], ["ISSUED", "🏍️ Issued to Riders"]].map(c => `<button onclick="expView='${c[0]}';renderExpiryTab()" class="rchip ${expView === c[0] ? 'on' : ''}">${c[1]}</button>`).join("");
+      if (expView === "ISSUED") renderIssuedExpiry(); else renderBatchExpiry();
+      updateExpiryAlert();
+    }
+    function renderBatchExpiry() {
+      const box = document.getElementById('expiryBox'); if (!box) return;
+      const all = batchRowsParsed();
+      const cnt = { ALL: all.length, EXPIRED: all.filter(r => r.days !== null && r.days < 0).length, SOON: all.filter(r => r.days !== null && r.days <= 30).length, "90": all.filter(r => r.days !== null && r.days >= 0 && r.days <= 90).length };
+      document.getElementById('expChips').innerHTML = [["ALL", "All"], ["EXPIRED", "Expired"], ["SOON", "Expired + ≤ 30 days"], ["90", "Next 90 days"]]
+        .map(c => `<button onclick="setExpFilter('${c[0]}')" class="rchip ${expiryFilter === c[0] ? 'on' : ''}">${c[1]} (${cnt[c[0]]})</button>`).join("");
+      const list = batchFiltered();
+      document.getElementById('expCount').innerText = `• ${list.length} of ${all.length}`;
+      if (!list.length) { box.innerHTML = `<p class="text-slate-400 py-6 text-center">No batch records. (Add New Stock میں SIN اور Expiry ڈالیں)</p>`; return; }
+      box.innerHTML = `<table id="expiryTable" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">
+        <th class="p-3 border-b">SIN No.</th><th class="p-3 border-b">Item</th><th class="p-3 border-b">Qty</th><th class="p-3 border-b">Expiry Date</th><th class="p-3 border-b">Days Left</th><th class="p-3 border-b">Status</th><th class="p-3 border-b">Received</th><th class="p-3 border-b">Added By</th><th class="p-3 border-b no-export">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">` +
+        list.map(r => {
+          const st = r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"];
+          const red = r.days !== null && r.days < 0;
+          const fp = r.cells.slice(0, 6).map(v => (v === null || v === undefined) ? "" : v).join("|");
+          return `<tr class="hover:bg-slate-50 ${red ? 'text-rose-600' : ''}"><td class="p-3 font-bold whitespace-nowrap">${esc(r.sin)}</td><td class="p-3 font-semibold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-3 font-bold">${esc(r.qty)}</td>
+            <td class="p-3 font-bold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${esc(r.d) || "—"}</td><td class="p-3 font-bold">${r.days === null ? "" : r.days}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td><td class="p-3 whitespace-nowrap">${esc(r.logged)}</td><td class="p-3">${T(r.by)}</td>
+            <td class="p-3 whitespace-nowrap no-export"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" data-sin="${esc(r.sin)}" onclick="openExpiryEdit(this, 'batch')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">✏️ Edit</button>
+            <button data-row="${r.rowNum}" data-fp="${esc(fp)}" onclick="deleteBatch(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button></td></tr>`;
+        }).join("") + `</tbody></table>`;
+    }
+    function updateExpiryAlert() {
+      const b = document.getElementById('expiryAlertBanner'); if (!b) return;
+      if (localStorage.getItem('erp_role') !== 'admin') { b.classList.add('hidden'); return; }
+      const ex = expiryStats();
+      if (!(ex.expired + ex.soon)) { b.classList.add('hidden'); return; }
+      document.getElementById('expiryAlertText').innerText = `${ex.expired ? ex.expired + " آئٹم/بیچ Expire ہو چکے ہیں" : ""}${ex.expired && ex.soon ? "، " : ""}${ex.soon ? ex.soon + " کی Expiry میں 30 دن یا کم باقی ہیں" : ""}۔`;
+      b.classList.remove('hidden');
+    }
+    function renderIssuedExpiry() {
       const box = document.getElementById('expiryBox'); if (!box) return;
       const all = expiryRowsParsed();
       const cnt = { ALL: all.length, EXPIRED: all.filter(r => r.days !== null && r.days < 0).length, SOON: all.filter(r => r.days !== null && r.days <= 30).length, "90": all.filter(r => r.days !== null && r.days >= 0 && r.days <= 90).length };
@@ -3064,8 +3425,10 @@
             <button data-row="${r.rowNum}" data-fp="${esc(fp)}" onclick="deleteExpiry(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button></td></tr>`;
         }).join("") + `</tbody></table>`;
     }
-    function openExpiryEdit(btn) {
-      expEdit = { row: Number(btn.dataset.row), fp: btn.dataset.fp };
+    function openExpiryEdit(btn, kind) {
+      expEdit = { row: Number(btn.dataset.row), fp: btn.dataset.fp, kind: kind || 'issued' };
+      const sinEl = document.getElementById('expEditSin');
+      sinEl.classList.toggle('hidden', expEdit.kind !== 'batch'); sinEl.value = btn.dataset.sin || "";
       document.getElementById('expEditInfo').innerText = toTitleCase(btn.dataset.item);
       document.getElementById('expEditDate').value = btn.dataset.d || "";
       document.getElementById('expiryEditModal').classList.remove('hidden');
@@ -3073,9 +3436,12 @@
     function closeExpiryEdit() { document.getElementById('expiryEditModal').classList.add('hidden'); expEdit = null; }
     async function saveExpiryEdit() {
       const d = document.getElementById('expEditDate').value;
-      if (!d || !expEdit) { alert("تاریخ منتخب کریں۔"); return; }
+      if (!expEdit) return;
+      if (!d && expEdit.kind !== 'batch') { alert("تاریخ منتخب کریں۔"); return; }
       showLoader("Saving Expiry...");
-      try { await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); await loadData(true); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
+      try {
+        if (expEdit.kind === 'batch') await apiPost({ type: "edit_batch", row: expEdit.row, fp: expEdit.fp, expiry: d, sin: document.getElementById('expEditSin').value.trim() });
+        else await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); await loadData(true); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     async function deleteExpiry(btn) {
@@ -3084,7 +3450,18 @@
       try { await apiPost({ type: "delete_expiry", row: Number(btn.dataset.row), fp: btn.dataset.fp }); await loadData(true); toast("🗑️ ڈیلیٹ ہو گیا"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
+    async function deleteBatch(btn) {
+      if (!confirm("یہ Batch ریکارڈ ڈیلیٹ کریں؟ (Demand Room کا اسٹاک بیلنس تبدیل نہیں ہو گا، صرف SIN/Expiry کا ریکارڈ ہٹے گا)")) return;
+      showLoader("Deleting...");
+      try { await apiPost({ type: "delete_batch", row: Number(btn.dataset.row), fp: btn.dataset.fp }); await loadData(true); toast("🗑️ ڈیلیٹ ہو گیا"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
     function exportExpiryCSV() {
+      if (expView === "BATCH") {
+        const rows = [["SIN No.", "Item", "Qty", "Expiry Date", "Days Left", "Status", "Received", "Added By"]];
+        batchFiltered().forEach(r => rows.push([r.sin, toTitleCase(r.item), r.qty, r.d, r.days === null ? "" : r.days, r.d ? expStatus(r.days)[0] : "No expiry", r.logged, toTitleCase(r.by)]));
+        downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "Batch_Expiry_Report.csv"); return;
+      }
       const rows = [["Expiry Date", "Days Left", "Status", "Item", "Qty", "Emp ID", "Emp Name", "Req ID", "Logged"]];
       expFiltered().forEach(r => rows.push([r.d, r.days === null ? "" : r.days, expStatus(r.days)[0], toTitleCase(r.item), r.qty, r.empId, toTitleCase(r.empName), r.reqId, r.logged]));
       downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "Expiry_Report.csv");
@@ -3095,7 +3472,7 @@
       const buildFilteredTable = (rows, tableId, searchInputId, regFilterId, startFilterId, endFilterId, kind) => {
         if (!rows || rows.length === 0) return "<p class='text-slate-400'>No Records Found.</p>";
         const searchVal = document.getElementById(searchInputId).value.toLowerCase().trim();
-        const regFilter = document.getElementById(regFilterId).value;
+        const regFilter = mselVals(regFilterId);
         const startFilter = document.getElementById(startFilterId).value;
         const endFilter = document.getElementById(endFilterId).value;
 
@@ -3122,7 +3499,7 @@
           const rid = r[2] ? r[2].toString().trim() : "";
           const searchableRowText = `${r[2] || ''} ${r[3] || ''} ${r[4] || ''} ${empMap[rid] || ''}`.toLowerCase();
           if (searchVal && !searchableRowText.includes(searchVal)) continue;
-          if (regFilter !== "ALL" && rowReg.toUpperCase() !== regFilter.toUpperCase()) continue;
+          if (!regOk(regFilter, rowReg)) continue;
           if (startFilter && rowDate && rowDate < startFilter) continue;
           if (endFilter && rowDate && rowDate > endFilter) continue;
           count++;
@@ -3628,8 +4005,8 @@
           const pairs = [], unknown = [], seen = new Set();
           for (let i = start; i < rows.length; i++) {
             const r = rows[i]; if (!r) continue;
-            const o = norm(r[oldCol]), n = norm(r[newCol]);
-            if (!o || !n || o === n) continue;
+            const o = norm(r[oldCol]), n = (r[newCol] === undefined || r[newCol] === null) ? "" : r[newCol].toString().trim();
+            if (!o || !n || (o === norm(n) && (itemLabels[o] || "") === n)) continue;
             if (!allCategories.includes(o)) { unknown.push(o); continue; }
             if (seen.has(o)) continue;
             seen.add(o); pairs.push([o, n]);
@@ -3698,8 +4075,23 @@
       document.getElementById('empNotificationBox').classList.add('hidden');
     }
 
+    function renderEmpExpiryAlerts() {
+      const box = document.getElementById('empExpiryBox'); if (!box) return;
+      const t0 = new Date(todayISO() + "T00:00:00");
+      const rows = (rawExpAlerts || []).slice(1).filter(x => x && x[2]).map(x => {
+        const d = dateOnly(x[2]); return { item: x[0], sin: x[1], d, days: Math.round((new Date(d + "T00:00:00") - t0) / 86400000) };
+      }).sort((a, b) => a.days - b.days);
+      if (!rows.length) { box.classList.add('hidden'); return; }
+      document.getElementById('empExpiryList').innerHTML = rows.map(r => {
+        const exp = r.days < 0;
+        return `<div class="p-2.5 bg-white rounded-xl border ${exp ? 'border-rose-300' : 'border-amber-200'} flex flex-wrap justify-between gap-2"><span class="font-bold ${exp ? 'text-rose-700' : 'text-slate-800'}">${T(r.item)} ${r.sin ? `<span class="text-slate-400 font-semibold">• SIN ${esc(r.sin)}</span>` : ''}</span><span class="font-bold ${exp ? 'text-rose-700' : 'text-amber-700'}">${exp ? 'Expired ' + Math.abs(r.days) + ' din pehle' : r.days + ' din baqi'} (${esc(r.d)})</span></div>`;
+      }).join("");
+      box.classList.remove('hidden');
+    }
+
     function renderEmployeePortalView() {
       applyDeviceStatus();
+      renderEmpExpiryAlerts();
       const empId = localStorage.getItem('logged_id');
       const parsedReqs = allRequests().filter(r => r.empId === empId);
 
@@ -3754,11 +4146,11 @@
     function exportDashboardCSV() {
       const now = new Date();
       const search = document.getElementById('empSearch').value.toLowerCase().trim();
-      const selectedRegion = document.getElementById('regionFilter').value;
+      const selectedRegion = mselVals('regionFilter');
       const startDate = document.getElementById('startDateFilter').value || "Start";
       const endDate = document.getElementById('endDateFilter').value || "Present";
       let empNameLabel = "All Employees (Overall Summary)", empIdLabel = "All";
-      let empRegionLabel = selectedRegion === "ALL" ? "All Regions" : selectedRegion;
+      let empRegionLabel = regLabel(selectedRegion);
       let fileSuffix = "Overall_Summary";
 
       if (search) {
