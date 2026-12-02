@@ -219,10 +219,18 @@
                 <h3 id="stackTitle" class="font-bold text-slate-900 text-sm">Items by day</h3>
                 <div class="flex gap-1 bg-slate-100 rounded-full p-1"><button id="stk-issued" onclick="setStackKind('issued')" class="rchip on">Issued</button><button id="stk-used" onclick="setStackKind('used')" class="rchip">Consumed</button></div>
               </div>
-              <div id="stackLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 mb-1"></div>
-              <div id="stackChart"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-3">
+                <div>
+                  <div class="flex gap-1 mb-1"><button onclick="stackPick('top5')" class="rchip">Top 5</button><button onclick="stackPick('all')" class="rchip">All</button><button onclick="stackPick('none')" class="rchip">None</button></div>
+                  <div id="stackItems" class="max-h-[270px] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
+                </div>
+                <div><div id="stackLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 mb-1"></div><div id="stackChart"></div></div>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] text-slate-500">Items are listed high → low. Tick one or many items; the chart, and the export, follow your Region and Date filters.</p>
+                <button onclick="exportSelectedItems()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Export selected items (Excel)</button></div>
             </div>
             <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+              <h3 class="font-bold text-slate-900 text-sm mb-1">Region performance</h3>            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
               <h3 class="font-bold text-slate-900 text-sm mb-1">Region performance</h3>
               <p class="text-[10px] text-slate-500 mb-2">Requests closed % (selected date range)</p>
               <div id="regionPerf" class="space-y-3"></div>
@@ -230,7 +238,7 @@
           </div>
 
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📦 Item-wise: kaun si item zyada Issue / Consume hui <span class="text-slate-400 font-medium">• high → low</span></h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📦 Item-wise: most issued / consumed items <span class="text-slate-400 font-medium">• high → low</span></h3>
               <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Issued</span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#d97706"></i>Consumed</span><button id="itemMoreBtn" onclick="toggleBars('item')" class="font-bold text-sky-700 hover:underline"></button></div></div>
             <div id="itemBars"></div>
           </div>
@@ -351,7 +359,7 @@
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-end gap-3">
               <div class="flex-1 min-w-[220px]"><label class="block text-xs font-bold text-slate-600 mb-1">🔖 SIN No. سے ڈیمانڈ نکالیں</label>
-                <input type="text" id="sinSearch" list="sinList" onkeyup="renderSinPanel()" onchange="renderSinPanel()" placeholder="SIN No. likhein ya list se chunein..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"><datalist id="sinList"></datalist></div>
+                <input type="text" id="sinSearch" list="sinList" onkeyup="renderSinPanel()" onchange="renderSinPanel()" placeholder="Type a SIN No. or pick from the list..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"><datalist id="sinList"></datalist></div>
               <button onclick="clearFilters(['sinSearch'], renderSinPanel)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition">✖ Clear Filter</button>
               <button onclick="exportSinCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition">📥 Export</button>
             </div>
@@ -529,6 +537,33 @@
           <div id="requestsListContainer" class="space-y-4"></div>
         </section>
 
+        <!-- ITEM DETAIL -->
+        <section id="tab-item" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3"><button onclick="switchTab(detBack)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs">← Back</button><h2 id="itemTitle" class="text-xl font-black text-slate-900">Item</h2></div>
+              <button onclick="exportItemDetail()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Download item report (Excel)</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3"><div id="itemRange" class="flex flex-wrap items-end gap-2"></div>
+              <div class="w-44"><label class="block text-[11px] font-bold text-slate-500 mb-1">Region (Issued / Consumed)</label><div class="msel relative" id="itemRegion" data-fn="renderItemDetail()"><button type="button" onclick="mselToggle('itemRegion')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('itemRegion',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('itemRegion')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('itemRegion')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('itemRegion')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('itemRegion')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('itemRegion')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('itemRegion')"> North 2</label></div></div></div>
+              <button onclick="clearFilters(['itemRegion'], function(){ setDetRange('item','30'); })" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
+          </div>
+          <div id="itemBody" class="space-y-4"></div>
+        </section>
+
+        <!-- RIDER DETAIL -->
+        <section id="tab-riderdetail" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3"><button onclick="switchTab(detBack)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs">← Back</button><h2 id="riderTitle" class="text-xl font-black text-slate-900">Rider</h2></div>
+              <button onclick="exportRiderDetail()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Download rider report (Excel)</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3"><div id="riderRange" class="flex flex-wrap items-end gap-2"></div>
+              <button onclick="setDetRange('rider','30')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
+          </div>
+          <div id="riderBody" class="space-y-4"></div>
+        </section>
+
         <!-- EMPLOYEE VIEW -->
         <section id="employeeWelcome" class="hidden space-y-6">
           <div class="bg-white p-8 rounded-2xl shadow-xs border border-slate-200 text-center space-y-3">
@@ -674,7 +709,7 @@
         </div>
         <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
           <label class="text-sm font-black text-sky-900">🔖 SIN No.</label>
-          <input type="text" id="demandSin" placeholder="SIN number likhein (e.g. 4587)" class="sm:col-span-2 w-full bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none">
+          <input type="text" id="demandSin" placeholder="Enter SIN number (e.g. 4587)" class="sm:col-span-2 w-full bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none">
           <p class="sm:col-span-3 text-[11px] text-sky-800">اسی SIN No. کے تحت ڈالے گئے تمام آئٹمز اور ان کی تعداد بعد میں SIN سرچ سے مل جائے گی۔ ہر آئٹم کے نیچے Expiry Date اختیاری ہے (خالی چھوڑ سکتے ہیں)، دی گئی ہو تو 30 دن پہلے خودکار الرٹ آئے گا۔</p>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-2">Quantities For All Items</label><div id="demandItemsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div></div>
@@ -788,7 +823,7 @@
           <input type="text" id="empFormName" placeholder="e.g. Muhammad Ali" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Email (Password Recovery OTP Ke Liye)</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Email (for Password Recovery OTP)</label>
           <input type="email" id="empFormEmail" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
         </div>
         <div>
@@ -1129,7 +1164,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7RqYG-NvhJOror7MkJ1_iobkEfWZnRG24WYtk4MZTKapQPIzM6AKppBr4IyuoLXf5bA/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjhLYQbBDKaEVGbl9hBtgkuz6zGqAxB2XkAF2Y2Cd-XVDOtrxlEaKUs7VuDh9wRYC6-A/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1236,15 +1271,15 @@
         const text = await res.text();
         let d;
         try { d = JSON.parse(text); }
-        catch (_e) { throw new Error("Server ne unexpected jawab diya. Apps Script Deployment me 'Who has access: Anyone' check karein."); }
+        catch (_e) { throw new Error("The server returned an unexpected response. Please check that the Apps Script deployment has 'Who has access: Anyone'."); }
         if (d && d.code === "AUTH") { handleAuthExpired(/deactivated/i.test(d.message || "") ? d.message : ""); throw new Error(d.message || "Session expired"); }
         if (!d || d.status !== "success") throw new Error((d && d.message) || "Server Error");
         return d;
       } catch (err) {
         if (err instanceof TypeError) {
-          if (opts.strict) throw new Error("Server tak rasai nahi ho saki (network). Internet check karein.");
+          if (opts.strict) throw new Error("Could not reach the server (network). Please check your internet connection.");
           try { await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body }); }
-          catch (_e2) { throw new Error("Server tak rasai nahi ho saki (network). Internet check karein."); }
+          catch (_e2) { throw new Error("Could not reach the server (network). Please check your internet connection."); }
           return { status: "success", opaque: true };
         }
         throw err;
@@ -1377,7 +1412,7 @@
         showLoader("Verifying Code...");
         let r2;
         try { r2 = await postRaw({ type: "login_verify", challenge: loginChallenge, otp }); }
-        catch (e) { hideLoader(); alert("Login Error: server tak rasai nahi ho saki."); return; }
+        catch (e) { hideLoader(); alert("Login Error: could not reach the server."); return; }
         hideLoader();
         if (r2 && r2.status === "success") { resetLoginStep(); startSession(r2); return; }
         showLoginError((r2 && r2.message) || "Invalid code");
@@ -1395,7 +1430,7 @@
         result = await postRaw({ type: "login", username, password: pass, deviceId: getDeviceId(), deviceInfo: deviceInfoStr() });
       } catch (e) {
         hideLoader();
-        alert("Login Error: server tak rasai nahi ho saki.\n\nInternet connection aur Apps Script Deployment ('Who has access: Anyone') check karein.");
+        alert("Login Error: could not reach the server.\n\nPlease check your internet connection and that the Apps Script deployment has 'Who has access: Anyone'.");
         return;
       }
       hideLoader();
@@ -1453,7 +1488,7 @@
     }
 
     /* ---------- tabs ---------- */
-    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
+    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry', 'item', 'riderdetail'];
     const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition";
     const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-sky-600 text-white font-medium transition shadow-md shadow-sky-900/40";
 
@@ -1466,6 +1501,7 @@
     function showTab(tab) {
       if (localStorage.getItem('erp_role') !== 'admin') return;
       hideAllTabs();
+      if (tab !== 'item' && tab !== 'riderdetail') detBack = tab;
       TAB_IDS.forEach(t => {
         const nav = document.getElementById(`nav-${t}`);
         if (nav && t !== 'requests' && t !== 'expiry') nav.className = NAV_OFF;
@@ -1477,7 +1513,7 @@
       const titles = {
         dashboard: "Admin Dashboard", demandroom: "Demand Room Management", requests: "Stock Requests Management",
         riders: "Rider Management & Logins", categories: "Category, Threshold & Max Limits",
-        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", expiry: "Expiry Tracker"
+        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", expiry: "Expiry Tracker", item: "Item Details", riderdetail: "Rider Details"
       };
       document.getElementById('pageTitle').innerText = titles[tab] || "HS ERP Portal";
       closeSidebarIfMobile();
@@ -1487,6 +1523,8 @@
       else if (tab === 'riders') renderRidersTable();
       else if (tab === 'categories') renderCategoriesTable();
       else if (tab === 'expiry') renderExpiryTab();
+      else if (tab === 'item') renderItemDetail();
+      else if (tab === 'riderdetail') renderRiderDetail();
       else renderRawTables();
     }
     function switchTab(tab) { showTab(tab); loadData(false); }
@@ -1607,7 +1645,7 @@
         const role = localStorage.getItem('erp_role');
         if (role === 'admin') {
           renderDashboard(); renderDemandRoom(); renderRequests(); renderRidersTable();
-          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab();
+          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab(); renderDetailPages();
         } else if (role === 'employee') {
           renderEmployeePortalView();
         }
@@ -1798,7 +1836,7 @@
           : `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">Available</span>`;
         return `
           <tr class="hover:bg-slate-50 transition">
-            <td class="p-4 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}">${T(cat)}</td>
+            <td class="p-4 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}"><button data-k="${esc(cat)}" onclick="openItemDetail(this.dataset.k)" title="Open item details & graphs" class="text-left hover:text-sky-700 hover:underline">${T(cat)} <span class="text-sky-500 text-xs">↗</span></button></td>
             <td class="p-4 text-center font-bold text-sky-600">${t.received[cat]}</td>
             <td class="p-4 text-center font-semibold text-amber-600">${t.out[cat]}</td>
             <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : 'text-emerald-700'}">${balance}</td>
@@ -1827,7 +1865,7 @@
         alert(savedMsg(res, `✅ نام '${newName}' کر دیا گیا ہے!`));
       } catch (e) {
         hideLoader();
-        alert("❌ آئٹم کا نام تبدیل نہیں ہو سکا: " + e.message + "\n\n(Apps Script میں rename_item سپورٹ شامل کرنا ضروری ہے۔)");
+        alert("❌ Could not rename the item: " + e.message + "\n\n(Make sure the latest Code.gs (v5) is deployed as a New version.)");
       }
     }
 
@@ -2268,14 +2306,14 @@
           <tr class="hover:bg-slate-50 transition ${isInactiveEmp(item.id) ? 'opacity-60 bg-rose-50/40' : ''}">
             <td class="p-4 font-bold text-sky-700">${esc(cleanRegion(item.region))}</td>
             <td class="p-4 font-semibold text-slate-700">${esc(item.id)}</td>
-            <td class="p-4 font-medium text-slate-900">${T(item.name)}${isInactiveEmp(item.id) ? ' <span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">Inactive</span>' : ''}</td>
+            <td class="p-4 font-medium text-slate-900"><button data-id="${esc(item.id)}" onclick="openRiderDetail(this.dataset.id)" title="Open rider details & graphs" class="text-left font-bold text-sky-800 hover:underline">${T(item.name)}</button>${isInactiveEmp(item.id) ? ' <span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">Inactive</span>' : ''}</td>
             <td class="p-4 text-center text-slate-600">${totIssued}</td>
             <td class="p-4 text-center text-slate-600">${totUsed}</td>
             <td class="p-4 text-center font-bold text-slate-900">${totIssued - totUsed}</td>
             <td class="p-4 text-center space-x-1.5">
               <button data-id="${esc(item.id)}" onclick="openEmployeeFormModal(this.dataset.id)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">✏️ Edit / Login</button>
               <button data-id="${esc(item.id)}" onclick="openRiderHistory(this.dataset.id)" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">History</button>
-              <button data-id="${esc(item.id)}" onclick="resetRiderDevice(this.dataset.id)" title="Registered device hata do (agla login naya device ban jaye ga)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">📱 Reset Device</button>
+              <button data-id="${esc(item.id)}" onclick="resetRiderDevice(this.dataset.id)" title="Remove the registered device (the next login will register a new device)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">📱 Reset Device</button>
               <button data-id="${esc(item.id)}" onclick="toggleRiderStatus(this.dataset.id)" class="${isInactiveEmp(item.id) ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-orange-100 hover:bg-orange-200 text-orange-800'} font-bold px-3 py-1.5 rounded-xl text-xs transition">${isInactiveEmp(item.id) ? '✅ Activate' : '⛔ Deactivate'}</button>
               <button data-id="${esc(item.id)}" onclick="removeRider(this.dataset.id)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">🗑️ Remove</button>
             </td>
@@ -2941,7 +2979,7 @@
         const id = r[2] ? r[2].toString().trim() : "";
         if (!id) continue;
         if (f.search && !f.matched.includes(id)) continue;
-        const reg = cleanRegion(empRegionMap[id] || r[1]);
+        const reg = cleanRegion(r[1] || empRegionMap[id]);
         if (!regOk(f.region, reg)) continue;
         let tot = 0; const items = {};
         for (let c = startCol; c < h.length; c++) {
@@ -3153,7 +3191,7 @@
       const shown = barsAll.item ? list : list.slice(0, 10), mx = Math.max(1, ...shown.map(x => Math.max(x.iss, x.use)));
       const top3 = a => a.sort((p, q) => q[1] - p[1]).slice(0, 3).map(p => `${T(p[0])} (${p[1]})`).join(", ") || "—";
       box.innerHTML = `<div class="max-h-[460px] overflow-y-auto pr-1 space-y-2">` + shown.map((x, i) => `
-        <div class="flex items-center gap-2" data-tip="${esc(T(x.k) + '\nIssued: ' + x.iss + '\nConsumed: ' + x.use + '\nSabse zyada liya: ' + top3(x.issBy.slice()) + '\nSabse zyada use: ' + top3(x.useBy.slice()))}">
+        <div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg" data-k="${esc(x.k)}" onclick="openItemDetail(this.dataset.k)" data-tip="${esc(T(x.k) + '\nIssued: ' + x.iss + '\nConsumed: ' + x.use + '\nMost issued to: ' + top3(x.issBy.slice()) + '\nMost consumed by: ' + top3(x.useBy.slice()))}">
           <span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span>
           <div class="w-32 sm:w-44 truncate text-xs font-semibold text-slate-700">${T(x.k)}</div>
           <div class="flex-1 space-y-1">
@@ -3163,59 +3201,6 @@
           <span class="w-20 text-right text-[11px] font-black leading-tight"><span class="text-indigo-700">${x.iss}</span> / <span class="text-amber-700">${x.use}</span></span>
         </div>`).join("") + `</div>`;
       btn.innerText = list.length > 10 ? (barsAll.item ? "Show top 10" : `Show all (${list.length})`) : "";
-    }
-
-    function drawStack(f) {
-      const rows = stackKind === "issued" ? rawIssued : rawConsumed, startCol = stackKind === "issued" ? 4 : 5;
-      const box = document.getElementById('stackChart'), leg = document.getElementById('stackLegend');
-      document.getElementById('stackTitle').innerText = `Items ${stackKind === 'issued' ? 'issued' : 'consumed'} by day`;
-      let from = f.from, to = f.to || todayISO();
-      if (!rows || rows.length < 2) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">No data.</p>`; leg.innerHTML = ""; return; }
-      const h = rows[0].map(norm);
-      if (!from) { const ds = rows.slice(1).map(getRowDate).filter(Boolean).sort(); from = ds.length ? ds[0] : toISODate(addDays(new Date(), -6)); }
-      if (from > to) { const t = from; from = to; to = t; }
-      const start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00");
-      const span = Math.round((end - start) / 86400000) + 1, weekly = span > 62;
-      const wk = d => { const x = new Date(d + "T00:00:00"); return toISODate(addDays(x, -((x.getDay() + 6) % 7))); };
-      const keys = [], idx = {};
-      for (let i = 0; i < span; i++) { const d = toISODate(addDays(start, i)), k = weekly ? wk(d) : d; if (!(k in idx)) { idx[k] = keys.length; keys.push(k); } }
-      const data = keys.map(() => ({})), tot = {};
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i], d = getRowDate(r); if (!d || d < from || d > to) continue;
-        const id = (r[2] || "").toString().trim(); if (!id) continue;
-        if (f.search && !f.matched.includes(id)) continue;
-        if (!regOk(f.region, cleanRegion(empRegionMap[id] || r[1]))) continue;
-        const b = idx[weekly ? wk(d) : d]; if (b === undefined) continue;
-        for (let c = startCol; c < h.length; c++) {
-          if (!fieldCategories.includes(h[c])) continue;
-          if (f.cat !== "ALL" && h[c] !== f.cat) continue;
-          const v = Number(r[c]) || 0; if (!v) continue;
-          data[b][h[c]] = (data[b][h[c]] || 0) + v; tot[h[c]] = (tot[h[c]] || 0) + v;
-        }
-      }
-      const order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
-      if (!order.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">اس مدت میں کوئی ڈیٹا نہیں۔</p>`; leg.innerHTML = ""; return; }
-      const top = order.slice(0, 5), hasOther = order.length > 5;
-      const names = top.concat(hasOther ? ["__OTHER"] : []);
-      const colOf = k => PAL[names.indexOf(k)];
-      leg.innerHTML = names.map(k => `<span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${colOf(k)}"></i>${k === "__OTHER" ? "Others" : T(k)}</span>`).join("");
-      const cols = data.map((d, i) => { const seg = {}; let t = 0; Object.keys(d).forEach(k => { const kk = top.includes(k) ? k : "__OTHER"; seg[kk] = (seg[kk] || 0) + d[k]; t += d[k]; }); return { key: keys[i], seg, t, raw: d }; });
-      const W = 640, H = 230, L = 34, R = 8, Tp = 16, B = 28, n = cols.length;
-      const max = Math.max(1, ...cols.map(c => c.t)), niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
-      const slot = (W - L - R) / n, bw = Math.min(34, slot * 0.7);
-      const Y = v => Tp + (H - Tp - B) * (1 - v / niceMax);
-      let g = "";
-      for (let k = 0; k <= 4; k++) { const v = niceMax * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(v * 10) / 10}</text>`; }
-      const step = Math.max(1, Math.ceil(n / 12));
-      cols.forEach((c, i) => {
-        const cx = L + slot * i + slot / 2; let y0 = Y(0);
-        names.forEach(k => { const v = c.seg[k] || 0; if (!v) return; const y1 = Y(v) - (Y(0) - y0); g += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - y1).toFixed(1)}" fill="${colOf(k)}" pointer-events="none"/>`; y0 = y1; });
-        if (c.t) g += `<text x="${cx.toFixed(1)}" y="${(y0 - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#334155">${c.t}</text>`;
-        if (i % step === 0 || i === n - 1) g += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#94a3b8">${weekly ? c.key.slice(5) : c.key.slice(5)}</text>`;
-        const tip = c.key + (weekly ? " (week)" : "") + "\nTotal: " + c.t + Object.keys(c.raw).sort((a, b) => c.raw[b] - c.raw[a]).slice(0, 10).map(k => "\n" + toTitleCase(k) + ": " + c.raw[k]).join("");
-        g += `<rect class="hit" x="${(L + slot * i).toFixed(1)}" y="${Tp}" width="${slot.toFixed(1)}" height="${H - Tp - B}" data-tip="${esc(tip)}"/>`;
-      });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Items by day">${g}</svg>`;
     }
 
     function drawRegionPerf(f, closedOf, inRange) {
@@ -3237,6 +3222,363 @@
     }
 
     function toggleBars(kind) { barsAll[kind] = !barsAll[kind]; renderDashExtras(); }
+
+    /* ---------- shared helpers for the detail pages / dashboard selections ---------- */
+    let detBack = 'dashboard';
+    const detSt = { item: { key: "", preset: "30", from: "", to: "" }, rider: { key: "", preset: "30", from: "", to: "" } };
+    const PAL12 = ["#2563eb", "#ea580c", "#16a34a", "#ca8a04", "#db2777", "#7c3aed", "#0891b2", "#dc2626", "#65a30d", "#9333ea", "#0d9488", "#64748b"];
+    function xlsxOk() { if (typeof XLSX === 'undefined') { alert("The Excel library could not be loaded. Please check your internet connection and try again."); return false; } return true; }
+    function sheetName(n) { return (n || "Sheet").toString().replace(/[\\\/\?\*\[\]:]/g, " ").slice(0, 31); }
+
+    // rows of Issued / Consumed sheets as events. The region is the one stored ON THE ROW (the rider's region at that time).
+    function evRows(rows, startCol, o) {
+      const out = []; o = o || {};
+      if (!rows || rows.length < 2) return out;
+      const h = rows[0].map(norm);
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], d = getRowDate(r);
+        if (o.from && d && d < o.from) continue;
+        if (o.to && d && d > o.to) continue;
+        const id = (r[2] || "").toString().trim(); if (!id) continue;
+        if (o.id && id !== o.id) continue;
+        if (o.ids && !o.ids.includes(id)) continue;
+        const reg = cleanRegion(r[1] || empRegionMap[id]);
+        if (!regOk(o.regions, reg)) continue;
+        const items = {}; let tot = 0;
+        for (let c = startCol; c < h.length; c++) {
+          const k = h[c]; if (!k) continue;
+          if (o.cats && !o.cats.has(k)) continue;
+          const v = Number(r[c]) || 0; if (!v) continue;
+          items[k] = (items[k] || 0) + v; tot += v;
+        }
+        out.push({ date: d, id, name: empMap[id] || (r[3] || "").toString(), region: reg, items, total: tot, case: startCol === 5 ? (r[4] || "").toString() : "" });
+      }
+      return out;
+    }
+    function evSimple(rows, startCol, k, o) {      // Demand Room received / office consumption rows for ONE item
+      const out = []; o = o || {};
+      if (!rows || rows.length < 2) return out;
+      const ci = rows[0].map(norm).indexOf(k); if (ci < 0) return out;
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i], d = getRowDate(r);
+        if (o.from && d && d < o.from) continue;
+        if (o.to && d && d > o.to) continue;
+        const v = Number(r[ci]) || 0; if (v) out.push({ date: d, qty: v, by: (r[1] || "").toString() });
+      }
+      return out;
+    }
+    function makeBuckets(from, to, dates) {
+      if (!from) { const ds = (dates || []).filter(Boolean).sort(); from = ds.length ? ds[0] : toISODate(addDays(new Date(), -29)); }
+      if (!to) to = todayISO();
+      if (from > to) { const t = from; from = to; to = t; }
+      const start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00");
+      const span = Math.round((end - start) / 86400000) + 1, weekly = span > 62;
+      const wk = d => { const x = new Date(d + "T00:00:00"); return toISODate(addDays(x, -((x.getDay() + 6) % 7))); };
+      const keys = [], idx = {};
+      for (let i = 0; i < span; i++) { const d = toISODate(addDays(start, i)), k = weekly ? wk(d) : d; if (!(k in idx)) { idx[k] = keys.length; keys.push(k); } }
+      return { keys, idx, weekly, from, to, keyOf: d => weekly ? wk(d) : d };
+    }
+    function bucketSum(B, list, valOf) {
+      const v = B.keys.map(() => 0);
+      list.forEach(e => { if (!e.date) return; const i = B.idx[B.keyOf(e.date)]; if (i !== undefined) v[i] += valOf(e); });
+      return v;
+    }
+    // simple bar / line chart with hover tooltips
+    function drawSeries(elId, B, series, type) {
+      const el = document.getElementById(elId); if (!el) return;
+      const n = B.keys.length, W = 640, H = 190, L = 36, R = 8, Tp = 14, Bm = 26;
+      const max = Math.max(1, ...series.map(s => Math.max(...s.vals))), niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
+      const slot = (W - L - R) / n, Y = v => Tp + (H - Tp - Bm) * (1 - v / niceMax);
+      let g = "";
+      for (let k = 0; k <= 4; k++) { const v = niceMax * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(v * 10) / 10}</text>`; }
+      const step = Math.max(1, Math.ceil(n / 12));
+      B.keys.forEach((k, i) => {
+        const cx = L + slot * i + slot / 2;
+        if (i % step === 0 || i === n - 1) g += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#94a3b8">${k.slice(5)}</text>`;
+      });
+      series.forEach(s => {
+        if (type === 'line') {
+          const pts = s.vals.map((v, i) => (L + slot * i + slot / 2).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
+          g += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${pts}"/>`;
+        } else {
+          const bw = Math.min(30, slot * 0.7);
+          s.vals.forEach((v, i) => { if (!v) return; const cx = L + slot * i + slot / 2; g += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(0) - Y(v)).toFixed(1)}" fill="${s.color}" rx="2" pointer-events="none"/>`; if (n <= 16) g += `<text x="${cx.toFixed(1)}" y="${(Y(v) - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#334155">${v}</text>`; });
+        }
+      });
+      B.keys.forEach((k, i) => {
+        const tip = k + (B.weekly ? " (week)" : "") + series.map(s => "\n" + s.name + ": " + s.vals[i]).join("");
+        g += `<rect class="hit" x="${(L + slot * i).toFixed(1)}" y="${Tp}" width="${slot.toFixed(1)}" height="${H - Tp - Bm}" data-tip="${esc(tip)}"/>`;
+      });
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">${g}</svg>`;
+    }
+    function detRange(p) {
+      const st = detSt[p]; let from = st.from, to = st.to;
+      if (st.preset === 'all') { from = ""; to = ""; }
+      else if (st.preset !== 'custom') { const n = Number(st.preset); from = toISODate(addDays(new Date(), -(n - 1))); to = todayISO(); }
+      return { from, to };
+    }
+    function renderDetRangeBar(p) {
+      const st = detSt[p], r = detRange(p);
+      const chips = [["7", "7 Days"], ["30", "30 Days"], ["90", "90 Days"], ["all", "All Time"], ["custom", "Custom"]]
+        .map(c => `<button onclick="setDetRange('${p}','${c[0]}')" class="rchip ${st.preset === c[0] ? 'on' : ''}">${c[1]}</button>`).join("");
+      document.getElementById(p + 'Range').innerHTML = `<div class="flex flex-wrap gap-1 items-center">${chips}</div>
+        <div><label class="block text-[11px] font-bold text-slate-500 mb-1">From</label><input type="date" id="${p}From" value="${r.from || ''}" onchange="setDetRange('${p}','custom')" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm"></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 mb-1">To</label><input type="date" id="${p}To" value="${r.to || ''}" onchange="setDetRange('${p}','custom')" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm"></div>`;
+    }
+    function setDetRange(p, pre) {
+      const st = detSt[p]; st.preset = pre;
+      if (pre === 'custom') { const f = document.getElementById(p + 'From'), t = document.getElementById(p + 'To'); st.from = f ? f.value : ""; st.to = t ? t.value : ""; }
+      if (p === 'item') renderItemDetail(); else renderRiderDetail();
+    }
+    function renderDetailPages() {
+      const a = document.getElementById('tab-item'), b = document.getElementById('tab-riderdetail');
+      if (a && !a.classList.contains('hidden')) renderItemDetail();
+      if (b && !b.classList.contains('hidden')) renderRiderDetail();
+    }
+    const sumBy = (arr, f) => arr.reduce((a, e) => a + f(e), 0);
+    function tile2(label, value, sub, color) { return `<div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs" style="border-left:4px solid ${color}"><div class="text-2xl font-black" style="color:${color}">${value}</div><div class="text-xs font-bold text-slate-700">${label}</div><div class="text-[11px] text-slate-400">${sub || ""}</div></div>`; }
+    function chartCard(title, id, color) { return `<div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2"><i class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:${color}"></i>${title}</h3><div id="${id}"></div></div>`; }
+    function rankBars(list, color, clickFn) {
+      if (!list.length) return `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`;
+      const mx = list[0].qty || 1;
+      return `<div class="max-h-[340px] overflow-y-auto pr-1 space-y-1.5">` + list.map((x, i) => `<div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg" data-k="${esc(x.key)}" onclick="${clickFn}(this.dataset.k)" data-tip="${esc(x.tip || '')}">
+        <span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-36 sm:w-44 truncate text-xs font-semibold text-slate-700">${esc(x.label)}</div>
+        <div class="flex-1 bg-slate-100 rounded-full h-3.5 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(2, x.qty / mx * 100)}%;background:${color}"></div></div><span class="w-12 text-right text-xs font-black">${x.qty}</span></div>`).join("") + `</div>`;
+    }
+    function groupRank(events, keyOf, labelOf, tipOf) {
+      const m = {};
+      events.forEach(e => { const k = keyOf(e); const x = m[k] = m[k] || { key: k, label: labelOf(e), qty: 0, regs: {}, items: {} }; x.qty += e.total !== undefined ? e.total : e.qty; if (e.region) x.regs[e.region] = (x.regs[e.region] || 0) + (e.total || 0); if (e.items) Object.keys(e.items).forEach(i => x.items[i] = (x.items[i] || 0) + e.items[i]); });
+      return Object.values(m).sort((a, b) => b.qty - a.qty).map(x => Object.assign(x, { tip: tipOf ? tipOf(x) : x.label + "\nTotal: " + x.qty }));
+    }
+
+    /* ---------- ITEM detail page ---------- */
+    function openItemDetail(k) {
+      detSt.item.key = k;
+      mselClear('itemRegion');
+      switchTab('item');
+    }
+    function itemData() {
+      const st = detSt.item, k = st.key, r = detRange('item'), regs = mselVals('itemRegion');
+      const cats = new Set([k]);
+      const iss = evRows(rawIssued, 4, { from: r.from, to: r.to, regions: regs, cats }), con = evRows(rawConsumed, 5, { from: r.from, to: r.to, regions: regs, cats });
+      const rec = evSimple(rawDemand, 2, k, { from: r.from, to: r.to }), off = evSimple(rawAdminConsumed, 2, k, { from: r.from, to: r.to });
+      const aRec = evSimple(rawDemand, 2, k, {}), aOff = evSimple(rawAdminConsumed, 2, k, {});
+      const aIss = evRows(rawIssued, 4, { cats }), aCon = evRows(rawConsumed, 5, { cats });
+      const B = makeBuckets(r.from, r.to, iss.concat(con).map(e => e.date).concat(rec.map(e => e.date)));
+      const vIss = bucketSum(B, iss, e => e.total), vCon = bucketSum(B, con, e => e.total), vRec = bucketSum(B, rec, e => e.qty);
+      // stock available = received - issued - office use, over ALL regions (stock is shared), as at the end of every bucket
+      const gIss = bucketSum(B, aIss, e => e.total), gRec = bucketSum(B, aRec, e => e.qty), gOff = bucketSum(B, aOff, e => e.qty);
+      let run = sumBy(aRec.filter(e => e.date && e.date < B.from), e => e.qty) - sumBy(aIss.filter(e => e.date && e.date < B.from), e => e.total) - sumBy(aOff.filter(e => e.date && e.date < B.from), e => e.qty);
+      const stock = B.keys.map((_, i) => (run += gRec[i] - gIss[i] - gOff[i]));
+      return { k, r, regs, iss, con, rec, off, aRec, aOff, aIss, aCon, B, vIss, vCon, vRec, stock };
+    }
+    function renderItemDetail() {
+      const st = detSt.item; if (!st.key) return;
+      renderDetRangeBar('item');
+      const d = itemData(), k = st.key;
+      document.getElementById('itemTitle').innerText = `📦 ${toTitleCase(k)}`;
+      const rank = (ev) => groupRank(ev, e => e.id, e => `${T(e.name)} (${e.id})`, x => `${x.label}\nTotal: ${x.qty}\n` + Object.keys(x.regs).map(r => r + ": " + x.regs[r]).join("\n"));
+      const topI = rank(d.iss), topC = rank(d.con);
+      const regT = {}; d.iss.forEach(e => { (regT[e.region] = regT[e.region] || { i: 0, c: 0 }).i += e.total; }); d.con.forEach(e => { (regT[e.region] = regT[e.region] || { i: 0, c: 0 }).c += e.total; });
+      const batches = batchRowsParsed().filter(b => norm(b.item) === k);
+      const noteRegion = d.regs.length ? ` (Issued / Consumed for ${d.regs.join(", ")} only)` : "";
+      document.getElementById('itemBody').innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          ${tile2("Available in Demand Room", demandBalanceMap[k] || 0, "right now", "#15803d")}
+          ${tile2("Received (Demand Room)", sumBy(d.rec, e => e.qty), `All time: ${sumBy(d.aRec, e => e.qty)}`, "#2563eb")}
+          ${tile2("Issued to riders", sumBy(d.iss, e => e.total), `All time: ${sumBy(d.aIss, e => e.total)}`, "#4f46e5")}
+          ${tile2("Consumed by riders", sumBy(d.con, e => e.total), `All time: ${sumBy(d.aCon, e => e.total)}`, "#d97706")}
+          ${tile2("Office consumption", sumBy(d.off, e => e.qty), `All time: ${sumBy(d.aOff, e => e.qty)}`, "#64748b")}
+        </div>
+        <p class="text-[11px] text-slate-500">${esc(d.B.from)} → ${esc(d.B.to)}${esc(noteRegion)}. Stock-available is shown for all regions together.</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${chartCard("Received in Demand Room", "itRec", "#2563eb")}${chartCard("Issued to riders", "itIss", "#4f46e5")}
+          ${chartCard("Consumed by riders", "itCon", "#d97706")}${chartCard("Stock available (running balance)", "itStock", "#15803d")}
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">🏍️ Highest issued — riders <span class="text-slate-400 font-medium">(click a name for details)</span></h3>${rankBars(topI, "#4f46e5", "openRiderDetail")}</div>
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">📝 Highest consumption — riders</h3>${rankBars(topC, "#d97706", "openRiderDetail")}</div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise</h3>
+            <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Region</th><th class="p-2 text-center">Issued</th><th class="p-2 text-center">Consumed</th></tr></thead><tbody class="divide-y divide-slate-100">${Object.keys(regT).sort().map(r => `<tr><td class="p-2 font-bold">${esc(r)}</td><td class="p-2 text-center">${regT[r].i}</td><td class="p-2 text-center">${regT[r].c}</td></tr>`).join("") || `<tr><td colspan="3" class="p-3 text-slate-400 text-center">No data</td></tr>`}</tbody></table></div>
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Batches (SIN No.)</h3>
+            <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">SIN</th><th class="p-2 text-center">Qty</th><th class="p-2">Expiry</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${batches.map(b => { const s2 = b.d ? expStatus(b.days) : ["No expiry", "bg-slate-100 text-slate-500"]; const red = b.days !== null && b.days < 0; return `<tr class="${red ? 'text-rose-600' : ''}"><td class="p-2 font-bold">${esc(b.sin)}</td><td class="p-2 text-center">${esc(b.qty)}</td><td class="p-2">${esc(b.d) || "—"}</td><td class="p-2"><span class="px-2 py-0.5 rounded-full font-bold ${s2[1]}">${s2[0]}</span></td></tr>`; }).join("") || `<tr><td colspan="4" class="p-3 text-slate-400 text-center">No batches recorded</td></tr>`}</tbody></table></div>
+        </div>`;
+      drawSeries('itRec', d.B, [{ name: "Received", color: "#2563eb", vals: d.vRec }], 'bar');
+      drawSeries('itIss', d.B, [{ name: "Issued", color: "#4f46e5", vals: d.vIss }], 'bar');
+      drawSeries('itCon', d.B, [{ name: "Consumed", color: "#d97706", vals: d.vCon }], 'bar');
+      drawSeries('itStock', d.B, [{ name: "Available", color: "#15803d", vals: d.stock }], 'line');
+    }
+    function exportItemDetail() {
+      if (!xlsxOk()) return;
+      const d = itemData(), name = toTitleCase(d.k), wb = XLSX.utils.book_new();
+      const add = (n, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetName(n));
+      add("Summary", [["Item report", name], ["Period", `${d.B.from} to ${d.B.to}`], ["Regions", regLabel(d.regs)], ["Generated", new Date().toLocaleString()], [],
+        ["Available in Demand Room now", demandBalanceMap[d.k] || 0], ["Received (period)", sumBy(d.rec, e => e.qty)], ["Issued (period)", sumBy(d.iss, e => e.total)], ["Consumed (period)", sumBy(d.con, e => e.total)], ["Office consumption (period)", sumBy(d.off, e => e.qty)],
+        ["Received (all time)", sumBy(d.aRec, e => e.qty)], ["Issued (all time)", sumBy(d.aIss, e => e.total)], ["Consumed (all time)", sumBy(d.aCon, e => e.total)]]);
+      add("Daily", [[d.B.weekly ? "Week starting" : "Date", "Received", "Issued", "Consumed", "Stock available"]].concat(d.B.keys.map((k, i) => [k, d.vRec[i], d.vIss[i], d.vCon[i], d.stock[i]])));
+      const rk = ev => groupRank(ev, e => e.id, e => e.name).map((x, i) => [i + 1, x.key, toTitleCase(x.label), x.qty, Object.keys(x.regs).map(r => r + ": " + x.regs[r]).join(" | ")]);
+      add("Top Issued", [["Rank", "Emp ID", "Name", "Qty", "By region"]].concat(rk(d.iss)));
+      add("Top Consumed", [["Rank", "Emp ID", "Name", "Qty", "By region"]].concat(rk(d.con)));
+      const regT = {}; d.iss.forEach(e => { (regT[e.region] = regT[e.region] || [0, 0])[0] += e.total; }); d.con.forEach(e => { (regT[e.region] = regT[e.region] || [0, 0])[1] += e.total; });
+      add("By Region", [["Region", "Issued", "Consumed"]].concat(Object.keys(regT).sort().map(r => [r, regT[r][0], regT[r][1]])));
+      add("Batches", [["SIN No.", "Qty", "Expiry Date", "Days left", "Received"]].concat(batchRowsParsed().filter(b => norm(b.item) === d.k).map(b => [b.sin, b.qty, b.d, b.days === null ? "" : b.days, b.logged])));
+      add("Issued Rows", [["Date", "Region", "Emp ID", "Name", "Qty"]].concat(d.iss.map(e => [e.date, e.region, e.id, toTitleCase(e.name), e.total])));
+      add("Consumed Rows", [["Date", "Region", "Emp ID", "Name", "Case No.", "Qty"]].concat(d.con.map(e => [e.date, e.region, e.id, toTitleCase(e.name), e.case, e.total])));
+      XLSX.writeFile(wb, `HS_ERP_Item_${sheetName(name).replace(/\s+/g, "_")}_${d.B.from}_to_${d.B.to}.xlsx`);
+    }
+
+    /* ---------- RIDER detail page ---------- */
+    function openRiderDetail(id) { detSt.rider.key = id; switchTab('riderdetail'); }
+    function riderData() {
+      const st = detSt.rider, id = st.key, r = detRange('rider');
+      const iss = evRows(rawIssued, 4, { from: r.from, to: r.to, id, cats: new Set(allCategories) }), con = evRows(rawConsumed, 5, { from: r.from, to: r.to, id, cats: new Set(allCategories) });
+      const aIss = evRows(rawIssued, 4, { id }), aCon = evRows(rawConsumed, 5, { id });
+      const B = makeBuckets(r.from, r.to, iss.concat(con).map(e => e.date));
+      const reqs = allRequests().filter(q => q.empId === id && (!r.from || !q.date || q.date >= r.from) && (!r.to || !q.date || q.date <= r.to));
+      return { id, r, iss, con, aIss, aCon, B, vIss: bucketSum(B, iss, e => e.total), vCon: bucketSum(B, con, e => e.total), reqs };
+    }
+    function regionBreakdown(iss, con) {
+      const m = {};
+      const t = (e, k) => { const x = m[e.region] = m[e.region] || { i: 0, c: 0, first: "", last: "" }; x[k] += e.total; if (e.date) { if (!x.first || e.date < x.first) x.first = e.date; if (!x.last || e.date > x.last) x.last = e.date; } };
+      iss.forEach(e => t(e, 'i')); con.forEach(e => t(e, 'c'));
+      return m;
+    }
+    function itemBreakdown(iss, con) {
+      const m = {};
+      iss.forEach(e => Object.keys(e.items).forEach(k => (m[k] = m[k] || { i: 0, c: 0 }).i += e.items[k]));
+      con.forEach(e => Object.keys(e.items).forEach(k => (m[k] = m[k] || { i: 0, c: 0 }).c += e.items[k]));
+      return Object.keys(m).map(k => ({ k, i: m[k].i, c: m[k].c })).sort((a, b) => b.i - a.i || b.c - a.c);
+    }
+    const itemsText = o => Object.keys(o).map(k => `${toTitleCase(k)}: ${o[k]}`).join(", ");
+    function renderRiderDetail() {
+      const st = detSt.rider; if (!st.key) return;
+      renderDetRangeBar('rider');
+      const d = riderData(), id = d.id;
+      const name = toTitleCase(empMap[id] || (d.aIss[0] || d.aCon[0] || {}).name || "Rider");
+      document.getElementById('riderTitle').innerText = `🚴 ${name} (${id})`;
+      const rb = regionBreakdown(d.iss, d.con), ib = itemBreakdown(d.iss, d.con);
+      const email = (empEmailMap && empEmailMap[id]) || "—";
+      const openReq = d.reqs.filter(q => !["Resolved", "Cancelled"].includes(q.status)).length;
+      const mx = Math.max(1, ...ib.map(x => Math.max(x.i, x.c)));
+      document.getElementById('riderBody').innerHTML = `
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          <div><div class="text-[11px] text-slate-400 font-bold">Emp ID</div><div class="font-black">${esc(id)}</div></div>
+          <div><div class="text-[11px] text-slate-400 font-bold">Name</div><div class="font-black">${esc(name)}</div></div>
+          <div><div class="text-[11px] text-slate-400 font-bold">Current region</div><div class="font-black text-sky-700">${esc(empRegionMap[id] || "—")}</div></div>
+          <div><div class="text-[11px] text-slate-400 font-bold">Status</div><div class="font-black">${isInactiveEmp(id) ? "🔴 Inactive" : "🟢 Active"}</div></div>
+          <div class="col-span-2"><div class="text-[11px] text-slate-400 font-bold">Email</div><div class="font-semibold">${esc(email)}</div></div>
+          <div class="col-span-2"><div class="text-[11px] text-slate-400 font-bold">Regions worked in (selected period)</div><div class="font-semibold">${Object.keys(rb).sort().join(", ") || "—"}</div></div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          ${tile2("Issued (period)", sumBy(d.iss, e => e.total), `All time: ${sumBy(d.aIss, e => e.total)}`, "#4f46e5")}
+          ${tile2("Consumed (period)", sumBy(d.con, e => e.total), `All time: ${sumBy(d.aCon, e => e.total)}`, "#d97706")}
+          ${tile2("Balance with rider (all time)", sumBy(d.aIss, e => e.total) - sumBy(d.aCon, e => e.total), "issued − consumed", "#15803d")}
+          ${tile2("Requests (period)", d.reqs.length, `${openReq} open`, "#c2410c")}
+        </div>
+        <p class="text-[11px] text-slate-500">${esc(d.B.from)} → ${esc(d.B.to)}</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${chartCard("Issued (stock taken)", "rdIss", "#4f46e5")}${chartCard("Consumed (stock used)", "rdCon", "#d97706")}</div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Item-wise <span class="text-slate-400 font-medium">• high → low • click an item for its details</span> <span class="text-xs ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Issued <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Consumed</span></h3>
+          ${ib.length ? `<div class="max-h-[420px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg" data-k="${esc(x.k)}" onclick="openItemDetail(this.dataset.k)" data-tip="${esc(toTitleCase(x.k) + '\nIssued: ' + x.i + '\nConsumed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-32 sm:w-44 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-20 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`}</div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise work (the region recorded on each entry)</h3>
+          <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Region</th><th class="p-2 text-center">Issued</th><th class="p-2 text-center">Consumed</th><th class="p-2">First entry</th><th class="p-2">Last entry</th></tr></thead><tbody class="divide-y divide-slate-100">${Object.keys(rb).sort().map(r => `<tr><td class="p-2 font-bold">${esc(r)}</td><td class="p-2 text-center">${rb[r].i}</td><td class="p-2 text-center">${rb[r].c}</td><td class="p-2">${esc(rb[r].first)}</td><td class="p-2">${esc(rb[r].last)}</td></tr>`).join("") || `<tr><td colspan="5" class="p-3 text-slate-400 text-center">No data</td></tr>`}</tbody></table></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Issued records</h3><div class="max-h-[360px] overflow-y-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold sticky top-0"><tr><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Items</th></tr></thead><tbody class="divide-y divide-slate-100">${d.iss.slice().reverse().map(e => `<tr><td class="p-2 whitespace-nowrap">${esc(e.date)}</td><td class="p-2 whitespace-nowrap">${esc(e.region)}</td><td class="p-2">${esc(itemsText(e.items))}</td></tr>`).join("") || `<tr><td colspan="3" class="p-3 text-slate-400 text-center">No records</td></tr>`}</tbody></table></div></div>
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Consumption records</h3><div class="max-h-[360px] overflow-y-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold sticky top-0"><tr><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Case</th><th class="p-2">Items</th></tr></thead><tbody class="divide-y divide-slate-100">${d.con.slice().reverse().map(e => `<tr><td class="p-2 whitespace-nowrap">${esc(e.date)}</td><td class="p-2 whitespace-nowrap">${esc(e.region)}</td><td class="p-2">${esc(e.case)}</td><td class="p-2">${esc(itemsText(e.items))}</td></tr>`).join("") || `<tr><td colspan="4" class="p-3 text-slate-400 text-center">No records</td></tr>`}</tbody></table></div></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Stock requests</h3>
+          <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Req ID</th><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Items</th><th class="p-2">Status</th><th class="p-2">Closed</th></tr></thead><tbody class="divide-y divide-slate-100">${d.reqs.slice().reverse().map(q => `<tr><td class="p-2 font-bold">${esc(q.reqId)}</td><td class="p-2">${esc(q.date)}</td><td class="p-2">${esc(cleanRegion(q.region))}</td><td class="p-2">${esc(Object.keys(q.itemsObj || {}).map(k => toTitleCase(k) + " x" + q.itemsObj[k]).join(", "))}</td><td class="p-2 font-bold">${esc(q.status)}</td><td class="p-2">${esc(q.closedDate)}</td></tr>`).join("") || `<tr><td colspan="6" class="p-3 text-slate-400 text-center">No requests</td></tr>`}</tbody></table></div>`;
+      drawSeries('rdIss', d.B, [{ name: "Issued", color: "#4f46e5", vals: d.vIss }], 'bar');
+      drawSeries('rdCon', d.B, [{ name: "Consumed", color: "#d97706", vals: d.vCon }], 'bar');
+    }
+    function exportRiderDetail() {
+      if (!xlsxOk()) return;
+      const d = riderData(), id = d.id, name = toTitleCase(empMap[id] || "Rider"), wb = XLSX.utils.book_new();
+      const add = (n, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetName(n));
+      const rb = regionBreakdown(d.iss, d.con), ib = itemBreakdown(d.iss, d.con);
+      add("Summary", [["Rider report", `${name} (${id})`], ["Current region", empRegionMap[id] || ""], ["Period", `${d.B.from} to ${d.B.to}`], ["Generated", new Date().toLocaleString()], [],
+        ["Issued (period)", sumBy(d.iss, e => e.total)], ["Consumed (period)", sumBy(d.con, e => e.total)], ["Issued (all time)", sumBy(d.aIss, e => e.total)], ["Consumed (all time)", sumBy(d.aCon, e => e.total)], ["Requests (period)", d.reqs.length]]);
+      add("By Region", [["Region", "Issued", "Consumed", "First entry", "Last entry"]].concat(Object.keys(rb).sort().map(r => [r, rb[r].i, rb[r].c, rb[r].first, rb[r].last])));
+      add("By Item", [["Item", "Issued", "Consumed"]].concat(ib.map(x => [toTitleCase(x.k), x.i, x.c])));
+      add("Daily", [[d.B.weekly ? "Week starting" : "Date", "Issued", "Consumed"]].concat(d.B.keys.map((k, i) => [k, d.vIss[i], d.vCon[i]])));
+      add("Issued Rows", [["Date", "Region", "Items", "Total"]].concat(d.iss.map(e => [e.date, e.region, itemsText(e.items), e.total])));
+      add("Consumed Rows", [["Date", "Region", "Case No.", "Items", "Total"]].concat(d.con.map(e => [e.date, e.region, e.case, itemsText(e.items), e.total])));
+      add("Requests", [["Req ID", "Date", "Region", "Items", "Status", "Closed"]].concat(d.reqs.map(q => [q.reqId, q.date, cleanRegion(q.region), Object.keys(q.itemsObj || {}).map(k => toTitleCase(k) + " x" + q.itemsObj[k]).join(", "), q.status, q.closedDate])));
+      XLSX.writeFile(wb, `HS_ERP_Rider_${id}_${d.B.from}_to_${d.B.to}.xlsx`);
+    }
+
+    /* ---------- dashboard: item checkboxes for the day chart + export ---------- */
+    let stackSel = null;          // null = top 5, otherwise an array of item keys
+    function stackEvents(f) {
+      const rows = stackKind === "issued" ? rawIssued : rawConsumed, startCol = stackKind === "issued" ? 4 : 5;
+      const cats = new Set(f.cat !== "ALL" ? [f.cat] : fieldCategories);
+      return evRows(rows, startCol, { from: f.from, to: f.to, regions: f.region, cats, ids: f.search ? f.matched : null });
+    }
+    function stackPick(m) {
+      const tot = stackTotals(dashFilters()), order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+      stackSel = m === 'all' ? order : m === 'none' ? [] : null;
+      renderDashExtras();
+    }
+    function stackToggle(k, on) {
+      const tot = stackTotals(dashFilters()), order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+      let sel = stackSel === null ? order.slice(0, 5) : stackSel.slice();
+      sel = on ? sel.concat(sel.includes(k) ? [] : [k]) : sel.filter(x => x !== k);
+      stackSel = sel; renderDashExtras();
+    }
+    function stackTotals(f) { const t = {}; stackEvents(f).forEach(e => Object.keys(e.items).forEach(k => t[k] = (t[k] || 0) + e.items[k])); return t; }
+    function drawStack(f) {
+      const box = document.getElementById('stackChart'), leg = document.getElementById('stackLegend'), list = document.getElementById('stackItems');
+      document.getElementById('stackTitle').innerText = `Items ${stackKind === 'issued' ? 'issued' : 'consumed'} by day`;
+      const ev = stackEvents(f), tot = {};
+      ev.forEach(e => Object.keys(e.items).forEach(k => tot[k] = (tot[k] || 0) + e.items[k]));
+      const order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+      const sel = (stackSel === null ? order.slice(0, 5) : stackSel.filter(k => tot[k])).sort((a, b) => tot[b] - tot[a]);
+      const colOf = k => PAL12[sel.indexOf(k) % PAL12.length];
+      list.innerHTML = order.length ? order.map(k => `<label class="flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"><input type="checkbox" data-k="${esc(k)}" ${sel.includes(k) ? 'checked' : ''} onchange="stackToggle(this.dataset.k,this.checked)"><i class="inline-block w-2.5 h-2.5 rounded-sm shrink-0" style="background:${sel.includes(k) ? colOf(k) : '#e2e8f0'}"></i><span class="flex-1 truncate font-semibold text-slate-700">${T(k)}</span><b class="text-slate-800">${tot[k]}</b><button type="button" data-k="${esc(k)}" onclick="event.preventDefault();event.stopPropagation();openItemDetail(this.dataset.k)" title="Open item details" class="text-sky-600 font-black">↗</button></label>`).join("") : `<p class="p-3 text-xs text-slate-400 text-center">No data</p>`;
+      if (!order.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">No data in this period.</p>`; leg.innerHTML = ""; return; }
+      if (!sel.length) { box.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">Tick at least one item on the left.</p>`; leg.innerHTML = ""; return; }
+      leg.innerHTML = sel.map(k => `<span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${colOf(k)}"></i>${T(k)}</span>`).join("");
+      const B = makeBuckets(f.from, f.to, ev.map(e => e.date));
+      const cols = B.keys.map(() => ({})); ev.forEach(e => { if (!e.date) return; const i = B.idx[B.keyOf(e.date)]; if (i === undefined) return; sel.forEach(k => { if (e.items[k]) cols[i][k] = (cols[i][k] || 0) + e.items[k]; }); });
+      const W = 640, H = 240, L = 34, R = 8, Tp = 16, Bm = 28, n = cols.length;
+      const totals = cols.map(c => Object.values(c).reduce((a, b) => a + b, 0));
+      const max = Math.max(1, ...totals), niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
+      const slot = (W - L - R) / n, bw = Math.min(34, slot * 0.7), Y = v => Tp + (H - Tp - Bm) * (1 - v / niceMax);
+      let g = "";
+      for (let k = 0; k <= 4; k++) { const v = niceMax * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(v * 10) / 10}</text>`; }
+      const step = Math.max(1, Math.ceil(n / 12));
+      cols.forEach((c, i) => {
+        const cx = L + slot * i + slot / 2; let y0 = Y(0);
+        sel.forEach(k => { const v = c[k] || 0; if (!v) return; const y1 = Y(v) - (Y(0) - y0); g += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - y1).toFixed(1)}" fill="${colOf(k)}" pointer-events="none"/>`; y0 = y1; });
+        if (totals[i]) g += `<text x="${cx.toFixed(1)}" y="${(y0 - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#334155">${totals[i]}</text>`;
+        if (i % step === 0 || i === n - 1) g += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#94a3b8">${B.keys[i].slice(5)}</text>`;
+        const tip = B.keys[i] + (B.weekly ? " (week)" : "") + "\nTotal: " + totals[i] + sel.filter(k => c[k]).map(k => "\n" + toTitleCase(k) + ": " + c[k]).join("");
+        g += `<rect class="hit" x="${(L + slot * i).toFixed(1)}" y="${Tp}" width="${slot.toFixed(1)}" height="${H - Tp - Bm}" data-tip="${esc(tip)}"/>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Items by day">${g}</svg>`;
+    }
+    function exportSelectedItems() {
+      if (!xlsxOk()) return;
+      const f = dashFilters(), tot = stackTotals(f), order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+      const sel = stackSel === null ? order.slice(0, 5) : stackSel.filter(k => tot[k] !== undefined);
+      if (!sel.length) { alert("Please tick at least one item first."); return; }
+      const cats = new Set(sel), o = { from: f.from, to: f.to, regions: f.region, cats, ids: f.search ? f.matched : null };
+      const iss = evRows(rawIssued, 4, o), con = evRows(rawConsumed, 5, o);
+      const B = makeBuckets(f.from, f.to, iss.concat(con).map(e => e.date));
+      const wb = XLSX.utils.book_new(), add = (n, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetName(n));
+      const qtyOf = (ev, k) => ev.reduce((a, e) => a + (e.items[k] || 0), 0);
+      add("Summary", [["Selected items report"], ["Period", `${B.from} to ${B.to}`], ["Regions", regLabel(f.region)], ["Generated", new Date().toLocaleString()], [],
+        ["Item", "Issued", "Consumed", "Available in Demand Room"]].concat(sel.map(k => [toTitleCase(k), qtyOf(iss, k), qtyOf(con, k), demandBalanceMap[k] || 0])));
+      const regs = (f.region && f.region.length) ? f.region : VALID_REGIONS;
+      add("By Region", [["Region", "Item", "Issued", "Consumed"]].concat([].concat(...regs.map(rg => sel.map(k => [rg, toTitleCase(k), qtyOf(iss.filter(e => e.region === rg), k), qtyOf(con.filter(e => e.region === rg), k)])))));
+      const dI = sel.map(k => bucketSum(B, iss, e => e.items[k] || 0)), dC = sel.map(k => bucketSum(B, con, e => e.items[k] || 0));
+      add("Daily", [[B.weekly ? "Week starting" : "Date"].concat(...sel.map(k => [toTitleCase(k) + " (Issued)", toTitleCase(k) + " (Consumed)"]))].concat(B.keys.map((key, i) => [key].concat(...sel.map((_, j) => [dI[j][i], dC[j][i]])))));
+      const rk = (ev) => groupRank(ev, e => e.id, e => e.name).map((x, i) => [i + 1, x.key, toTitleCase(x.label), x.qty, Object.keys(x.regs).map(r => r + ": " + x.regs[r]).join(" | ")]);
+      add("Top Issued Riders", [["Rank", "Emp ID", "Name", "Qty (selected items)", "By region"]].concat(rk(iss)));
+      add("Top Consuming Riders", [["Rank", "Emp ID", "Name", "Qty (selected items)", "By region"]].concat(rk(con)));
+      XLSX.writeFile(wb, `HS_ERP_Selected_Items_${B.from}_to_${B.to}.xlsx`);
+    }
 
     /* ---------- live refresh ---------- */
     function anyModalOpen() { return MODAL_IDS.concat(['thresholdModal']).some(id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); }); }
@@ -3305,7 +3647,7 @@
         for (let i = 1; i < rows.length; i++) {
           const r = rows[i], d = getRowDate(r), id = (r[2] || "").toString().trim();
           if (d && !inR(d)) continue;
-          if (!regOk(rf.region, cleanRegion(empRegionMap[id] || r[1]))) continue;
+          if (!regOk(rf.region, cleanRegion(r[1] || empRegionMap[id]))) continue;
           out.push(r.map((v, c) => c === 0 && d ? d : v));
         }
         return out;
@@ -3507,7 +3849,7 @@
           validColIndices.forEach(idx => {
             let val = (r[idx] !== undefined && r[idx] !== null) ? r[idx] : '';
             if (idx === 0 && rowDate) val = rowDate;
-            else if (idx === 1) val = empMap[rid] ? cleanRegion(empRegionMap[rid]) : toTitleCase(val);
+            else if (idx === 1) val = cleanRegion(val || empRegionMap[rid]);
             else if (idx === 3) val = empMap[rid] ? toTitleCase(empMap[rid]) : toTitleCase(val);
             html += `<td data-ci="${idx}" class="p-3 whitespace-nowrap ${Number(val) > 0 && idx >= (kind === 'consumed' ? 5 : 4) ? 'font-bold text-sky-700 bg-sky-50/40' : ''}">${esc(val)}</td>`;
           });
@@ -4027,7 +4369,8 @@
     }
 
     /* ---------- rider history ---------- */
-    function openRiderHistory(empId) {
+    function openRiderHistory(empId) { openRiderDetail(empId); }
+    function openRiderHistoryOld(empId) {
       const empName = toTitleCase(empMap[empId] || "Rider");
       const reg = empRegionMap[empId] || "Center 1";
       document.getElementById('riderHistoryTitle').innerText = `🚴 Rider History: ${empName} (${empId}) - ${reg}`;
@@ -4084,7 +4427,7 @@
       if (!rows.length) { box.classList.add('hidden'); return; }
       document.getElementById('empExpiryList').innerHTML = rows.map(r => {
         const exp = r.days < 0;
-        return `<div class="p-2.5 bg-white rounded-xl border ${exp ? 'border-rose-300' : 'border-amber-200'} flex flex-wrap justify-between gap-2"><span class="font-bold ${exp ? 'text-rose-700' : 'text-slate-800'}">${T(r.item)} ${r.sin ? `<span class="text-slate-400 font-semibold">• SIN ${esc(r.sin)}</span>` : ''}</span><span class="font-bold ${exp ? 'text-rose-700' : 'text-amber-700'}">${exp ? 'Expired ' + Math.abs(r.days) + ' din pehle' : r.days + ' din baqi'} (${esc(r.d)})</span></div>`;
+        return `<div class="p-2.5 bg-white rounded-xl border ${exp ? 'border-rose-300' : 'border-amber-200'} flex flex-wrap justify-between gap-2"><span class="font-bold ${exp ? 'text-rose-700' : 'text-slate-800'}">${T(r.item)} ${r.sin ? `<span class="text-slate-400 font-semibold">• SIN ${esc(r.sin)}</span>` : ''}</span><span class="font-bold ${exp ? 'text-rose-700' : 'text-amber-700'}">${exp ? 'Expired ' + Math.abs(r.days) + ' days ago' : r.days + ' days left'} (${esc(r.d)})</span></div>`;
       }).join("");
       box.classList.remove('hidden');
     }
