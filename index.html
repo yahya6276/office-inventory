@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HS ERP CLL - Inventory Portal</title>
+  <title>HS ERP — Home Sampling | Chughtai Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { theme: { extend: { colors: {
@@ -18,13 +18,34 @@
     body { font-family: 'Inter', sans-serif; }
     .loader { border-top-color: #1e44a8; animation: spinner 0.8s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    /* sidebar: never blocks the page. On desktop it pushes the content, on phones it overlays without a dimmed backdrop */
-    #contentScrollArea { transition: margin-left .2s ease; }
-    #contentScrollArea { min-width: 0; }
-    #detailDrawer { position:fixed; top:8px; left:calc(100vw - 608px); width:600px; height:calc(100vh - 16px); min-width:320px; min-height:220px; max-width:99vw; max-height:99vh; z-index:35; background:#f8fafc; border:1px solid #94a3b8; border-radius:.9rem; box-shadow:0 10px 40px rgba(15,23,42,.35); display:none; flex-direction:column; resize:both; overflow:hidden; }
+    /* app shell: top bar + persistent sidebar (pushes content on desktop, overlays with backdrop on phones) */
+    :root { --hh: 56px; --sbw: 16rem; }
+    body.bg-slate-50 { background: radial-gradient(900px 420px at 92% -8%, #dfe7ff 0, transparent 62%), radial-gradient(800px 480px at -8% 108%, #d8e6ff 0, transparent 58%), #f3f6fc; }
+    #mainApp:not(.hidden) { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; }
+    #topbar { grid-column:1 / -1; grid-row:1; width:100%; height:var(--hh); position:sticky; top:0; z-index:50; background:linear-gradient(90deg,#141e5a,#1e2f86 55%,#2748b5); color:#fff; box-shadow:0 2px 10px rgba(15,23,42,.25); }
+    #sidebar { position:fixed; top:var(--hh); bottom:0; left:0; width:var(--sbw); z-index:45; transform:translateX(-100%); transition:transform .2s; overflow-y:auto; padding:.75rem; display:flex; flex-direction:column; gap:.75rem; color:#e0e7ff; background:linear-gradient(180deg,#1b2a78 0%,#142060 55%,#0e1748 100%); box-shadow:4px 0 18px rgba(15,23,42,.25); }
+    body.sb-open #sidebar { transform:none; }
+    #sbBackdrop { display:none; position:fixed; inset:var(--hh) 0 0 0; z-index:44; background:rgba(15,23,42,.45); }
+    @media (max-width:1023px){ body.sb-open #sbBackdrop { display:block; } }
+    @media (min-width:1024px){
+      #sidebar { position:sticky; top:var(--hh); grid-column:1; grid-row:2; height:calc(100vh - var(--hh)); width:var(--sbw); transform:none; transition:width .2s,padding .2s; box-shadow:none; }
+      body:not(.sb-open) #sidebar { width:0; padding-left:0; padding-right:0; overflow:hidden; }
+    }
+    #contentScrollArea { grid-column:2; grid-row:2; min-width:0; width:auto; background-image:linear-gradient(rgba(79,99,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(79,99,200,.035) 1px,transparent 1px); background-size:34px 34px; }
+    #adminNav > button { padding:.5rem .7rem !important; border-radius:.6rem !important; font-size:.82rem; }
+    .tmenu { position:absolute; right:0; top:calc(100% + 8px); min-width:15rem; background:#fff; color:#1e293b; border:1px solid #e2e8f0; border-radius:.8rem; box-shadow:0 14px 34px rgba(15,23,42,.25); padding:.35rem; z-index:60; }
+    .tmenu button, .tmenu a { display:flex; width:100%; align-items:center; gap:.5rem; padding:.45rem .6rem; border-radius:.5rem; font-size:.8rem; font-weight:700; text-align:left; }
+    .tmenu button:hover { background:#eef2ff; }
+    #detailDrawer { position:fixed; top:8px; left:calc(100vw - 608px); width:600px; height:calc(100vh - 16px); min-width:320px; min-height:220px; z-index:55; background:#f8fafc; border:1px solid #94a3b8; border-radius:.9rem; box-shadow:0 10px 40px rgba(15,23,42,.35); display:none; flex-direction:column; overflow:hidden; }
     #detailDrawer.open { display:flex; }
-    #detailDrawer .dd-bar { cursor:move; touch-action:none; user-select:none; background:#0f172a; color:#e2e8f0; padding:.35rem .7rem; font-size:.7rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+    #detailDrawer .dd-bar { user-select:none; background:#141e5a; color:#e0e7ff; padding:.35rem .7rem; font-size:.7rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
     #detailDrawer .dd-body { overflow:auto; padding:.6rem; flex:1; min-height:0; }
+    .rz { position:absolute; z-index:8; touch-action:none; }
+    .rz:hover { background:rgba(79,99,200,.28); }
+    .rz-n { top:0; left:12px; right:12px; height:6px; cursor:ns-resize; } .rz-s { bottom:0; left:12px; right:12px; height:6px; cursor:ns-resize; }
+    .rz-e { right:0; top:12px; bottom:12px; width:6px; cursor:ew-resize; } .rz-w { left:0; top:12px; bottom:12px; width:6px; cursor:ew-resize; }
+    .rz-ne { top:0; right:0; width:14px; height:14px; cursor:nesw-resize; } .rz-sw { bottom:0; left:0; width:14px; height:14px; cursor:nesw-resize; }
+    .rz-nw { top:0; left:0; width:14px; height:14px; cursor:nwse-resize; } .rz-se { bottom:0; right:0; width:16px; height:16px; cursor:nwse-resize; background:linear-gradient(135deg,transparent 55%,#6b7bd6 55%,#6b7bd6 62%,transparent 62%,transparent 72%,#6b7bd6 72%,#6b7bd6 79%,transparent 79%); }
     .cardx { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.8rem .95rem; box-shadow:0 1px 2px rgba(15,23,42,.04); min-width:0; }
     details.cardx > summary::-webkit-details-marker{display:none}
     .cardx > h3:first-child, .cardx .ch { font-size:.82rem; font-weight:800; color:#0f172a; }
@@ -70,7 +91,7 @@
       <div class="bg-slate-900 p-8 text-center">
         <div class="bg-white rounded-2xl px-6 py-3 inline-flex items-center justify-center mb-4 shadow-lg"><img class="brand-logo h-14 w-auto" alt="Chughtai Healthcare"></div>
         <h1 class="text-2xl font-black text-white tracking-tight">HS ERP CLL</h1>
-        <p class="text-xs text-sky-300 font-semibold mt-1">Chughtai Healthcare Lahore — Inventory Management System</p>
+        <p class="text-xs text-sky-300 font-semibold mt-1">Home Sampling Department • Chughtai Lab — Inventory Management</p>
       </div>
       <div class="p-8 space-y-5">
         <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold p-3 rounded-xl text-center">Invalid Username Or Password!</div>
@@ -97,10 +118,37 @@
   </div>
 
   <!-- MAIN APPLICATION -->
-  <div id="mainApp" class="hidden min-h-screen flex flex-col relative">
+  <div id="mainApp" class="hidden min-h-screen relative">
+
+    <!-- TOP BAR -->
+    <header id="topbar" class="flex items-center justify-between gap-3 px-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleSidebar(event)" title="Show / hide menu" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 font-black text-lg leading-none">☰</button>
+        <span class="h-8 w-px bg-white/25 hidden sm:block"></span>
+        <div class="bg-white rounded-lg px-1.5 py-1 flex items-center shrink-0"><img class="brand-logo h-7 w-auto" alt="Chughtai Lab"></div>
+        <div class="leading-tight min-w-0"><div class="font-black text-[15px] tracking-tight">HS ERP</div><div class="text-[11px] text-indigo-200 font-semibold truncate">Home Sampling Department • Chughtai Lab</div></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadData(true)" class="bg-white/10 hover:bg-white/20 border border-white/20 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5"><span>🔄</span><span class="hidden sm:inline">Sync Now</span></button>
+        <div id="bellWrap" class="relative hidden">
+          <button onclick="toggleMenu('bellMenu',event)" title="Alerts" class="relative w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20">🔔<span id="bellCount" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-black min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">0</span></button>
+          <div id="bellMenu" class="tmenu hidden" onclick="event.stopPropagation()"><div class="px-2 py-1 text-[11px] font-black text-slate-500">ALERTS</div><div id="bellList"></div></div>
+        </div>
+        <div class="relative">
+          <button onclick="toggleMenu('profMenu',event)" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full pl-1 pr-3 py-1"><span id="profInit" class="w-7 h-7 rounded-full bg-white text-indigo-900 font-black text-xs flex items-center justify-center">A</span><span id="profName" class="font-bold text-sm hidden sm:inline max-w-[9rem] truncate">Admin</span><span class="text-[10px]">▾</span></button>
+          <div id="profMenu" class="tmenu hidden" onclick="event.stopPropagation()">
+            <div class="px-3 py-2 border-b border-slate-100 mb-1"><div id="profFull" class="font-black text-sm"></div><div id="profRole" class="text-[11px] text-slate-500 font-semibold"></div></div>
+            <button onclick="closeMenus();openSettingsModal()">⚙️ Profile &amp; Settings</button>
+            <button id="profPwd" onclick="closeMenus();openPasswordModal()">🔑 Change Password</button>
+            <button onclick="logout()" class="!text-rose-600">🚪 Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div id="sbBackdrop" onclick="closeSidebar()"></div>
 
     <!-- SIDEBAR -->
-    <div id="detailDrawer" aria-hidden="true"><div class="dd-bar" id="ddBar"><span>⠿ Drag here to move • drag the bottom-right corner to resize • click outside to close</span><button onclick="closeDetail()" class="text-white font-black px-2">✕</button></div><div class="dd-body">
+    <div id="detailDrawer" aria-hidden="true"><i class="rz rz-n" data-d="n"></i><i class="rz rz-s" data-d="s"></i><i class="rz rz-e" data-d="e"></i><i class="rz rz-w" data-d="w"></i><i class="rz rz-ne" data-d="ne"></i><i class="rz rz-nw" data-d="nw"></i><i class="rz rz-se" data-d="se"></i><i class="rz rz-sw" data-d="sw"></i><div class="dd-bar" id="ddBar"><span>↔ Drag any edge or corner to resize • click outside to close</span><span class="flex items-center gap-1"><button onclick="ddMax()" title="Maximise / restore" class="text-white font-black px-2">⛶</button><button onclick="closeDetail()" class="text-white font-black px-2">✕</button></span></div><div class="dd-body">
         <!-- ITEM DETAIL -->
         <section id="tab-item" class="hidden space-y-4">
           <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
@@ -129,20 +177,11 @@
         </section>
 
   </div></div>
-    <aside id="sidebar" class="fixed inset-y-0 left-0 flex flex-col w-72 bg-slate-900 text-slate-300 min-h-screen p-5 space-y-6 shrink-0 z-40 transition-transform duration-200 -translate-x-full shadow-2xl overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-        <div class="flex items-center gap-3">
-          <div class="bg-white rounded-lg px-2 py-1.5 flex items-center shadow-md"><img class="brand-logo h-8 w-auto" alt="Chughtai Healthcare"></div>
-          <div>
-            <h2 class="font-black text-white text-base leading-tight">HS ERP CLL</h2>
-            <p class="text-[11px] text-sky-300 font-semibold">Inventory Control</p>
-          </div>
-        </div>
-        <button onclick="closeSidebar()" class="text-slate-400 hover:text-white font-bold px-2 py-1 rounded hover:bg-slate-800">✕</button>
-      </div>
+    <aside id="sidebar">
+      <div class="flex items-center justify-between px-1"><span class="text-[11px] font-black tracking-widest text-indigo-300">MENU</span><button onclick="closeSidebar()" class="lg:hidden text-indigo-200 hover:text-white font-bold px-2">✕</button></div>
 
       <!-- ADMIN NAVIGATION -->
-      <nav id="adminNav" class="hidden flex-1 space-y-1.5 text-sm">
+      <nav id="adminNav" class="hidden flex-1 space-y-1 text-sm">
         <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-sky-600 text-white font-medium transition shadow-md shadow-sky-900/40"><span>📊</span> Dashboard</button>
         <button onclick="switchTab('demandroom')" id="nav-demandroom" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>🏢</span> Demand Room</button>
         <button onclick="switchTab('requests')" id="nav-requests" class="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition">
@@ -165,32 +204,16 @@
         <button onclick="openRequestModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-2"><span>📑</span> Request New Stock</button>
       </div>
 
-      <!-- FOOTER ACTIONS -->
-      <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
-        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>⚙️</span> Settings</button>
-        <button id="sbPwdBtn" onclick="openPasswordModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>🔑</span> Change Password</button>
-        <button onclick="logout()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold transition"><span>🚪</span> Logout</button>
-      </div>
     </aside>
 
     <!-- CONTENT AREA -->
-    <div id="contentScrollArea" class="w-full min-h-screen flex flex-col">
+    <div id="contentScrollArea" class="min-h-screen flex flex-col">
 
-      <!-- TOP HEADER -->
-      <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleSidebar(event)" class="bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg text-slate-700 font-bold transition">☰ Menu</button>
-          <div>
-            <h1 id="pageTitle" class="text-xl font-black text-slate-900">Admin Dashboard</h1>
-            <p id="syncStatus" class="text-xs text-slate-500 font-medium">Ready</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <img class="brand-logo h-9 w-auto hidden md:block" alt="Chughtai Healthcare">
-          <button onclick="loadData(true)" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5"><span>🔄</span> Sync Now</button>
-          <button onclick="logout()" class="lg:hidden bg-rose-100 text-rose-700 font-bold px-3 py-2 rounded-xl text-xs">Logout</button>
-        </div>
-      </header>
+      <!-- PAGE TITLE BAR -->
+      <div class="bg-white/90 border-b border-slate-200 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div><p class="text-[11px] font-bold text-slate-400 leading-none">Home</p><h1 id="pageTitle" class="text-lg font-black text-slate-900 leading-tight">Admin Dashboard</h1></div>
+        <p id="syncStatus" class="text-xs text-slate-500 font-medium">Ready</p>
+      </div>
 
       <!-- MAIN BODY -->
       <main class="p-3 sm:p-4 max-w-[1900px] w-full mx-auto space-y-3">
@@ -214,6 +237,13 @@
 
         <!-- TAB 1: ADMIN DASHBOARD -->
         <section id="tab-dashboard" class="hidden space-y-3">
+          <div class="rounded-2xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-3 shadow-md" style="background:linear-gradient(110deg,#141e5a,#223a9a 60%,#2f5bd0)">
+            <div><p id="greetLine" class="text-[11px] font-black tracking-widest text-indigo-200">GOOD DAY</p><h2 id="greetName" class="text-xl font-black leading-tight">Welcome</h2><p class="text-xs text-indigo-200 font-semibold">Home Sampling Department • Chughtai Lab</p></div>
+            <div class="flex items-center gap-3 bg-white/10 border border-white/20 rounded-xl px-3 py-1.5">
+              <svg width="50" height="50" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.08)" stroke="#c7d2fe" stroke-width="3"/><g stroke="#c7d2fe" stroke-width="3"><line x1="50" y1="8" x2="50" y2="16"/><line x1="50" y1="84" x2="50" y2="92"/><line x1="8" y1="50" x2="16" y2="50"/><line x1="84" y1="50" x2="92" y2="50"/></g><line id="hH" x1="50" y1="50" x2="50" y2="28" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line id="hM" x1="50" y1="50" x2="50" y2="16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><line id="hS" x1="50" y1="56" x2="50" y2="12" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#f472b6"/></svg>
+              <div class="text-right leading-tight"><div id="clkDate" class="text-xs font-bold"></div><div id="clkTime" class="text-xl font-black tabular-nums"></div><div class="text-[10px] text-indigo-200">Pakistan Standard Time</div></div>
+            </div>
+          </div>
           <!-- range bar + live badge -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="rangeChips" class="flex flex-wrap items-center gap-2"></div>
@@ -377,6 +407,7 @@
 
         <!-- TAB: DEMAND ROOM -->
         <section id="tab-demandroom" class="hidden space-y-3">
+          <div id="roomMinNote" class="hidden bg-sky-50 border border-sky-200 rounded-xl px-4 py-2 text-xs text-sky-900"><b>Note:</b> Room Min is currently saved in this browser only. Deploy the latest <code>Code.gs</code> to save it in the Google Sheet for every device.</div>
           <div id="lowStockBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-900"></div>
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap justify-between items-center gap-4">
             <div>
@@ -409,7 +440,7 @@
                     <th class="p-4 text-center">Total Received</th>
                     <th class="p-4 text-center">Total Issued / Consumed</th>
                     <th class="p-4 text-center">Remaining Balance</th>
-                    <th class="p-4 text-center">Room Min</th>
+                    <th class="p-4 text-center" title="Set the minimum Demand Room balance. You get an alert when stock falls below it.">🔔 Room Min <span class="font-medium text-slate-400">(set alert)</span></th>
                     <th class="p-4 text-center">Availability Status</th>
                     <th class="p-4 text-center">Enable / Disable</th>
                   </tr>
@@ -1181,13 +1212,14 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjhLYQbBDKaEVGbl9hBtgkuz6zGqAxB2XkAF2Y2Cd-XVDOtrxlEaKUs7VuDh9wRYC6-A/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxoQL2bIFI0j2RlpMrmfwfY2r8oDjf5_zQ5EQQGrFgOnSLFLhRRMzI4oVqO33FWxmpm5w/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
-    let itemRoomMin = {};
+    let itemRoomMin = {}, roomMinOnServer = true;
+    const lsRoomMin = () => { try { return JSON.parse(localStorage.getItem('erp_roomMin') || '{}'); } catch (_e) { return {}; } };
     let rawBatches = [], rawExpAlerts = [], itemLabels = {}, itemEnabled = {}, sinQuery = "", expView = "BATCH", rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
     let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
@@ -1343,21 +1375,46 @@
       if (area) area.scrollTo({ top: 0, behavior: 'smooth' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function openSidebar() {
-      document.getElementById('sidebar').classList.remove('-translate-x-full');
-      document.body.classList.add('sb-open');
-      setTimeout(reapplyFreeze, 260);
-    }
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.add('-translate-x-full');
-      document.body.classList.remove('sb-open');
-      setTimeout(reapplyFreeze, 260);
-    }
+    function openSidebar() { document.body.classList.add('sb-open'); setTimeout(reapplyFreeze, 260); }
+    function closeSidebar() { document.body.classList.remove('sb-open'); setTimeout(reapplyFreeze, 260); }
     function closeSidebarIfMobile() { if (window.innerWidth < 1024) closeSidebar(); }
-    function toggleSidebar(e) {
-      if (e) e.stopPropagation();
-      if (document.getElementById('sidebar').classList.contains('-translate-x-full')) openSidebar(); else closeSidebar();
+    function toggleSidebar(e) { if (e) e.stopPropagation(); if (document.body.classList.contains('sb-open')) closeSidebar(); else openSidebar(); }
+    function closeMenus() { ['profMenu', 'bellMenu'].forEach(id => { const m = document.getElementById(id); if (m) m.classList.add('hidden'); }); }
+    function toggleMenu(id, e) { if (e) e.stopPropagation(); const m = document.getElementById(id), was = m.classList.contains('hidden'); closeMenus(); if (was) { if (id === 'bellMenu') renderBell(); m.classList.remove('hidden'); } }
+    document.addEventListener('click', closeMenus);
+    function setupHeaderUser() {
+      const admin = localStorage.getItem('erp_role') === 'admin';
+      const nm = toTitleCase(localStorage.getItem('logged_name') || (admin ? 'Admin' : ''));
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+      set('profName', nm.split(' ')[0] || 'User'); set('profFull', nm || 'User'); set('profInit', (nm || 'U').trim().charAt(0).toUpperCase());
+      set('profRole', admin ? 'Administrator • Home Sampling' : 'Rider • ID ' + (localStorage.getItem('logged_id') || ''));
+      const pp = document.getElementById('profPwd'); if (pp) pp.classList.toggle('hidden', admin);
+      const bw = document.getElementById('bellWrap'); if (bw) bw.classList.toggle('hidden', !admin);
+      const g = document.getElementById('greetName'); if (g) g.innerText = 'Welcome, ' + (nm || 'Admin');
+      if (window.innerWidth >= 1024) openSidebar();
     }
+    function renderBell() {
+      const list = document.getElementById('bellList'), cnt = document.getElementById('bellCount'); if (!list) return;
+      const open = allRequests().filter(r => r.status === "Open").length, low = lowStockList().length;
+      const exp = (rawExpAlerts || []).slice(1).filter(x => x && x[0]).length;
+      const rows = [[open, '📥 Open requests', 'requests'], [low, '⚠ Demand Room below Room Min', 'demandroom'], [exp, '⏳ Expiry alerts', 'expiry']];
+      const total = open + low + exp;
+      cnt.innerText = total; cnt.classList.toggle('hidden', !total);
+      list.innerHTML = rows.map(r => `<button onclick="closeMenus();switchTab('${r[2]}')"><span class="min-w-[26px] text-center rounded-md px-1.5 py-0.5 text-xs font-black ${r[0] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-400'}">${r[0]}</span>${r[1]}</button>`).join("");
+    }
+    // clock & greeting (Pakistan time)
+    function tickClock() {
+      const t = document.getElementById('clkTime'); if (!t) return;
+      const now = new Date(), tz = { timeZone: 'Asia/Karachi' };
+      const p = {}; new Intl.DateTimeFormat('en-GB', { ...tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(now).forEach(x => p[x.type] = x.value);
+      const h = +p.hour % 24, m = +p.minute, sec = +p.second;
+      t.innerText = now.toLocaleTimeString('en-US', { ...tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('clkDate').innerText = now.toLocaleDateString('en-GB', { ...tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const set = (id, deg) => { const e = document.getElementById(id); if (e) e.setAttribute('transform', `rotate(${deg} 50 50)`); };
+      set('hH', (h % 12) * 30 + m * .5); set('hM', m * 6 + sec * .1); set('hS', sec * 6);
+      const gl = document.getElementById('greetLine'); if (gl) gl.innerText = (h < 12 ? 'GOOD MORNING' : h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING') + ', ' + (localStorage.getItem('logged_name') ? toTitleCase(localStorage.getItem('logged_name')).split(' ')[0].toUpperCase() : 'ADMIN');
+    }
+    setInterval(tickClock, 1000);
 
         /* ---------- employees parsing ---------- */
     function parseEmployees(rows) {
@@ -1483,6 +1540,7 @@
       const role = localStorage.getItem('erp_role');
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
+      setupHeaderUser(); tickClock();
 
       if (role === 'admin') {
         document.getElementById('adminNav').classList.remove('hidden');
@@ -1508,8 +1566,8 @@
 
     /* ---------- tabs ---------- */
     const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
-    const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition";
-    const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-sky-600 text-white font-medium transition shadow-md shadow-sky-900/40";
+    const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white text-indigo-100 font-semibold transition";
+    const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-teal-500/90 to-sky-500/70 text-white font-bold transition shadow-md ring-1 ring-white/20";
 
     function hideAllTabs() {
       TAB_IDS.forEach(t => {
@@ -1629,6 +1687,8 @@
           itemEnabled[k] = (rawThresholds[i][4] || "").toString().trim().toLowerCase() !== "no";
           const rm = parseFloat(rawThresholds[i][5]); itemRoomMin[k] = isNaN(rm) ? 0 : rm;
         }
+        roomMinOnServer = !!(rawThresholds[0] && String(rawThresholds[0][5] || '').toLowerCase().indexOf('room') >= 0);
+        if (!roomMinOnServer) { const l = lsRoomMin(); Object.keys(l).forEach(k => { itemRoomMin[k] = Number(l[k]) || 0; }); }
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
         const emp = parseEmployees(rawEmployees);
@@ -1654,6 +1714,7 @@
 
         computeDemandRoomBalances();
         checkLowStockPopup();
+        renderBell();
 
         const openCount = allRequests().filter(r => r.status === "Open").length;
         const reqBadge = document.getElementById('reqBadge');
@@ -1747,7 +1808,7 @@
     }
     function setRoomMin(inp) {
       const v = Math.max(0, parseFloat(inp.value) || 0);
-      itemRoomMin[inp.dataset.cat] = v;
+      itemRoomMin[inp.dataset.cat] = v; try { localStorage.setItem('erp_roomMin', JSON.stringify(itemRoomMin)); } catch (_e) {}
       renderDemandRoom(); renderCategoriesTable(); renderLowStockBanner();
       autoSaveThresholds();
     }
@@ -1898,6 +1959,7 @@
             <td class="p-4 text-center">${enableBtn(cat)}</td>
           </tr>`;
       }).join("");
+      const rn = document.getElementById('roomMinNote'); if (rn) rn.classList.toggle('hidden', roomMinOnServer);
       renderSinPanel();
     }
 
@@ -1981,11 +2043,12 @@
       });
       renderRequests();
     }
+    const reqOpenSet = new Set(); let reqClosedOpen = false;
     function toggleResolvedDetails(btn) {
       const el = document.getElementById('req_details_' + btn.dataset.req);
       if (!el) return;
-      if (el.classList.contains('hidden')) { el.classList.remove('hidden'); btn.innerText = "▲ Hide Details"; }
-      else { el.classList.add('hidden'); btn.innerText = "▼ View Details"; }
+      if (el.classList.contains('hidden')) { el.classList.remove('hidden'); btn.innerText = "▲ Hide Details"; reqOpenSet.add(btn.dataset.req); }
+      else { el.classList.add('hidden'); btn.innerText = "▼ View Details"; reqOpenSet.delete(btn.dataset.req); }
     }
     function getFilteredRequestsList() {
       const search = document.getElementById('reqSearchInput').value.toLowerCase().trim();
@@ -2054,7 +2117,7 @@
         return;
       }
 
-      container.innerHTML = filtered.slice().reverse().map(r => {
+      const cards = filtered.slice().reverse().map(r => {
         const isOpen = (r.status === "Open");
         let statusBg = "bg-amber-100 text-amber-800 border-amber-200";
         if (r.status === "Resolved") statusBg = "bg-emerald-100 text-emerald-800 border-emerald-200";
@@ -2098,40 +2161,35 @@
             </div>
           </div>`;
 
-        if (!isOpen) {
-          return `
-            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
-              <div class="flex flex-wrap justify-between items-center gap-3">
-                <div class="flex flex-wrap items-center gap-3 text-xs">
-                  <span class="font-black text-slate-900 text-sm">${rid}</span>
-                  <span class="text-slate-700 font-bold">${T(r.empName)} (${esc(r.empId)})</span>
-                  <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md font-semibold">${esc(r.region)}</span>
-                  <span class="text-slate-500">📅 ${esc(r.date)}</span>
-                  <span class="px-2.5 py-0.5 rounded-full font-bold border ${statusBg}">${T(r.status)}</span>
-                </div>
-                <button data-req="${rid}" onclick="toggleResolvedDetails(this)" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">▼ View Details</button>
+        const stCls = isOpen ? "bg-red-600 text-white border-red-700" : statusBg;
+        const detOpen = reqOpenSet.has(r.reqId);
+        const nItems = Object.keys(r.itemsObj).length;
+        const html = `
+          <div class="bg-white px-3 py-2 rounded-xl shadow-xs border ${isOpen ? 'border-red-200 border-l-4 border-l-red-500' : 'border-slate-200'}">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-black text-slate-900 text-sm">${rid}</span>
+                <span class="text-slate-700 font-bold">${T(r.empName)} (${esc(r.empId)})</span>
+                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold">${esc(r.region)}</span>
+                <span class="text-slate-500">📅 ${esc(r.date)}</span>
+                <span class="text-slate-400">${nItems} item${nItems === 1 ? '' : 's'}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-bold border ${stCls}">${isOpen ? 'Pending / Open' : T(r.status)}</span>
               </div>
-              <div id="req_details_${rid}" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2">
-                <p class="text-xs text-slate-500">Handler: <strong class="text-indigo-600">${T(r.handler)}</strong> ${r.closedDate ? `• Closed: ${esc(r.closedDate)}` : ''} ${r.remarks ? `• Note: <span class="text-slate-700 font-medium">${esc(stripExp(r.remarks))}</span>` : ''}</p>
-                ${expiryLinesForReq(r.reqId)}
-                ${itemsHtml}
-                ${adminToolsHtml}
-              </div>
-            </div>`;
-        }
-        return `
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
-            <div class="flex justify-between items-start gap-4">
-              <div>
-                <h4 class="font-black text-slate-900 text-base">Request Id: ${rid}</h4>
-                <p class="text-xs text-slate-500 mt-0.5"><strong class="text-slate-700">${T(r.empName)}</strong> • Id: ${esc(r.empId)} • Region: ${esc(r.region)} • Date: ${esc(r.date)}</p>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-bold border ${statusBg}">${T(r.status)}</span>
+              <button data-req="${rid}" onclick="toggleResolvedDetails(this)" class="ibtn !text-xs !py-1.5 !px-3 bg-slate-800 hover:bg-slate-900 text-white">${detOpen ? '▲ Hide Details' : '▼ View Details'}</button>
             </div>
-            ${itemsHtml}
-            ${adminToolsHtml}
+            <div id="req_details_${rid}" class="${detOpen ? '' : 'hidden'} mt-2 pt-2 border-t border-slate-100 space-y-2">
+              ${isOpen ? '' : `<p class="text-xs text-slate-500">Handler: <strong class="text-indigo-600">${T(r.handler)}</strong> ${r.closedDate ? `• Closed: ${esc(r.closedDate)}` : ''} ${r.remarks ? `• Note: <span class="text-slate-700 font-medium">${esc(stripExp(r.remarks))}</span>` : ''}</p>${expiryLinesForReq(r.reqId)}`}
+              ${itemsHtml}
+              ${adminToolsHtml}
+            </div>
           </div>`;
-      }).join("");
+        return { isOpen, html };
+      });
+      const oc = cards.filter(c => c.isOpen), cc = cards.filter(c => !c.isOpen);
+      const closedOpen = reqClosedOpen || currentReqStatusFilter === 'Resolved' || currentReqStatusFilter === 'Cancelled';
+      container.innerHTML =
+        (oc.length ? `<div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-600"></span><h3 class="font-black text-sm text-red-700">Pending / Open (${oc.length})</h3></div><div class="space-y-2">${oc.map(c => c.html).join("")}</div>` : '') +
+        (cc.length ? `<details class="mt-2 group" ${closedOpen ? 'open' : ''} ontoggle="reqClosedOpen=this.open"><summary class="cursor-pointer select-none list-none flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"><span class="font-black text-sm text-emerald-800">✅ Resolved / Cancelled (${cc.length})</span><span class="text-xs font-bold text-emerald-700">▾ Show / hide</span></summary><div class="space-y-2 mt-2">${cc.map(c => c.html).join("")}</div></details>` : '');
     }
 
     function expiryLinesForReq(reqId) {
@@ -2514,6 +2572,7 @@
       try {
         await apiPost({ type: "update_thresholds", thresholds: payload });
         Object.keys(payload).forEach(k => { itemThresholds[k] = payload[k].min; itemMaxLimits[k] = payload[k].max; itemRoomMin[k] = payload[k].roomMin; });
+        try { localStorage.setItem('erp_roomMin', JSON.stringify(itemRoomMin)); } catch (_e) {}
         renderLowStockBanner();
         if (!opts.silent) await loadData(true);
         toast(opts.msg || "✅ Thresholds & Categories شیٹ میں محفوظ ہو گئے");
@@ -3440,17 +3499,37 @@
       const b = d.querySelector('.dd-body'); if (b) b.scrollTop = 0;
     }
     (function initDrawer() {
-      const d = document.getElementById('detailDrawer'), bar = document.getElementById('ddBar'); if (!d || !bar) return;
-      let ox = 0, oy = 0, drag = false;
-      bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; const r = d.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; bar.setPointerCapture(e.pointerId); });
-      bar.addEventListener('pointermove', e => { if (!drag) return; d.style.left = Math.min(Math.max(0, e.clientX - ox), innerWidth - 80) + 'px'; d.style.top = Math.min(Math.max(0, e.clientY - oy), innerHeight - 40) + 'px'; });
-      bar.addEventListener('pointerup', () => { drag = false; });
+      const d = document.getElementById('detailDrawer'); if (!d) return;
+      let dir = null, st = null;
+      d.querySelectorAll('.rz').forEach(h => {
+        h.addEventListener('pointerdown', e => { dir = h.dataset.d; const r = d.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, r }; h.setPointerCapture(e.pointerId); e.preventDefault(); });
+        h.addEventListener('pointermove', e => {
+          if (!dir) return;
+          const dx = e.clientX - st.x, dy = e.clientY - st.y, r = st.r, minW = 320, minH = 220;
+          let L = r.left, T = r.top, W = r.width, H = r.height;
+          if (dir.includes('e')) W = Math.max(minW, r.width + dx);
+          if (dir.includes('s')) H = Math.max(minH, r.height + dy);
+          if (dir.includes('w')) { W = Math.max(minW, r.width - dx); L = r.right - W; }
+          if (dir.includes('n')) { H = Math.max(minH, r.height - dy); T = r.bottom - H; }
+          if (L < 0) { W += L; L = 0; } if (T < 0) { H += T; T = 0; }
+          W = Math.min(W, innerWidth - L); H = Math.min(H, innerHeight - T);
+          d.style.left = L + 'px'; d.style.top = T + 'px'; d.style.width = W + 'px'; d.style.height = H + 'px';
+        });
+        const end = () => { dir = null; }; h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+      });
       document.addEventListener('mousedown', e => {
         if (!d.classList.contains('open')) return;
         if (d.contains(e.target) || e.target.closest('[onclick*="openItemDetail"],[onclick*="openRiderDetail"]')) return;
         closeDetail();
       }, true);
     })();
+    let _ddPrev = null;
+    function ddMax() {
+      const d = document.getElementById('detailDrawer');
+      if (_ddPrev) { Object.assign(d.style, _ddPrev); _ddPrev = null; return; }
+      _ddPrev = { left: d.style.left, top: d.style.top, width: d.style.width, height: d.style.height };
+      Object.assign(d.style, { left: '8px', top: '8px', width: (innerWidth - 16) + 'px', height: (innerHeight - 16) + 'px' });
+    }
     function closeDetail() {
       document.getElementById('tab-item').classList.add('hidden'); document.getElementById('tab-riderdetail').classList.add('hidden');
       const d = document.getElementById('detailDrawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
