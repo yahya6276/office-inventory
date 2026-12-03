@@ -32,6 +32,7 @@
       body:not(.sb-open) #sidebar { width:0; padding-left:0; padding-right:0; overflow:hidden; }
     }
     #contentScrollArea { grid-column:2; grid-row:2; min-width:0; width:auto; background-image:linear-gradient(rgba(79,99,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(79,99,200,.035) 1px,transparent 1px); background-size:34px 34px; }
+    body.emp-mode #sidebar, body.emp-mode #sbBackdrop, body.emp-mode #menuBtn { display:none !important; }
     #adminNav > button { padding:.5rem .7rem !important; border-radius:.6rem !important; font-size:.82rem; }
     .tmenu { position:absolute; right:0; top:calc(100% + 8px); min-width:15rem; background:#fff; color:#1e293b; border:1px solid #e2e8f0; border-radius:.8rem; box-shadow:0 14px 34px rgba(15,23,42,.25); padding:.35rem; z-index:60; }
     .tmenu button, .tmenu a { display:flex; width:100%; align-items:center; gap:.5rem; padding:.45rem .6rem; border-radius:.5rem; font-size:.8rem; font-weight:700; text-align:left; }
@@ -123,7 +124,7 @@
     <!-- TOP BAR -->
     <header id="topbar" class="flex items-center justify-between gap-3 px-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <button onclick="toggleSidebar(event)" title="Show / hide menu" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 font-black text-lg leading-none">☰</button>
+        <button id="menuBtn" onclick="toggleSidebar(event)" title="Show / hide menu" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 font-black text-lg leading-none">☰</button>
         <span class="h-8 w-px bg-white/25 hidden sm:block"></span>
         <div class="bg-white rounded-lg px-1.5 py-1 flex items-center shrink-0"><img class="brand-logo h-7 w-auto" alt="Chughtai Lab"></div>
         <div class="leading-tight min-w-0"><div class="font-black text-[15px] tracking-tight">HS ERP</div><div class="text-[11px] text-indigo-200 font-semibold truncate">Home Sampling Department • Chughtai Lab</div></div>
@@ -138,7 +139,7 @@
           <button onclick="toggleMenu('profMenu',event)" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full pl-1 pr-3 py-1"><span id="profInit" class="w-7 h-7 rounded-full bg-white text-indigo-900 font-black text-xs flex items-center justify-center">A</span><span id="profName" class="font-bold text-sm hidden sm:inline max-w-[9rem] truncate">Admin</span><span class="text-[10px]">▾</span></button>
           <div id="profMenu" class="tmenu hidden" onclick="event.stopPropagation()">
             <div class="px-3 py-2 border-b border-slate-100 mb-1"><div id="profFull" class="font-black text-sm"></div><div id="profRole" class="text-[11px] text-slate-500 font-semibold"></div></div>
-            <button onclick="closeMenus();openSettingsModal()">⚙️ Profile &amp; Settings</button>
+            <button onclick="closeMenus();openProfile()">👤 My Profile</button>
             <button id="profPwd" onclick="closeMenus();openPasswordModal()">🔑 Change Password</button>
             <button onclick="logout()" class="!text-rose-600">🚪 Logout</button>
           </div>
@@ -197,12 +198,6 @@
           <span id="expBadge" class="hidden bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
         </button>
       </nav>
-
-      <!-- EMPLOYEE QUICK ACTIONS (hidden for admin) -->
-      <div id="quickActions" class="hidden space-y-2 pt-2">
-        <button onclick="openStaffModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-2"><span>📝</span> Add Daily Consumption</button>
-        <button onclick="openRequestModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-2"><span>📑</span> Request New Stock</button>
-      </div>
 
     </aside>
 
@@ -606,36 +601,50 @@
         </section>
 
         <!-- EMPLOYEE VIEW -->
-        <section id="employeeWelcome" class="hidden space-y-6">
-          <div class="bg-white p-8 rounded-2xl shadow-xs border border-slate-200 text-center space-y-3">
-            <h2 id="welcomeEmpTitle" class="text-2xl font-black text-slate-900">خوش آمدید!</h2>
-            <p class="text-sm text-slate-600 max-w-lg mx-auto">یہاں آپ اپنا موجودہ اسٹاک بیلنس، اسٹاک ریکویسٹ کا اسٹیٹس اور ایڈمن نوٹیفیکیشنز دیکھ سکتے ہیں۔</p>
+        <section id="employeeWelcome" class="hidden space-y-3">
+          <div class="rounded-2xl p-4 text-white shadow-md" style="background:linear-gradient(110deg,#141e5a,#223a9a 60%,#2f5bd0)">
+            <p id="empGreet" class="text-[11px] font-black tracking-widest text-indigo-200">WELCOME</p>
+            <h2 id="welcomeEmpTitle" class="text-xl font-black leading-tight">خوش آمدید!</h2>
+            <p class="text-xs text-indigo-200 font-semibold">Your stock balance, request status and admin notifications — Home Sampling Department • Chughtai Lab</p>
+            <div id="quickActions" class="hidden mt-3 flex flex-wrap gap-2">
+              <button onclick="openStaffModal()" class="ibtn !text-sm !px-4 !py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white shadow">📝 Add Daily Consumption</button>
+              <button onclick="openRequestModal()" class="ibtn !text-sm !px-4 !py-2.5 bg-white hover:bg-indigo-50 text-indigo-900 shadow">📑 Request New Stock</button>
+            </div>
           </div>
 
-          <div id="empDeviceBanner" class="hidden bg-amber-50 border-2 border-amber-400 p-5 rounded-2xl shadow-xs space-y-1">
+          <div id="empDeviceBanner" class="hidden bg-amber-50 border-2 border-amber-400 p-4 rounded-2xl shadow-xs space-y-1">
             <h4 class="font-black text-amber-900 text-sm">📱 نئی ڈیوائس — ایڈمن کی منظوری درکار</h4>
             <p class="text-xs text-amber-900 leading-relaxed">یہ ڈیوائس آپ کی رجسٹرڈ ڈیوائس نہیں ہے۔ آپ لاگ ان کر کے اپنا بیلنس دیکھ سکتے ہیں، مگر <strong>Stock Request</strong> اور <strong>Consumption</strong> صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کو منظوری کی درخواست بھیج دی گئی ہے۔ منظوری کے بعد پرانی ڈیوائس ہٹ جائے گی اور یہ ڈیوائس رجسٹرڈ ہو جائے گی۔ منظوری کے بعد "Sync Now" دبائیں۔</p>
           </div>
 
-          <div id="empExpiryBox" class="hidden bg-rose-50 border-2 border-rose-300 p-5 rounded-2xl shadow-xs space-y-2">
-            <h4 class="font-black text-rose-900 text-sm">⏳ Expiry Alert (Demand Room Stock)</h4>
-            <div id="empExpiryList" class="space-y-1.5 text-xs"></div>
-          </div>
-          <div id="empNotificationBox" class="hidden bg-amber-50 border-2 border-amber-400 p-5 rounded-2xl shadow-xs space-y-3">
-            <div class="flex justify-between items-center">
-              <h4 class="font-black text-amber-900 text-sm">🔔 New Stock Request Notifications</h4>
-              <button onclick="dismissEmpNotifications()" class="text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1 rounded-lg transition">Clear Notifications</button>
+          <details id="empNotificationBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl shadow-xs">
+            <summary class="cursor-pointer select-none list-none flex items-center justify-between px-4 py-2.5">
+              <span class="font-black text-amber-900 text-sm">🔔 Notifications <span id="empNotifBadge" class="ml-1 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span></span>
+              <span class="text-xs font-bold text-amber-800">▾ Show / hide</span>
+            </summary>
+            <div class="px-4 pb-3 space-y-2">
+              <div class="flex justify-between items-center"><h5 class="text-[11px] font-black text-amber-800 tracking-wide">NEW</h5>
+                <button onclick="dismissEmpNotifications()" class="ibtn bg-amber-600 hover:bg-amber-700 text-white">✔ Mark all as read</button></div>
+              <div id="empNotificationList" class="space-y-1.5 text-xs text-amber-900"></div>
+              <h5 class="text-[11px] font-black text-slate-500 tracking-wide pt-1">HISTORY (read)</h5>
+              <div id="empNotifHistory" class="space-y-1 text-xs text-slate-600 max-h-48 overflow-y-auto"></div>
             </div>
-            <div id="empNotificationList" class="space-y-1.5 text-xs text-amber-900"></div>
+          </details>
+
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-900 text-sm">📊 My Stock Activity</h3><div id="empRangeChips" class="flex flex-wrap gap-1"></div></div>
+          <div id="empKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div class="cardx"><h3 class="ch mb-1">Taken vs Used <span class="text-slate-400 font-medium">• per day</span> <span class="text-[11px] ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Taken <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Used</span></h3><div id="empTrend"></div></div>
+            <div class="cardx"><h3 class="ch mb-1">Items: most taken / most used <span class="text-slate-400 font-medium">• high → low</span></h3><div id="empItemBars"></div></div>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6 space-y-4">
-            <h3 class="font-bold text-slate-900 text-lg">📋 Your Stock Requests Status</h3>
-            <div id="empRequestsHistoryBox" class="space-y-3"><p class="text-xs text-slate-400">Loading Your Requests...</p></div>
+          <div class="cardx space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">📋 Your Stock Requests Status</h3>
+            <div id="empRequestsHistoryBox" class="space-y-2"><p class="text-xs text-slate-400">Loading Your Requests...</p></div>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6 space-y-4">
-            <h3 class="font-bold text-slate-900 text-lg">📦 Your Current Stock Balances</h3>
+          <div class="cardx space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm">📦 Your Current Stock Balances</h3>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -751,6 +760,8 @@
         <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
           <label class="text-sm font-black text-sky-900">🔖 SIN No.</label>
           <input type="text" id="demandSin" placeholder="Enter SIN number (e.g. 4587)" class="sm:col-span-2 w-full bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none">
+          <label class="text-sm font-black text-sky-900">🏷️ Lot No.</label>
+          <input type="text" id="demandLot" placeholder="Enter Lot number (optional)" class="sm:col-span-2 w-full bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none">
           <p class="sm:col-span-3 text-[11px] text-sky-800">اسی SIN No. کے تحت ڈالے گئے تمام آئٹمز اور ان کی تعداد بعد میں SIN سرچ سے مل جائے گی۔ ہر آئٹم کے نیچے Expiry Date اختیاری ہے (خالی چھوڑ سکتے ہیں)، دی گئی ہو تو 30 دن پہلے خودکار الرٹ آئے گا۔</p>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-2">Quantities For All Items</label><div id="demandItemsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div></div>
@@ -873,6 +884,10 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Email (for Password Recovery OTP)</label>
           <input type="email" id="empFormEmail" placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Phone Number</label>
+          <input type="tel" id="empFormPhone" placeholder="03xx-xxxxxxx" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Region</label>
@@ -1057,6 +1072,7 @@
       <div class="p-5 space-y-3">
         <p id="expEditInfo" class="text-xs font-bold text-slate-700"></p>
         <input type="text" id="expEditSin" placeholder="SIN No." class="hidden w-full bg-sky-50 border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold">
+        <input type="text" id="expEditLot" placeholder="Lot No." class="hidden w-full bg-sky-50 border border-sky-300 rounded-xl px-3 py-2 text-sm font-bold">
         <input type="date" id="expEditDate" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold">
         <button onclick="saveExpiryEdit()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">💾 Save</button>
       </div>
@@ -1091,18 +1107,21 @@
 <!-- Settings (profile / email / password / admin security) -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6">
-      <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">⚙️ Settings</h3><button onclick="closeSettingsModal()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 id="setTitle" class="font-bold text-lg">⚙️ Settings</h3><button onclick="closeSettingsModal()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
         <div id="settingsMsg" class="hidden text-xs font-bold p-3 rounded-xl"></div>
 
         <div id="setProfileBox" class="space-y-2">
           <h4 class="font-bold text-slate-900 text-sm">👤 Profile</h4>
-          <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Employee ID</label><input id="setEmpId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold"></div>
-            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Name</label><input id="setEmpName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"></div>
-            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><input id="setEmpRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Name</label><input id="setEmpName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-semibold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Employee ID</label><input id="setEmpId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Phone Number</label><input id="setEmpPhone" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><input id="setEmpRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Status</label><input id="setEmpStatus" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Department</label><input readonly value="Home Sampling • Chughtai Lab" class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></div>
           </div>
-          <p class="text-[11px] text-slate-500">Name، Employee ID اور Region صرف ایڈمن تبدیل کر سکتا ہے۔</p>
+          <p id="setProfileNote" class="text-[11px] text-slate-500">Name, Employee ID, Phone and Region can only be changed by the admin. You can update your Email below (OTP verified).</p>
         </div>
 
         <div class="space-y-2 border-t border-slate-100 pt-4">
@@ -1212,7 +1231,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxoQL2bIFI0j2RlpMrmfwfY2r8oDjf5_zQ5EQQGrFgOnSLFLhRRMzI4oVqO33FWxmpm5w/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5BMdzZRC9Pd1ZFW1oTLjZXpnyEq-2N6cdUIOiBS1GrVW2m8Ml12wvOt0Mi-ZxperphQ/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1221,7 +1240,7 @@
     let itemRoomMin = {}, roomMinOnServer = true;
     const lsRoomMin = () => { try { return JSON.parse(localStorage.getItem('erp_roomMin') || '{}'); } catch (_e) { return {}; } };
     let rawBatches = [], rawExpAlerts = [], itemLabels = {}, itemEnabled = {}, sinQuery = "", expView = "BATCH", rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
-    let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
+    let rawDeviceReqs = [], empPhoneMap = {}, empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
     let isSyncing = false, pendingSync = false;
     let activeKpiFilter = null;
@@ -1246,6 +1265,12 @@
     }
     function T(s) { return esc(toTitleCase(s)); }
     function csvCell(v) { return '"' + (v === null || v === undefined ? "" : v.toString()).replace(/"/g, '""') + '"'; }
+    function roomExpiryFor(itemKey) {
+      const k = norm(itemKey), rows = batchRowsParsed().filter(r => norm(r.item) === k && r.d);
+      if (!rows.length) return null;
+      const upc = rows.filter(r => r.days !== null && r.days >= 0);
+      return upc.length ? upc[0] : rows[rows.length - 1];
+    }
     function needsExpiryInput(itemName) {
       const up = norm(itemName);
       return EXPIRY_REQUIRED_ITEMS.some(k => up.includes(k));
@@ -1388,6 +1413,7 @@
       const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
       set('profName', nm.split(' ')[0] || 'User'); set('profFull', nm || 'User'); set('profInit', (nm || 'U').trim().charAt(0).toUpperCase());
       set('profRole', admin ? 'Administrator • Home Sampling' : 'Rider • ID ' + (localStorage.getItem('logged_id') || ''));
+      document.body.classList.toggle('emp-mode', !admin);
       const pp = document.getElementById('profPwd'); if (pp) pp.classList.toggle('hidden', admin);
       const bw = document.getElementById('bellWrap'); if (bw) bw.classList.toggle('hidden', !admin);
       const g = document.getElementById('greetName'); if (g) g.innerText = 'Welcome, ' + (nm || 'Admin');
@@ -1418,7 +1444,7 @@
 
         /* ---------- employees parsing ---------- */
     function parseEmployees(rows) {
-      const out = { map: {}, reg: {}, pass: {}, email: {}, status: {} };
+      const out = { map: {}, reg: {}, pass: {}, email: {}, status: {}, phone: {} };
       if (!rows || rows.length < 2) return out;
       const eh = rows[0].map(h => h ? h.toString().trim().toLowerCase() : "");
       let idIdx = eh.findIndex(h => ["id", "emp id", "empid", "employee id", "employeeid", "rider id"].includes(h));
@@ -1427,6 +1453,7 @@
       let passIdx = eh.findIndex(h => ["password", "pass"].includes(h));
       const emailIdx = eh.findIndex(h => ["email", "email id", "emailid", "e-mail"].includes(h));
       const statusIdx = eh.findIndex(h => ["status", "login status"].includes(h));
+      const phoneIdx = eh.findIndex(h => ["phone", "phone number", "mobile", "mobile number", "contact", "contact number", "cell"].includes(h));
       if (idIdx === -1) idIdx = 1; if (nameIdx === -1) nameIdx = 0; if (regIdx === -1) regIdx = 2; if (passIdx === -1) passIdx = 3;
       for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
@@ -1438,6 +1465,7 @@
         out.pass[id] = row[passIdx] ? row[passIdx].toString().trim() : "";
         out.email[id] = (emailIdx !== -1 && row[emailIdx]) ? row[emailIdx].toString().trim() : "";
         out.status[id] = (statusIdx !== -1 && row[statusIdx]) ? row[statusIdx].toString().trim() : "Active";
+        out.phone[id] = (phoneIdx !== -1 && row[phoneIdx]) ? row[phoneIdx].toString().trim() : "";
       }
       return out;
     }
@@ -1692,7 +1720,7 @@
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
         const emp = parseEmployees(rawEmployees);
-        empMap = emp.map; empRegionMap = emp.reg; empPassMap = emp.pass; empEmailMap = emp.email; empStatusMap = emp.status;
+        empMap = emp.map; empRegionMap = emp.reg; empPassMap = emp.pass; empEmailMap = emp.email; empStatusMap = emp.status; empPhoneMap = emp.phone;
 
         // riders that appear in history sheets but not in Employees (display only; no login created)
         const recoverFromSheet = (rows, idCol, nameCol, regCol) => {
@@ -1713,6 +1741,7 @@
         recoverFromSheet(rawRequests, 3, 4, 2);
 
         computeDemandRoomBalances();
+        if (localStorage.getItem('erp_role') !== 'admin' && data.demandAvail) Object.keys(data.demandAvail).forEach(k => { demandBalanceMap[norm(k)] = Math.max(0, Number(data.demandAvail[k]) || 0); });
         checkLowStockPopup();
         renderBell();
 
@@ -1787,7 +1816,7 @@
           const maxLim = itemMaxLimits[item] || 50;
           const extra = containerId === 'modalItemsContainer'
             ? `<span class="bal-span text-[10px] text-emerald-600"></span>`
-            : `<span class="text-[10px] text-sky-600">(Max: ${maxLim})</span>`;
+            : `<span class="text-[10px] text-sky-600">(Max: ${maxLim})</span> <span class="text-[10px] font-bold ${(demandBalanceMap[item] || 0) > 0 ? 'text-emerald-600' : 'text-rose-600'}">• In Demand Room: ${demandBalanceMap[item] || 0}</span>`;
           return `
           <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
             <label class="block text-xs font-bold text-slate-700 mb-1">${T(item)} ${extra}</label>
@@ -1861,14 +1890,14 @@
         return;
       }
       box.innerHTML = keys.map(k => `<div class="mb-4"><div class="flex justify-between items-center mb-1"><h4 class="font-black text-slate-900 text-sm">🔖 SIN ${esc(k)} <span class="text-slate-400 font-semibold text-xs">• ${esc(g[k][0].logged)} • Total ${g[k].reduce((a, r) => a + (Number(r.qty) || 0), 0)}</span></h4></div>
-        <table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-50 text-slate-500 font-bold border-b"><th class="p-2">Item</th><th class="p-2 text-center">Qty Added</th><th class="p-2">Expiry</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-100">` +
+        <table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-50 text-slate-500 font-bold border-b"><th class="p-2">Item</th><th class="p-2">Lot No.</th><th class="p-2 text-center">Qty Added</th><th class="p-2">Expiry</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-100">` +
         g[k].map(r => { const st = r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"]; const red = r.days !== null && r.days < 0;
-          return `<tr><td class="p-2 font-semibold ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-2 text-center font-bold text-sky-700">${esc(r.qty)}</td><td class="p-2 ${red ? 'text-rose-600 font-bold' : ''}">${esc(r.d) || "—"}</td><td class="p-2"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td></tr>`; }).join("") + `</tbody></table></div>`).join("");
+          return `<tr><td class="p-2 font-semibold ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-2">${esc(r.lot) || "—"}</td><td class="p-2 text-center font-bold text-sky-700">${esc(r.qty)}</td><td class="p-2 ${red ? 'text-rose-600 font-bold' : ''}">${esc(r.d) || "—"}</td><td class="p-2"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td></tr>`; }).join("") + `</tbody></table></div>`).join("");
     }
     function exportSinCSV() {
       const q = ((document.getElementById('sinSearch') || {}).value || "").trim().toLowerCase();
-      const rows = [["SIN No.", "Date", "Item", "Qty", "Expiry Date", "Status"]];
-      batchRowsParsed().filter(r => !q || (r.sin || "(No SIN)").toLowerCase().includes(q)).forEach(r => rows.push([r.sin, r.logged, toTitleCase(r.item), r.qty, r.d, r.d ? expStatus(r.days)[0] : "No expiry"]));
+      const rows = [["SIN No.", "Lot No.", "Date", "Item", "Qty", "Expiry Date", "Status"]];
+      batchRowsParsed().filter(r => !q || (r.sin || "(No SIN)").toLowerCase().includes(q)).forEach(r => rows.push([r.sin, r.lot, r.logged, toTitleCase(r.item), r.qty, r.d, r.d ? expStatus(r.days)[0] : "No expiry"]));
       downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "SIN_Report.csv");
     }
     // ---------- multi-select region dropdown ----------
@@ -2129,6 +2158,7 @@
           const qty = r.itemsObj[itemKey];
           const avail = demandBalanceMap[itemKey] || 0;
           const hasExpiry = needsExpiryInput(itemKey);
+          const pre = hasExpiry ? roomExpiryFor(itemKey) : null, preVal = pre && pre.days !== null && pre.days >= 0 ? esc(pre.d) : '';
           itemsHtml += `
             <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
               <div>
@@ -2139,7 +2169,7 @@
               </div>
               ${isOpen ? `
               <div class="flex flex-wrap items-center gap-2">
-                ${hasExpiry ? `<label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label><input type="date" min="${toISODate(new Date())}" class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">` : ``}
+                ${hasExpiry ? `${pre ? `<span class="text-[10px] ${pre.days !== null && pre.days < 0 ? 'text-rose-600' : 'text-slate-500'}">Demand Room: ${esc(pre.sin || 'no SIN')}${pre.lot ? ' • Lot ' + esc(pre.lot) : ''} • ${esc(pre.d)}</span>` : ''}<label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label><input type="date" min="${toISODate(new Date())}" value="${preVal}" class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">` : ``}
                 <label class="text-[11px] text-slate-500">Issue Qty</label>
                 <input type="number" min="0" value="${qty}" class="req-qty-input w-16 bg-white border border-slate-300 rounded px-2 py-1 text-center font-bold" data-req="${rid}" data-item="${esc(itemKey)}" data-req-qty="${qty}">
               </div>` : ``}
@@ -2293,6 +2323,7 @@
         document.getElementById('empFormId').value = empId;
         document.getElementById('empFormName').value = empMap[empId] || "";
         document.getElementById('empFormEmail').value = empEmailMap[empId] || "";
+        document.getElementById('empFormPhone').value = empPhoneMap[empId] || "";
         document.getElementById('empFormRegion').value = empRegionMap[empId] || "Center 1";
         pw.value = ""; pw.placeholder = "خالی چھوڑیں = موجودہ پاسورڈ برقرار";
       } else {
@@ -2301,6 +2332,7 @@
         document.getElementById('empFormId').value = "";
         document.getElementById('empFormName').value = "";
         document.getElementById('empFormEmail').value = "";
+        document.getElementById('empFormPhone').value = "";
         document.getElementById('empFormRegion').value = "Center 1";
         pw.value = "12345"; pw.placeholder = "Set Login Password...";
       }
@@ -2313,6 +2345,7 @@
       const empId = document.getElementById('empFormId').value.trim();
       const empName = toTitleCase(document.getElementById('empFormName').value.trim());
       const email = document.getElementById('empFormEmail').value.trim().toLowerCase();
+      const phone = document.getElementById('empFormPhone').value.trim();
       const region = cleanRegion(document.getElementById('empFormRegion').value);
       let password = document.getElementById('empFormPassword').value.trim();
       if (!empId || !empName) { alert("Employee ID اور Name لازمی ہیں۔"); return; }
@@ -2324,7 +2357,7 @@
 
       showLoader("Saving Employee Profile & Login To Sheet...");
       try {
-        const res = await apiPost({ type: originalId ? "edit_employee" : "add_employee", originalId, empId, empName, region, password, email });
+        const res = await apiPost({ type: originalId ? "edit_employee" : "add_employee", originalId, empId, empName, region, password, email, phone });
         closeEmployeeFormModal();
         await loadData(true);
         alert(savedMsg(res, "✅ Rider Profile & Login Saved And Synced To Sheet!"));
@@ -2333,8 +2366,8 @@
 
     function downloadRidersExcel() {
       // passwords are never sent to the browser; leave the Password column blank when re-uploading to keep existing ones
-      const rows = [["Name", "Employee ID", "Region", "Password", "Email"]];
-      Object.keys(empMap).forEach(id => rows.push([empMap[id], id, empRegionMap[id] || "Center 1", "", empEmailMap[id] || ""]));
+      const rows = [["Name", "Employee ID", "Region", "Password", "Email", "Phone"]];
+      Object.keys(empMap).forEach(id => rows.push([empMap[id], id, empRegionMap[id] || "Center 1", "", empEmailMap[id] || "", empPhoneMap[id] || ""]));
       const ws = XLSX.utils.aoa_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Riders_List");
@@ -2354,7 +2387,7 @@
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
 
-          let startRow = 1, nameCol = 0, idCol = 1, regCol = 2, passCol = 3, emailCol = 4;
+          let startRow = 1, nameCol = 0, idCol = 1, regCol = 2, passCol = 3, emailCol = 4, phoneCol = -1;
           if (jsonRows.length > 0 && Array.isArray(jsonRows[0])) {
             const hRow = jsonRows[0].map(c => c ? c.toString().trim().toLowerCase() : "");
             const fName = hRow.findIndex(h => h.includes("name"));
@@ -2362,6 +2395,8 @@
             const fReg = hRow.findIndex(h => h.includes("region") || h.includes("area") || h.includes("center"));
             const fPass = hRow.findIndex(h => h.includes("pass"));
             const fEmail = hRow.findIndex(h => h.includes("mail"));
+            const fPhone = hRow.findIndex(h => h.includes("phone") || h.includes("mobile") || h.includes("contact") || h === "cell");
+            if (fPhone !== -1) phoneCol = fPhone;
             if (fName !== -1 || fId !== -1) {
               if (fName !== -1) nameCol = fName; if (fId !== -1) idCol = fId;
               if (fReg !== -1) regCol = fReg; if (fPass !== -1) passCol = fPass; if (fEmail !== -1) emailCol = fEmail;
@@ -2383,7 +2418,8 @@
               toTitleCase(rawName || ("Employee " + finalId)), finalId,
               cleanRegion(r[regCol] ? r[regCol].toString() : "Center 1"),
               r[passCol] ? r[passCol].toString().trim() : "",
-              r[emailCol] ? r[emailCol].toString().trim().toLowerCase() : ""
+              r[emailCol] ? r[emailCol].toString().trim().toLowerCase() : "",
+              (phoneCol !== -1 && r[phoneCol]) ? r[phoneCol].toString().trim() : ""
             ]);
           }
           if (riders.length === 0) { alert("ایکسل شیٹ میں درست ڈیٹا نہیں ملا۔"); return; }
@@ -2801,6 +2837,7 @@
       const addedBy = toTitleCase(document.getElementById('demandAddedBy').value.trim());
       if (!date || !addedBy) { alert("Date And Name Required."); return; }
       const sin = document.getElementById('demandSin').value.trim();
+      const lot = document.getElementById('demandLot').value.trim();
       if (!sin) { alert("SIN No. لازمی لکھیں۔"); return; }
       const items = {}, expiry = {}; let any = false;
       document.querySelectorAll('.demandItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; items[inp.dataset.item] = v; if (v > 0) any = true; });
@@ -2808,8 +2845,8 @@
       if (!any) { alert("کم از کم ایک آئٹم کی مقدار درج کریں۔"); return; }
       showLoader("Saving Demand Stock...");
       try {
-        const res = await apiPost({ type: "demand", date, addedBy, sin, items, expiry });
-        document.getElementById('demandSin').value = "";
+        const res = await apiPost({ type: "demand", date, addedBy, sin, lot, items, expiry });
+        document.getElementById('demandSin').value = ""; document.getElementById('demandLot').value = "";
         document.querySelectorAll('.demandExp-input').forEach(i => { i.value = ""; });
         closeDemandModal();
         await loadData(true);
@@ -3905,7 +3942,7 @@
       return (rawBatches || []).map((x, i) => ({ x, i })).slice(1).filter(o => o.x && (o.x[2] || o.x[1])).map(o => {
         const d = dateOnly(o.x[4]);
         const days = d ? Math.round((new Date(d + "T00:00:00") - t0) / 86400000) : null;
-        return { rowNum: o.i + 1, cells: o.x, d, days, sin: (o.x[1] || "").toString(), item: (o.x[2] || "").toString(), qty: o.x[3], by: (o.x[5] || "").toString(), logged: dateOnly(o.x[0]) };
+        return { rowNum: o.i + 1, cells: o.x, d, days, sin: (o.x[1] || "").toString(), lot: (o.x[6] || "").toString(), item: (o.x[2] || "").toString(), qty: o.x[3], by: (o.x[5] || "").toString(), logged: dateOnly(o.x[0]) };
       }).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999"));
     }
     function batchFiltered() {
@@ -3934,15 +3971,15 @@
       document.getElementById('expCount').innerText = `• ${list.length} of ${all.length}`;
       if (!list.length) { box.innerHTML = `<p class="text-slate-400 py-6 text-center">No batch records. (Add New Stock میں SIN اور Expiry ڈالیں)</p>`; return; }
       box.innerHTML = `<table id="expiryTable" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">
-        <th class="p-3 border-b">SIN No.</th><th class="p-3 border-b">Item</th><th class="p-3 border-b">Qty</th><th class="p-3 border-b">Expiry Date</th><th class="p-3 border-b">Days Left</th><th class="p-3 border-b">Status</th><th class="p-3 border-b">Received</th><th class="p-3 border-b">Added By</th><th class="p-3 border-b no-export">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">` +
+        <th class="p-3 border-b">SIN No.</th><th class="p-3 border-b">Lot No.</th><th class="p-3 border-b">Item</th><th class="p-3 border-b">Qty</th><th class="p-3 border-b">Expiry Date</th><th class="p-3 border-b">Days Left</th><th class="p-3 border-b">Status</th><th class="p-3 border-b">Received</th><th class="p-3 border-b">Added By</th><th class="p-3 border-b no-export">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">` +
         list.map(r => {
           const st = r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"];
           const red = r.days !== null && r.days < 0;
           const fp = r.cells.slice(0, 6).map(v => (v === null || v === undefined) ? "" : v).join("|");
-          return `<tr class="hover:bg-slate-50 ${red ? 'text-rose-600' : ''}"><td class="p-3 font-bold whitespace-nowrap">${esc(r.sin)}</td><td class="p-3 font-semibold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-3 font-bold">${esc(r.qty)}</td>
+          return `<tr class="hover:bg-slate-50 ${red ? 'text-rose-600' : ''}"><td class="p-3 font-bold whitespace-nowrap">${esc(r.sin)}</td><td class="p-3 whitespace-nowrap">${esc(r.lot) || "—"}</td><td class="p-3 font-semibold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-3 font-bold">${esc(r.qty)}</td>
             <td class="p-3 font-bold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${esc(r.d) || "—"}</td><td class="p-3 font-bold">${r.days === null ? "" : r.days}</td>
             <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td><td class="p-3 whitespace-nowrap">${esc(r.logged)}</td><td class="p-3">${T(r.by)}</td>
-            <td class="p-3 whitespace-nowrap no-export"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" data-sin="${esc(r.sin)}" onclick="openExpiryEdit(this, 'batch')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">✏️ Edit</button>
+            <td class="p-3 whitespace-nowrap no-export"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" data-sin="${esc(r.sin)}" data-lot="${esc(r.lot)}" onclick="openExpiryEdit(this, 'batch')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">✏️ Edit</button>
             <button data-row="${r.rowNum}" data-fp="${esc(fp)}" onclick="deleteBatch(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button></td></tr>`;
         }).join("") + `</tbody></table>`;
     }
@@ -3977,6 +4014,7 @@
       expEdit = { row: Number(btn.dataset.row), fp: btn.dataset.fp, kind: kind || 'issued' };
       const sinEl = document.getElementById('expEditSin');
       sinEl.classList.toggle('hidden', expEdit.kind !== 'batch'); sinEl.value = btn.dataset.sin || "";
+      const lotEl = document.getElementById('expEditLot'); lotEl.classList.toggle('hidden', expEdit.kind !== 'batch'); lotEl.value = btn.dataset.lot || "";
       document.getElementById('expEditInfo').innerText = toTitleCase(btn.dataset.item);
       document.getElementById('expEditDate').value = btn.dataset.d || "";
       document.getElementById('expiryEditModal').classList.remove('hidden');
@@ -3988,7 +4026,7 @@
       if (!d && expEdit.kind !== 'batch') { alert("تاریخ منتخب کریں۔"); return; }
       showLoader("Saving Expiry...");
       try {
-        if (expEdit.kind === 'batch') await apiPost({ type: "edit_batch", row: expEdit.row, fp: expEdit.fp, expiry: d, sin: document.getElementById('expEditSin').value.trim() });
+        if (expEdit.kind === 'batch') await apiPost({ type: "edit_batch", row: expEdit.row, fp: expEdit.fp, expiry: d, sin: document.getElementById('expEditSin').value.trim(), lot: document.getElementById('expEditLot').value.trim() });
         else await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); await loadData(true); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -4006,8 +4044,8 @@
     }
     function exportExpiryCSV() {
       if (expView === "BATCH") {
-        const rows = [["SIN No.", "Item", "Qty", "Expiry Date", "Days Left", "Status", "Received", "Added By"]];
-        batchFiltered().forEach(r => rows.push([r.sin, toTitleCase(r.item), r.qty, r.d, r.days === null ? "" : r.days, r.d ? expStatus(r.days)[0] : "No expiry", r.logged, toTitleCase(r.by)]));
+        const rows = [["SIN No.", "Lot No.", "Item", "Qty", "Expiry Date", "Days Left", "Status", "Received", "Added By"]];
+        batchFiltered().forEach(r => rows.push([r.sin, r.lot, toTitleCase(r.item), r.qty, r.d, r.days === null ? "" : r.days, r.d ? expStatus(r.days)[0] : "No expiry", r.logged, toTitleCase(r.by)]));
         downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "Batch_Expiry_Report.csv"); return;
       }
       const rows = [["Expiry Date", "Days Left", "Status", "Item", "Qty", "Emp ID", "Emp Name", "Req ID", "Logged"]];
@@ -4165,16 +4203,33 @@
     function setMsg(text, okFlag) { boxMsg('settingsMsg', text, okFlag); }
     function isAdminRole() { return localStorage.getItem('erp_role') === 'admin'; }
 
-    async function openSettingsModal() {
+    function openProfile() { return openSettingsModal('profile'); }
+    async function openSettingsModal(mode) {
+      mode = mode === 'profile' ? 'profile' : 'full';
       closeSidebarIfMobile();
       document.getElementById('settingsMsg').classList.add('hidden');
       ['setOtp', 'setNewPass', 'setConfirmPass', 'setAdminOld', 'setAdminNew', 'setAdminConfirm', 'setAuthOtp', 'setEmail'].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById('setOtpBox').classList.add('hidden');
       const admin = isAdminRole();
-      document.getElementById('setProfileBox').classList.toggle('hidden', admin);
-      document.getElementById('setEmpPassBox').classList.toggle('hidden', admin);
+      const prof = mode === 'profile';
+      document.getElementById('setProfileBox').classList.toggle('hidden', !prof);
+      document.getElementById('setEmpPassBox').classList.toggle('hidden', admin || prof);
       document.getElementById('setAdminBox').classList.toggle('hidden', !admin);
+      document.querySelectorAll('#setAdminBox > div:not(#setAuthBox)').forEach(el => el.classList.toggle('hidden', prof));
+      document.getElementById('setTitle').innerText = prof ? '👤 My Profile' : '🔑 Change Password & Security';
       document.getElementById('settingsModal').classList.remove('hidden');
+      if (prof) {
+        const sv = (id, v) => { document.getElementById(id).value = v; };
+        if (admin) {
+          sv('setEmpId', 'Admin'); sv('setEmpName', toTitleCase(localStorage.getItem('logged_name') || 'Administrator')); sv('setEmpRegion', 'All regions'); sv('setEmpPhone', '—'); sv('setEmpStatus', 'Active');
+          document.getElementById('setProfileNote').innerText = 'Administrator profile. You can update the Admin Email below (verified by OTP).';
+        } else {
+          const id = localStorage.getItem('logged_id') || '';
+          sv('setEmpId', id); sv('setEmpName', empMap[id] || toTitleCase(localStorage.getItem('logged_name') || '')); sv('setEmpRegion', empRegionMap[id] || cleanRegion(localStorage.getItem('logged_reg')));
+          sv('setEmpPhone', empPhoneMap[id] || '—'); sv('setEmpStatus', empStatusMap[id] || 'Active');
+          document.getElementById('setProfileNote').innerText = 'Name, Employee ID, Phone and Region can only be changed by the admin. You can update your Email below (OTP verified).';
+        }
+      }
       if (admin) {
         document.getElementById('setEmailTitle').innerText = "📧 Admin Email (OTP / 2FA کے لیے)";
         document.getElementById('setEmailCurrent').innerText = "Loading...";
@@ -4621,11 +4676,17 @@
       const seenIds = JSON.parse(localStorage.getItem('seen_req_notifs_' + empId) || '[]');
       parsedReqs.forEach(r => { if ((r.status === "Resolved" || r.status === "Cancelled") && !seenIds.includes(r.reqId)) seenIds.push(r.reqId); });
       localStorage.setItem('seen_req_notifs_' + empId, JSON.stringify(seenIds));
-      document.getElementById('empNotificationBox').classList.add('hidden');
+      renderEmployeePortalView();
+    }
+    function markNotifRead(reqId) {
+      const empId = localStorage.getItem('logged_id'), k = 'seen_req_notifs_' + empId;
+      const seen = JSON.parse(localStorage.getItem(k) || '[]'); if (!seen.includes(reqId)) seen.push(reqId);
+      localStorage.setItem(k, JSON.stringify(seen)); renderEmployeePortalView();
     }
 
     function renderEmpExpiryAlerts() {
-      const box = document.getElementById('empExpiryBox'); if (!box) return;
+      const box = document.getElementById('empExpiryBox'); if (!box) return;   // expiry info is admin-only
+      box.classList.add('hidden'); return;
       const t0 = new Date(todayISO() + "T00:00:00");
       const rows = (rawExpAlerts || []).slice(1).filter(x => x && x[2]).map(x => {
         const d = dateOnly(x[2]); return { item: x[0], sin: x[1], d, days: Math.round((new Date(d + "T00:00:00") - t0) / 86400000) };
@@ -4638,8 +4699,31 @@
       box.classList.remove('hidden');
     }
 
+    let empRangeDays = "30";
+    function setEmpRange(v) { empRangeDays = v; renderEmpCharts(); }
+    function renderEmpCharts() {
+      const id = localStorage.getItem('logged_id'); if (!document.getElementById('empKpis')) return;
+      document.getElementById('empRangeChips').innerHTML = [["7", "7 Days"], ["30", "30 Days"], ["90", "90 Days"], ["all", "All Time"]].map(c => `<button onclick="setEmpRange('${c[0]}')" class="rchip ${empRangeDays === c[0] ? 'on' : ''}">${c[1]}</button>`).join("");
+      const all = empRangeDays === 'all', from = all ? "" : toISODate(addDays(new Date(), -(Number(empRangeDays) - 1))), to = all ? "" : todayISO();
+      const cats = new Set(allCategories);
+      const iss = evRows(rawIssued, 4, { from, to, id, cats }), con = evRows(rawConsumed, 5, { from, to, id, cats });
+      const aIss = evRows(rawIssued, 4, { id, cats }), aCon = evRows(rawConsumed, 5, { id, cats });
+      const B = makeBuckets(from, to, iss.concat(con).map(e => e.date));
+      const ib = itemBreakdown(iss, con);
+      const topT = ib.slice().sort((a, b) => b.i - a.i)[0], topU = ib.slice().sort((a, b) => b.c - a.c)[0];
+      document.getElementById('empKpis').innerHTML =
+        tile2("Taken (issued)", sumBy(iss, e => e.total), `All time: ${sumBy(aIss, e => e.total)}`, "#4f46e5") +
+        tile2("Used (consumed)", sumBy(con, e => e.total), `All time: ${sumBy(aCon, e => e.total)}`, "#d97706") +
+        tile2("Most taken item", topT && topT.i ? esc(toTitleCase(topT.k)) : "—", topT && topT.i ? `${topT.i} taken` : "no data", "#15803d").replace('text-2xl', 'text-base') +
+        tile2("Most used item", topU && topU.c ? esc(toTitleCase(topU.k)) : "—", topU && topU.c ? `${topU.c} used` : "no data", "#c2410c").replace('text-2xl', 'text-base');
+      drawSeries('empTrend', B, [{ name: "Taken", color: "#4f46e5", vals: bucketSum(B, iss, e => e.total) }, { name: "Used", color: "#d97706", vals: bucketSum(B, con, e => e.total) }], 'line');
+      const mx = Math.max(1, ...ib.map(x => Math.max(x.i, x.c)));
+      document.getElementById('empItemBars').innerHTML = ib.length ? `<div class="max-h-[300px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2" data-tip="${esc(toTitleCase(x.k) + '\nTaken: ' + x.i + '\nUsed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-28 sm:w-40 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-16 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`;
+    }
     function renderEmployeePortalView() {
       applyDeviceStatus();
+      renderEmpCharts();
+      { const h = new Date().getHours(), g = document.getElementById('empGreet'); if (g) g.innerText = h < 12 ? 'GOOD MORNING' : h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING'; }
       renderEmpExpiryAlerts();
       const empId = localStorage.getItem('logged_id');
       const parsedReqs = allRequests().filter(r => r.empId === empId);
@@ -4647,14 +4731,15 @@
       const seenIds = JSON.parse(localStorage.getItem('seen_req_notifs_' + empId) || '[]');
       const notifBox = document.getElementById('empNotificationBox');
       const notifList = document.getElementById('empNotificationList');
-      const unseen = parsedReqs.filter(r => (r.status === "Resolved" || r.status === "Cancelled") && !seenIds.includes(r.reqId));
-      if (unseen.length > 0) {
-        notifBox.classList.remove('hidden');
-        notifList.innerHTML = unseen.map(r => {
-          const badgeColor = r.status === "Resolved" ? "text-emerald-700 font-bold" : "text-rose-700 font-bold";
-          return `<div class="p-2.5 bg-white rounded-xl border border-amber-200 flex justify-between items-center"><span>Request <strong>${esc(r.reqId)}</strong>: <span class="${badgeColor}">${T(r.status)}</span> — ${esc(stripExp(r.remarks) || "Processed By Admin")}</span></div>`;
-        }).join("");
-      } else notifBox.classList.add('hidden');
+      const closedReqs = parsedReqs.filter(r => r.status === "Resolved" || r.status === "Cancelled");
+      const unseen = closedReqs.filter(r => !seenIds.includes(r.reqId));
+      const hist = closedReqs.filter(r => seenIds.includes(r.reqId)).reverse().slice(0, 30);
+      const nLine = r => `<span>Request <strong>${esc(r.reqId)}</strong>: <span class="${r.status === "Resolved" ? "text-emerald-700" : "text-rose-700"} font-bold">${T(r.status)}</span> — ${esc(stripExp(r.remarks) || "Processed By Admin")}</span>`;
+      notifBox.classList.toggle('hidden', closedReqs.length === 0);
+      document.getElementById('empNotifBadge').innerText = unseen.length;
+      document.getElementById('empNotifBadge').classList.toggle('hidden', unseen.length === 0);
+      notifList.innerHTML = unseen.length ? unseen.map(r => `<div class="p-2 bg-white rounded-xl border border-amber-200 flex flex-wrap justify-between items-center gap-2">${nLine(r)}<button data-req="${esc(r.reqId)}" onclick="markNotifRead(this.dataset.req)" class="ibtn bg-amber-100 hover:bg-amber-200 text-amber-900">✔ Read</button></div>`).join("") : `<p class="text-slate-400">No new notifications.</p>`;
+      document.getElementById('empNotifHistory').innerHTML = hist.length ? hist.map(r => `<div class="px-2 py-1 bg-white/70 rounded-lg border border-slate-200">${nLine(r)}</div>`).join("") : `<p class="text-slate-400">Nothing read yet.</p>`;
 
       const empReqBox = document.getElementById('empRequestsHistoryBox');
       if (parsedReqs.length === 0) empReqBox.innerHTML = `<p class="text-xs text-slate-400">You Have Not Submitted Any Stock Requests Yet.</p>`;
