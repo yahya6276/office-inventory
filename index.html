@@ -20,7 +20,19 @@
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     /* sidebar: never blocks the page. On desktop it pushes the content, on phones it overlays without a dimmed backdrop */
     #contentScrollArea { transition: margin-left .2s ease; }
-    @media (min-width: 1024px) { body.sb-open #contentScrollArea { margin-left: 18rem; } }
+    #contentScrollArea { min-width: 0; }
+    #detailDrawer { position:fixed; top:0; bottom:0; left:0; width:min(580px,100vw); z-index:35; background:#f8fafc; border-right:1px solid #cbd5e1; box-shadow:6px 0 24px rgba(15,23,42,.18); transform:translateX(-102%); transition:transform .2s; display:flex; flex-direction:column; }
+    #detailDrawer.open { transform:none; }
+    #detailDrawer .dd-body { overflow:auto; padding:.6rem; flex:1; }
+    @media (min-width:1024px){ body.sb-open #detailDrawer { left:18rem; width:min(580px,calc(100vw - 18rem)); } }
+    @media (min-width: 1024px) { body.sb-open #contentScrollArea { margin-left: 18rem; width: calc(100% - 18rem); } }
+    .cardx { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.8rem .95rem; box-shadow:0 1px 2px rgba(15,23,42,.04); min-width:0; }
+    .cardx > h3:first-child, .cardx .ch { font-size:.82rem; font-weight:800; color:#0f172a; }
+    .ibtn { padding:.22rem .5rem; border-radius:.5rem; font-size:.7rem; font-weight:700; white-space:nowrap; transition:.15s; line-height:1.2; }
+    .qa { background:#f1f5f9; border:1px solid #e2e8f0; border-radius:.6rem; padding:.3rem .6rem; font-size:.72rem; font-weight:700; color:#1e293b; transition:.15s; white-space:nowrap; }
+    .qa:hover { background:#e0e7ff; border-color:#a5b4fc; }
+    .ktile { padding:.65rem .8rem !important; border-radius:.8rem !important; }
+    .rowtbl td, .rowtbl th { padding:.45rem .6rem; }
     /* frozen (sticky) columns for the wide data tables */
     .rawtbl thead th { position: sticky; top: 0; z-index: 3; background: #e6ecf6; }
     .rawtbl tbody td.fz, .rawtbl thead th.fz { position: sticky; z-index: 2; }
@@ -30,12 +42,10 @@
     .rawtbl tbody td.fz-r, .rawtbl thead th.fz-r { position: sticky; right: 0; z-index: 2; box-shadow: -2px 0 0 #dbe3f1; }
     .rawtbl tbody td.fz-r { background: #ffffff; }
     .rawtbl thead th.fz-r { z-index: 5; }
-    .qa { background:#f8fafc; border:1px solid #e2e8f0; border-radius:.75rem; padding:.7rem .75rem; font-size:.8rem; font-weight:700; color:#1e293b; text-align:left; transition:.15s; }
-    .qa:hover { background:#eef2ff; border-color:#a5b4fc; }
     .rchip { padding:.35rem .8rem; border-radius:9999px; font-size:.75rem; font-weight:700; background:#f1f5f9; color:#475569; transition:.15s; }
     .rchip:hover { background:#e2e8f0; }
     .rchip.on { background:#0f172a; color:#fff; }
-    .ktile { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem 1.1rem; cursor:pointer; transition:.15s; border-left-width:4px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .ktile { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:.65rem .8rem; cursor:pointer; transition:.15s; border-left-width:4px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
     .ktile:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
     .hit { fill: transparent; cursor: crosshair; }
     .hit:hover { fill: rgba(79,70,229,.09); }
@@ -90,6 +100,35 @@
   <div id="mainApp" class="hidden min-h-screen flex flex-col relative">
 
     <!-- SIDEBAR -->
+    <div id="detailDrawer" aria-hidden="true"><div class="dd-body">
+        <!-- ITEM DETAIL -->
+        <section id="tab-item" class="hidden space-y-4">
+          <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3"><button onclick="closeDetail()" class="ibtn bg-slate-200 hover:bg-slate-300 text-slate-800 !text-xs !py-1.5">✕ Close</button><h2 id="itemTitle" class="text-base font-black text-slate-900">Item</h2></div>
+              <button onclick="exportItemDetail()" class="ibtn bg-emerald-600 hover:bg-emerald-700 text-white">⬇ Download item report (Excel)</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3"><div id="itemRange" class="flex flex-wrap items-end gap-2"></div>
+              <div class="w-44"><label class="block text-[11px] font-bold text-slate-500 mb-1">Region (Issued / Consumed)</label><div class="msel relative" id="itemRegion" data-fn="renderItemDetail()"><button type="button" onclick="mselToggle('itemRegion')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('itemRegion',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('itemRegion')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('itemRegion')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('itemRegion')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('itemRegion')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('itemRegion')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('itemRegion')"> North 2</label></div></div></div>
+              <button onclick="clearFilters(['itemRegion'], function(){ setDetRange('item','30'); })" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
+          </div>
+          <div id="itemBody" class="space-y-4"></div>
+        </section>
+
+        <!-- RIDER DETAIL -->
+        <section id="tab-riderdetail" class="hidden space-y-4">
+          <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3"><button onclick="closeDetail()" class="ibtn bg-slate-200 hover:bg-slate-300 text-slate-800 !text-xs !py-1.5">✕ Close</button><h2 id="riderTitle" class="text-base font-black text-slate-900">Rider</h2></div>
+              <button onclick="exportRiderDetail()" class="ibtn bg-emerald-600 hover:bg-emerald-700 text-white">⬇ Download rider report (Excel)</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3"><div id="riderRange" class="flex flex-wrap items-end gap-2"></div>
+              <button onclick="setDetRange('rider','30')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
+          </div>
+          <div id="riderBody" class="space-y-4"></div>
+        </section>
+
+  </div></div>
     <aside id="sidebar" class="fixed inset-y-0 left-0 flex flex-col w-72 bg-slate-900 text-slate-300 min-h-screen p-5 space-y-6 shrink-0 z-40 transition-transform duration-200 -translate-x-full shadow-2xl overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-4">
         <div class="flex items-center gap-3">
@@ -138,7 +177,7 @@
     <div id="contentScrollArea" class="w-full min-h-screen flex flex-col">
 
       <!-- TOP HEADER -->
-      <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
+      <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
         <div class="flex items-center gap-3">
           <button onclick="toggleSidebar(event)" class="bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg text-slate-700 font-bold transition">☰ Menu</button>
           <div>
@@ -154,7 +193,7 @@
       </header>
 
       <!-- MAIN BODY -->
-      <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
+      <main class="p-3 sm:p-4 max-w-[1900px] w-full mx-auto space-y-3">
 
         <div id="expiryAlertBanner" class="hidden bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
           <div class="flex items-center gap-3"><span class="text-2xl">⏳</span>
@@ -174,7 +213,7 @@
         </div>
 
         <!-- TAB 1: ADMIN DASHBOARD -->
-        <section id="tab-dashboard" class="hidden space-y-6">
+        <section id="tab-dashboard" class="hidden space-y-3">
           <!-- range bar + live badge -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="rangeChips" class="flex flex-wrap items-center gap-2"></div>
@@ -186,84 +225,77 @@
           </div>
 
           <!-- clickable KPI tiles -->
-          <div id="kpiTiles" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+          <div id="kpiTiles" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 id="reqChartTitle" class="font-bold text-slate-900 text-sm">Requests</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div class="cardx lg:col-span-7 xl:col-span-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <h3 id="reqChartTitle" class="ch">Requests</h3>
                 <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Opened <b id="lgOpened">0</b></span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#059669"></i>Closed <b id="lgClosed">0</b></span></div>
               </div>
               <div id="reqChart"></div>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <h3 class="font-bold text-slate-900 text-sm mb-2">Needs my action</h3>
+            <div class="cardx lg:col-span-5 xl:col-span-3 flex flex-col gap-2">
+              <h3 class="ch">Needs my action</h3>
               <div id="needsAction" class="divide-y divide-slate-100"></div>
+              <div class="mt-auto pt-2 border-t border-slate-100"><h3 class="ch mb-1.5">Quick actions</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="switchTab('requests')" class="qa">📥 Requests</button>
+                  <button onclick="switchTab('demandroom')" class="qa">🏢 Demand Room</button>
+                  <button onclick="switchTab('riders')" class="qa">🏍️ Riders</button>
+                  <button onclick="switchTab('issued')" class="qa">📤 Issued</button>
+                  <button onclick="switchTab('consumption')" class="qa">📝 Consumption</button>
+                  <button onclick="switchTab('expiry')" class="qa">⏳ Expiry</button>
+                </div></div>
+            </div>
+            <div class="cardx lg:col-span-12 xl:col-span-3">
+              <h3 class="ch">Region performance</h3>
+              <p class="text-[10px] text-slate-500 mb-2">Requests closed % (selected date range)</p>
+              <div id="regionPerf" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1 gap-x-4 gap-y-2.5"></div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📤 Rider-wise Demand (Issued) <span class="text-slate-400 font-medium">• high → low</span></h3><button id="demandMoreBtn" onclick="toggleBars('demand')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
-              <div id="demandBars"></div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📝 Rider-wise Consumption <span class="text-slate-400 font-medium">• high → low</span></h3><button id="usedMoreBtn" onclick="toggleBars('used')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
-              <div id="usedBars"></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div class="cardx lg:col-span-8">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 id="stackTitle" class="font-bold text-slate-900 text-sm">Items by day</h3>
+                <h3 id="stackTitle" class="ch">Items by day</h3>
                 <div class="flex gap-1 bg-slate-100 rounded-full p-1"><button id="stk-issued" onclick="setStackKind('issued')" class="rchip on">Issued</button><button id="stk-used" onclick="setStackKind('used')" class="rchip">Consumed</button></div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-3">
                 <div>
                   <div class="flex gap-1 mb-1"><button onclick="stackPick('top5')" class="rchip">Top 5</button><button onclick="stackPick('all')" class="rchip">All</button><button onclick="stackPick('none')" class="rchip">None</button></div>
-                  <div id="stackItems" class="max-h-[270px] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
+                  <div id="stackItems" class="max-h-[260px] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
                 </div>
-                <div><div id="stackLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 mb-1"></div><div id="stackChart"></div></div>
+                <div class="min-w-0"><div id="stackLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 mb-1"></div><div id="stackChart"></div></div>
               </div>
-              <div class="mt-3 flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] text-slate-500">Items are listed high → low. Tick one or many items; the chart, and the export, follow your Region and Date filters.</p>
-                <button onclick="exportSelectedItems()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Export selected items (Excel)</button></div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p class="text-[11px] text-slate-500">Items listed high → low. Tick one or many; chart and export follow the Region / Date filters.</p>
+                <button onclick="exportSelectedItems()" class="ibtn bg-slate-800 hover:bg-slate-900 text-white">⬇ Export selected (Excel)</button></div>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <h3 class="font-bold text-slate-900 text-sm mb-1">Region performance</h3>            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <h3 class="font-bold text-slate-900 text-sm mb-1">Region performance</h3>
-              <p class="text-[10px] text-slate-500 mb-2">Requests closed % (selected date range)</p>
-              <div id="regionPerf" class="space-y-3"></div>
-            </div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-900 text-sm">📦 Item-wise: most issued / consumed items <span class="text-slate-400 font-medium">• high → low</span></h3>
-              <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Issued</span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#d97706"></i>Consumed</span><button id="itemMoreBtn" onclick="toggleBars('item')" class="font-bold text-sky-700 hover:underline"></button></div></div>
-            <div id="itemBars"></div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <h3 class="font-bold text-slate-900 text-sm mb-3">Quick actions</h3>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <button onclick="switchTab('requests')" class="qa">📥 Requests</button>
-                <button onclick="switchTab('demandroom')" class="qa">🏢 Demand Room</button>
-                <button onclick="switchTab('riders')" class="qa">🏍️ Riders</button>
-                <button onclick="switchTab('issued')" class="qa">📤 Issued</button>
-                <button onclick="switchTab('consumption')" class="qa">📝 Consumption</button>
-                <button onclick="switchTab('expiry')" class="qa">⏳ Expiry Tracker</button>
-              </div>
-            </div>
-            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-              <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-slate-900 text-sm">Latest requests</h3><button onclick="switchTab('requests')" class="text-xs font-bold text-sky-700 hover:underline">View all ›</button></div>
+            <div class="cardx lg:col-span-4">
+              <div class="flex items-center justify-between mb-1"><h3 class="ch">Latest requests</h3><button onclick="switchTab('requests')" class="text-xs font-bold text-sky-700 hover:underline">View all ›</button></div>
               <div id="latestReqs" class="divide-y divide-slate-100"></div>
             </div>
           </div>
 
+          <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+            <div class="cardx">
+              <div class="flex items-center justify-between gap-2 mb-2"><h3 class="ch">📤 Rider-wise Demand (Issued) <span class="text-slate-400 font-medium">• high → low</span></h3><button id="demandMoreBtn" onclick="toggleBars('demand')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
+              <div id="demandBars"></div>
+            </div>
+            <div class="cardx">
+              <div class="flex items-center justify-between gap-2 mb-2"><h3 class="ch">📝 Rider-wise Consumption <span class="text-slate-400 font-medium">• high → low</span></h3><button id="usedMoreBtn" onclick="toggleBars('used')" class="text-xs font-bold text-sky-700 hover:underline"></button></div>
+              <div id="usedBars"></div>
+            </div>
+            <div class="cardx lg:col-span-2 xl:col-span-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h3 class="ch">📦 Items: most issued / consumed</h3>
+                <div class="flex items-center gap-2 text-[11px] text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2 h-2 rounded-full" style="background:#4f46e5"></i>Issued</span><span class="flex items-center gap-1"><i class="inline-block w-2 h-2 rounded-full" style="background:#d97706"></i>Consumed</span><button id="itemMoreBtn" onclick="toggleBars('item')" class="font-bold text-sky-700 hover:underline"></button></div></div>
+              <div id="itemBars"></div>
+            </div>
+          </div>
+
           <!-- filters + report -->
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="cardx space-y-3">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Region</label>
                 <div class="msel relative" id="regionFilter" data-fn="renderDashboard()"><button type="button" onclick="mselToggle('regionFilter')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('regionFilter',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('regionFilter')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('regionFilter')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('regionFilter')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('regionFilter')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('regionFilter')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('regionFilter')"> North 2</label></div></div>
@@ -287,39 +319,39 @@
                 <input type="date" id="endDateFilter" onchange="customRangeChanged()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
               </div>
             </div>
-            <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+            <div class="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
               <div>
                 <label class="block text-xs font-bold text-slate-500 mb-1">Report for last (days)</label>
                 <input type="number" id="reportDays" min="1" max="3650" placeholder="e.g. 45" class="w-32 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
               </div>
-              <button onclick="downloadExcelReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📊 Download Excel Report</button>
-              <button onclick="exportDashboardCSV()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Summary CSV</button>
-              <button onclick="clearDashFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-xl text-sm transition">✖ Clear Filter</button>
+              <button onclick="downloadExcelReport()" class="ibtn bg-emerald-600 hover:bg-emerald-700 text-white !text-xs !py-2 !px-3">📊 Download Excel Report</button>
+              <button onclick="exportDashboardCSV()" class="ibtn bg-slate-900 hover:bg-slate-800 text-white !text-xs !py-2 !px-3">📥 Summary (Excel)</button>
+              <button onclick="clearDashFilters()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700 !text-xs !py-2 !px-3">✖ Clear Filter</button>
               <p class="text-[11px] text-slate-500">دن خالی چھوڑیں تو اوپر منتخب Date Range کی رپورٹ بنے گی۔</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div onclick="filterKpi('issued')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-indigo-400 transition">
+          <div class="grid grid-cols-3 gap-3">
+            <div onclick="filterKpi('issued')" class="cursor-pointer bg-white p-3 rounded-xl shadow-xs border border-slate-200 hover:border-indigo-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Total Field Issued</p>
-              <h3 id="kpiIssued" class="text-3xl font-black text-indigo-600 mt-1">0</h3>
+              <h3 id="kpiIssued" class="text-2xl font-black text-indigo-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to filter issued items</p>
             </div>
-            <div onclick="filterKpi('used')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-amber-400 transition">
+            <div onclick="filterKpi('used')" class="cursor-pointer bg-white p-3 rounded-xl shadow-xs border border-slate-200 hover:border-amber-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Total Field Consumed</p>
-              <h3 id="kpiUsed" class="text-3xl font-black text-amber-600 mt-1">0</h3>
+              <h3 id="kpiUsed" class="text-2xl font-black text-amber-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to filter consumed items</p>
             </div>
-            <div onclick="filterKpi('balance')" class="cursor-pointer bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:border-emerald-400 transition">
+            <div onclick="filterKpi('balance')" class="cursor-pointer bg-white p-3 rounded-xl shadow-xs border border-slate-200 hover:border-emerald-400 transition">
               <p class="text-xs font-bold text-slate-400 uppercase">Remaining Field Balance</p>
-              <h3 id="kpiBal" class="text-3xl font-black text-emerald-600 mt-1">0</h3>
+              <h3 id="kpiBal" class="text-2xl font-black text-emerald-600 mt-1">0</h3>
               <p class="text-[11px] text-slate-400 mt-1">Click to view low-balance items</p>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6 space-y-4">
+          <div class="cardx overflow-hidden space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
-              <h3 class="font-bold text-slate-900 text-lg">Category-Wise Stock Summary <span id="summaryReportTitle" class="text-xs text-sky-600 font-semibold">(Overall Summary)</span></h3>
+              <h3 class="font-bold text-slate-900 text-base">Category-Wise Stock Summary <span id="summaryReportTitle" class="text-xs text-sky-600 font-semibold">(Overall Summary)</span></h3>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -342,7 +374,8 @@
         </section>
 
         <!-- TAB: DEMAND ROOM -->
-        <section id="tab-demandroom" class="hidden space-y-6">
+        <section id="tab-demandroom" class="hidden space-y-3">
+          <div id="lowStockBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs text-amber-900"></div>
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap justify-between items-center gap-4">
             <div>
               <h3 class="text-xl font-black text-slate-900">🏢 Demand Room Stock Ledger</h3>
@@ -374,6 +407,7 @@
                     <th class="p-4 text-center">Total Received</th>
                     <th class="p-4 text-center">Total Issued / Consumed</th>
                     <th class="p-4 text-center">Remaining Balance</th>
+                    <th class="p-4 text-center">Room Min</th>
                     <th class="p-4 text-center">Availability Status</th>
                     <th class="p-4 text-center">Enable / Disable</th>
                   </tr>
@@ -387,7 +421,7 @@
         </section>
 
         <!-- TAB: RIDER MANAGEMENT -->
-        <section id="tab-riders" class="hidden space-y-6">
+        <section id="tab-riders" class="hidden space-y-3">
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap justify-between items-center gap-4">
             <div>
               <h3 class="text-xl font-black text-slate-900">🚴 Rider Management & Logins <span id="riderCountBadge" class="ml-2 bg-sky-100 text-sky-700 text-xs px-2.5 py-1 rounded-full">0 Riders</span></h3>
@@ -416,13 +450,13 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b">
-                    <th class="p-4">Region</th>
-                    <th class="p-4">Emp ID</th>
-                    <th class="p-4">Rider Name</th>
-                    <th class="p-4 text-center">Total Issued</th>
-                    <th class="p-4 text-center">Total Used</th>
-                    <th class="p-4 text-center">Balance</th>
-                    <th class="p-4 text-center">Actions</th>
+                    <th class="px-2 py-2">Region</th>
+                    <th class="px-2 py-2">Emp ID</th>
+                    <th class="px-2 py-2">Rider Name</th>
+                    <th class="px-2 py-2 text-center">Total Issued</th>
+                    <th class="px-2 py-2 text-center">Total Used</th>
+                    <th class="px-2 py-2 text-center">Balance</th>
+                    <th class="px-2 py-2 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="riderTableBody" class="divide-y divide-slate-100 text-sm">
@@ -434,7 +468,7 @@
         </section>
 
         <!-- TAB: CATEGORIES & THRESHOLDS -->
-        <section id="tab-categories" class="hidden space-y-6">
+        <section id="tab-categories" class="hidden space-y-3">
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-wrap justify-between items-center gap-4">
             <div>
               <h3 class="text-xl font-black text-slate-900">⚙️ Categories, Thresholds & Max Issue Limits</h3>
@@ -483,6 +517,7 @@
                     <th class="p-3 text-center">Type</th>
                     <th class="p-3 text-center">Minimum Threshold</th>
                     <th class="p-3 text-center">Maximum Issue Limit</th>
+                    <th class="p-3 text-center" title="Demand Room: alert when the balance falls below this">Room Min (Alert)</th>
                     <th class="p-3 text-center">Status</th>
                     <th class="p-3 text-center">Actions</th>
                   </tr>
@@ -496,7 +531,7 @@
         </section>
 
         <!-- TAB: STOCK REQUESTS -->
-        <section id="tab-requests" class="hidden space-y-6">
+        <section id="tab-requests" class="hidden space-y-3">
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-5">
             <div>
               <h3 class="text-2xl font-black text-slate-900">Stock Requests</h3>
@@ -535,33 +570,6 @@
             <div id="reqShowingCount" class="text-xs text-slate-500 font-medium pt-1">Showing 0 Requests</div>
           </div>
           <div id="requestsListContainer" class="space-y-4"></div>
-        </section>
-
-        <!-- ITEM DETAIL -->
-        <section id="tab-item" class="hidden space-y-4">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-3"><button onclick="switchTab(detBack)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs">← Back</button><h2 id="itemTitle" class="text-xl font-black text-slate-900">Item</h2></div>
-              <button onclick="exportItemDetail()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Download item report (Excel)</button>
-            </div>
-            <div class="flex flex-wrap items-end gap-3"><div id="itemRange" class="flex flex-wrap items-end gap-2"></div>
-              <div class="w-44"><label class="block text-[11px] font-bold text-slate-500 mb-1">Region (Issued / Consumed)</label><div class="msel relative" id="itemRegion" data-fn="renderItemDetail()"><button type="button" onclick="mselToggle('itemRegion')" class="w-full flex justify-between items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><span class="msel-lbl truncate">All Regions</span><span class="text-slate-400">▾</span></button><div class="msel-panel hidden absolute z-40 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-0.5"><label class="flex items-center gap-2 text-xs font-black px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-all" checked onchange="mselAll('itemRegion',this.checked)"> All Regions</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 1" onchange="mselChange('itemRegion')"> Center 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="Center 2" onchange="mselChange('itemRegion')"> Center 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 1" onchange="mselChange('itemRegion')"> South 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="South 2" onchange="mselChange('itemRegion')"> South 2</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 1" onchange="mselChange('itemRegion')"> North 1</label><label class="flex items-center gap-2 text-xs font-semibold px-2 py-1 hover:bg-slate-50 rounded cursor-pointer"><input type="checkbox" class="msel-opt" value="North 2" onchange="mselChange('itemRegion')"> North 2</label></div></div></div>
-              <button onclick="clearFilters(['itemRegion'], function(){ setDetRange('item','30'); })" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
-          </div>
-          <div id="itemBody" class="space-y-4"></div>
-        </section>
-
-        <!-- RIDER DETAIL -->
-        <section id="tab-riderdetail" class="hidden space-y-4">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-3"><button onclick="switchTab(detBack)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs">← Back</button><h2 id="riderTitle" class="text-xl font-black text-slate-900">Rider</h2></div>
-              <button onclick="exportRiderDetail()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">⬇ Download rider report (Excel)</button>
-            </div>
-            <div class="flex flex-wrap items-end gap-3"><div id="riderRange" class="flex flex-wrap items-end gap-2"></div>
-              <button onclick="setDetRange('rider','30')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">✖ Clear Filter</button></div>
-          </div>
-          <div id="riderBody" class="space-y-4"></div>
         </section>
 
         <!-- EMPLOYEE VIEW -->
@@ -614,7 +622,7 @@
         </section>
 
         <!-- TAB: INVENTORY ISSUED -->
-        <section id="tab-issued" class="hidden space-y-6">
+        <section id="tab-issued" class="hidden space-y-3">
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Search ID / Name</label>
@@ -645,7 +653,7 @@
         </section>
 
         <!-- TAB: DAILY CONSUMPTION -->
-        <section id="tab-consumption" class="hidden space-y-6">
+        <section id="tab-consumption" class="hidden space-y-3">
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">Search ID / Name / Case</label>
@@ -676,14 +684,14 @@
         </section>
 
         <!-- TAB: EXPIRY TRACKER -->
-        <section id="tab-expiry" class="hidden space-y-6">
+        <section id="tab-expiry" class="hidden space-y-3">
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
                 <div id="expViewChips" class="flex gap-1 bg-slate-100 rounded-full p-1"></div>
                 <div id="expChips" class="flex flex-wrap gap-2"></div>
               </div>
-              <button onclick="exportExpiryCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Expiry Csv</button>
+              <button onclick="exportExpiryCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-xl text-sm transition shadow-xs">📥 Export Expiry (Excel)</button>
             </div>
             <div class="flex flex-wrap items-center gap-2"><input type="text" id="expSearch" onkeyup="renderExpiryTab()" placeholder="Search item, SIN, rider, request ID..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
               <button onclick="clearFilters(['expSearch'], function(){ expiryFilter='ALL'; renderExpiryTab(); })" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition">✖ Clear Filter</button></div>
@@ -718,6 +726,13 @@
     </div>
   </div>
 
+  <div id="lowStockModal" class="hidden fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border-2 border-amber-400">
+      <div class="px-5 py-3 bg-amber-50 rounded-t-2xl border-b border-amber-200"><h3 class="font-black text-amber-900">⚠ Demand Room — Low Stock Alert</h3><p class="text-[11px] text-amber-800">These items are below their minimum level. Please restock.</p></div>
+      <div id="lowStockList" class="p-4 max-h-[50vh] overflow-y-auto text-sm divide-y divide-slate-100"></div>
+      <div class="p-4 pt-2 flex justify-end"><button onclick="ackLowStock()" class="ibtn !text-sm !px-6 !py-2 bg-amber-600 hover:bg-amber-700 text-white">OK</button></div>
+    </div>
+  </div>
   <div id="bulkDemandModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-indigo-900 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📥 Bulk Demand Import & Item Name Updater</h3><button onclick="closeBulkDemandModal()" class="text-white font-bold px-2 py-1">✕</button></div>
@@ -1170,6 +1185,7 @@
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
+    let itemRoomMin = {};
     let rawBatches = [], rawExpAlerts = [], itemLabels = {}, itemEnabled = {}, sinQuery = "", expView = "BATCH", rawExpiry = [], liveOn = true, lastSyncAt = null, liveTimer = null, expiryFilter = "ALL";
     let rawDeviceReqs = [], empEmailMap = {}, empStatusMap = {}, loginChallenge = "", deviceStatus = "active", authExpiredShown = false;
     let currentReqStatusFilter = "ALL";
@@ -1457,6 +1473,7 @@
         if (t) fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "logout", token: t }), keepalive: true }).catch(() => {});
       } catch (_e) {}
       ['erp_role', 'erp_token', 'erp_must', 'logged_id', 'logged_name', 'logged_reg'].forEach(k => localStorage.removeItem(k));
+      try { sessionStorage.removeItem('low_ack'); } catch (_e) {}
       setTimeout(() => location.reload(), 150);
     }
 
@@ -1488,7 +1505,7 @@
     }
 
     /* ---------- tabs ---------- */
-    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry', 'item', 'riderdetail'];
+    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
     const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition";
     const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-sky-600 text-white font-medium transition shadow-md shadow-sky-900/40";
 
@@ -1501,7 +1518,7 @@
     function showTab(tab) {
       if (localStorage.getItem('erp_role') !== 'admin') return;
       hideAllTabs();
-      if (tab !== 'item' && tab !== 'riderdetail') detBack = tab;
+      detBack = tab;
       TAB_IDS.forEach(t => {
         const nav = document.getElementById(`nav-${t}`);
         if (nav && t !== 'requests' && t !== 'expiry') nav.className = NAV_OFF;
@@ -1523,8 +1540,6 @@
       else if (tab === 'riders') renderRidersTable();
       else if (tab === 'categories') renderCategoriesTable();
       else if (tab === 'expiry') renderExpiryTab();
-      else if (tab === 'item') renderItemDetail();
-      else if (tab === 'riderdetail') renderRiderDetail();
       else renderRawTables();
     }
     function switchTab(tab) { showTab(tab); loadData(false); }
@@ -1599,7 +1614,7 @@
         allCategories = [];
         (data.allItems || []).forEach(it => { const n = norm(it); if (n && !seen.has(n)) { seen.add(n); allCategories.push(n); } });
 
-        itemThresholds = {}; itemMaxLimits = {}; itemLabels = {}; itemEnabled = {};
+        itemThresholds = {}; itemMaxLimits = {}; itemLabels = {}; itemEnabled = {}; itemRoomMin = {};
         for (let i = 1; i < rawThresholds.length; i++) {
           const k = norm(rawThresholds[i][0]);
           if (!k) continue;
@@ -1609,6 +1624,7 @@
           const lb = (rawThresholds[i][3] || "").toString().trim();
           if (lb) itemLabels[k] = lb;
           itemEnabled[k] = (rawThresholds[i][4] || "").toString().trim().toLowerCase() !== "no";
+          const rm = parseFloat(rawThresholds[i][5]); itemRoomMin[k] = isNaN(rm) ? 0 : rm;
         }
         fieldCategories = allCategories.filter(item => !EXCLUDED_FIELD_ITEMS.includes(item));
 
@@ -1634,6 +1650,7 @@
         recoverFromSheet(rawRequests, 3, 4, 2);
 
         computeDemandRoomBalances();
+        checkLowStockPopup();
 
         const openCount = allRequests().filter(r => r.status === "Open").length;
         const reqBadge = document.getElementById('reqBadge');
@@ -1724,6 +1741,31 @@
       sumRows(rawIssued, 4, out);
       sumRows(rawAdminConsumed, 2, out);
       return { received, out };
+    }
+    function lowStockList() {
+      return allCategories.filter(c => isEnabled(c) && (itemRoomMin[c] || 0) > 0 && (demandBalanceMap[c] || 0) < itemRoomMin[c])
+        .map(c => ({ k: c, bal: demandBalanceMap[c] || 0, min: itemRoomMin[c] })).sort((a, b) => (a.bal / a.min) - (b.bal / b.min));
+    }
+    function lowSig(l) { return l.map(x => x.k + ':' + x.bal).join('|'); }
+    function renderLowStockBanner() {
+      const b = document.getElementById('lowStockBanner'); if (!b) return;
+      const l = lowStockList();
+      b.classList.toggle('hidden', !l.length);
+      b.innerHTML = l.length ? `<b>⚠ ${l.length} item(s) below Room Min:</b> ` + l.map(x => `<span class="inline-block bg-white border border-amber-300 rounded-full px-2 py-0.5 mr-1 mb-0.5 font-bold">${T(x.k)} ${x.bal}/${x.min}</span>`).join("") : "";
+    }
+    function checkLowStockPopup() {
+      if (localStorage.getItem('erp_role') !== 'admin') return;
+      renderLowStockBanner();
+      const l = lowStockList(), m = document.getElementById('lowStockModal');
+      if (!m) return;
+      let ack = ""; try { ack = sessionStorage.getItem('low_ack') || ""; } catch (_e) {}
+      if (!l.length || ack === lowSig(l)) { m.classList.add('hidden'); return; }
+      document.getElementById('lowStockList').innerHTML = l.map(x => `<div class="flex items-center justify-between py-1.5"><span class="font-bold text-slate-800">${T(x.k)}</span><span class="text-xs"><b class="${x.bal === 0 ? 'text-rose-600' : 'text-amber-600'}">${x.bal}</b> left • min ${x.min}</span></div>`).join("");
+      m.classList.remove('hidden');
+    }
+    function ackLowStock() {
+      try { sessionStorage.setItem('low_ack', lowSig(lowStockList())); } catch (_e) {}
+      document.getElementById('lowStockModal').classList.add('hidden');
     }
     function computeDemandRoomBalances() {
       demandBalanceMap = {};
@@ -1831,15 +1873,18 @@
       const t = computeDemandRoomTotals();
       tbody.innerHTML = allCategories.map(cat => {
         const balance = Math.max(0, t.received[cat] - t.out[cat]);
+        const rmin = itemRoomMin[cat] || 0;
         const statusBadge = balance <= 0
           ? `<span class="bg-rose-100 text-rose-700 px-2.5 py-1 rounded-lg text-xs font-bold">Out Of Stock (0)</span>`
+          : (rmin > 0 && balance < rmin) ? `<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold">⚠ Low (min ${rmin})</span>`
           : `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">Available</span>`;
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="p-4 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}"><button data-k="${esc(cat)}" onclick="openItemDetail(this.dataset.k)" title="Open item details & graphs" class="text-left hover:text-sky-700 hover:underline">${T(cat)} <span class="text-sky-500 text-xs">↗</span></button></td>
             <td class="p-4 text-center font-bold text-sky-600">${t.received[cat]}</td>
             <td class="p-4 text-center font-semibold text-amber-600">${t.out[cat]}</td>
-            <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : 'text-emerald-700'}">${balance}</td>
+            <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : (rmin > 0 && balance < rmin) ? 'text-amber-600' : 'text-emerald-700'}">${balance}</td>
+            <td class="p-4 text-center font-bold text-slate-500">${rmin || '—'}</td>
             <td class="p-4 text-center">${statusBadge}</td>
             <td class="p-4 text-center">${enableBtn(cat)}</td>
           </tr>`;
@@ -1956,7 +2001,29 @@
       });
       downloadCSV(csv.join("\n"), "Stock_Requests_History_Report.csv");
     }
+    // every report is delivered as an Excel (.xlsx) file; the CSV text built by the callers is converted here
+    function parseCSV(text) {
+      const rows = []; let row = [], cur = "", q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === ',') { row.push(cur); cur = ""; }
+        else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ""; }
+        else if (c !== '\r') cur += c;
+      }
+      row.push(cur); rows.push(row);
+      return rows;
+    }
     function downloadCSV(text, filename) {
+      if (typeof XLSX !== 'undefined') {
+        const rows = parseCSV(text).map(r => r.map(v => (/^-?\d+(\.\d+)?$/.test(v) && !/^-?0\d/.test(v) && v.length < 15) ? Number(v) : v));
+        const maxw = []; rows.forEach(r => r.forEach((v, i) => { maxw[i] = Math.min(60, Math.max(maxw[i] || 8, (v === null || v === undefined ? "" : v.toString()).length + 2)); }));
+        const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = maxw.map(w => ({ wch: w }));
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sheetName(filename.replace(/\.[a-z]+$/i, "").replace(/_/g, " ")));
+        XLSX.writeFile(wb, filename.replace(/\.csv$/i, ".xlsx")); return;
+      }
+      alert("The Excel library could not be loaded, so the report is saved as CSV instead.");
       const blob = new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = window.URL.createObjectURL(blob); a.download = filename; a.click();
@@ -2304,19 +2371,19 @@
         fieldCategories.forEach(cat => { totIssued += item.items[cat].issued; totUsed += item.items[cat].used; });
         return `
           <tr class="hover:bg-slate-50 transition ${isInactiveEmp(item.id) ? 'opacity-60 bg-rose-50/40' : ''}">
-            <td class="p-4 font-bold text-sky-700">${esc(cleanRegion(item.region))}</td>
-            <td class="p-4 font-semibold text-slate-700">${esc(item.id)}</td>
-            <td class="p-4 font-medium text-slate-900"><button data-id="${esc(item.id)}" onclick="openRiderDetail(this.dataset.id)" title="Open rider details & graphs" class="text-left font-bold text-sky-800 hover:underline">${T(item.name)}</button>${isInactiveEmp(item.id) ? ' <span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">Inactive</span>' : ''}</td>
-            <td class="p-4 text-center text-slate-600">${totIssued}</td>
-            <td class="p-4 text-center text-slate-600">${totUsed}</td>
-            <td class="p-4 text-center font-bold text-slate-900">${totIssued - totUsed}</td>
-            <td class="p-4 text-center space-x-1.5">
-              <button data-id="${esc(item.id)}" onclick="openEmployeeFormModal(this.dataset.id)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">✏️ Edit / Login</button>
-              <button data-id="${esc(item.id)}" onclick="openRiderHistory(this.dataset.id)" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">History</button>
-              <button data-id="${esc(item.id)}" onclick="resetRiderDevice(this.dataset.id)" title="Remove the registered device (the next login will register a new device)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">📱 Reset Device</button>
-              <button data-id="${esc(item.id)}" onclick="toggleRiderStatus(this.dataset.id)" class="${isInactiveEmp(item.id) ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-orange-100 hover:bg-orange-200 text-orange-800'} font-bold px-3 py-1.5 rounded-xl text-xs transition">${isInactiveEmp(item.id) ? '✅ Activate' : '⛔ Deactivate'}</button>
-              <button data-id="${esc(item.id)}" onclick="removeRider(this.dataset.id)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1.5 rounded-xl text-xs transition">🗑️ Remove</button>
-            </td>
+            <td class="px-2 py-1.5 font-bold text-sky-700 whitespace-nowrap">${esc(cleanRegion(item.region))}</td>
+            <td class="px-2 py-1.5 font-semibold text-slate-700">${esc(item.id)}</td>
+            <td class="px-2 py-1.5 font-medium text-slate-900"><button data-id="${esc(item.id)}" onclick="openRiderDetail(this.dataset.id)" title="Open rider details & graphs" class="text-left font-bold text-sky-800 hover:underline">${T(item.name)}</button>${isInactiveEmp(item.id) ? ' <span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-1.5 py-0.5 rounded-full">Inactive</span>' : ''}</td>
+            <td class="px-2 py-1.5 text-center text-slate-600">${totIssued}</td>
+            <td class="px-2 py-1.5 text-center text-slate-600">${totUsed}</td>
+            <td class="px-2 py-1.5 text-center font-bold text-slate-900">${totIssued - totUsed}</td>
+            <td class="px-2 py-1.5"><div class="flex flex-nowrap items-center justify-center gap-1">
+              <button data-id="${esc(item.id)}" onclick="openEmployeeFormModal(this.dataset.id)" title="Edit profile / login" class="ibtn bg-amber-100 hover:bg-amber-200 text-amber-800">✏️ Edit</button>
+              <button data-id="${esc(item.id)}" onclick="openRiderDetail(this.dataset.id)" title="Details, graphs & report" class="ibtn bg-sky-600 hover:bg-sky-700 text-white">📊 Details</button>
+              <button data-id="${esc(item.id)}" onclick="resetRiderDevice(this.dataset.id)" title="Remove the registered device (the next login will register a new device)" class="ibtn bg-slate-200 hover:bg-slate-300 text-slate-800">📱 Reset</button>
+              <button data-id="${esc(item.id)}" onclick="toggleRiderStatus(this.dataset.id)" title="${isInactiveEmp(item.id) ? 'Activate' : 'Deactivate'} this rider" class="ibtn ${isInactiveEmp(item.id) ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-orange-100 hover:bg-orange-200 text-orange-800'}">${isInactiveEmp(item.id) ? '✅ On' : '⛔ Off'}</button>
+              <button data-id="${esc(item.id)}" onclick="removeRider(this.dataset.id)" title="Remove rider" class="ibtn bg-rose-100 hover:bg-rose-200 text-rose-800">🗑️</button>
+            </div></td>
           </tr>`;
       }).join("");
     }
@@ -2341,6 +2408,7 @@
             <td class="p-3 text-center">${typeBadge}</td>
             <td class="p-3 text-center"><input type="number" value="${limit}" data-cat="${esc(cat)}" onchange="autoSaveThresholds()" class="cat-thresh-input w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm"></td>
             <td class="p-3 text-center"><input type="number" value="${maxLim}" data-cat="${esc(cat)}" onchange="autoSaveThresholds()" class="cat-max-input w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm text-sky-600"></td>
+            <td class="p-3 text-center"><input type="number" min="0" value="${itemRoomMin[cat] || 0}" data-cat="${esc(cat)}" onchange="autoSaveThresholds()" class="cat-room-input w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm text-rose-600"></td>
             <td class="p-3 text-center">${enableBtn(cat)}</td>
             <td class="p-3 text-center whitespace-nowrap"><button data-cat="${esc(cat)}" onclick="renameCategoryPrompt(this.dataset.cat)" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1 rounded-lg text-xs transition mr-1">✏️ Rename</button><button data-cat="${esc(cat)}" onclick="deleteCategory(this.dataset.cat)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-1 rounded-lg text-xs transition">Delete</button></td>
           </tr>`;
@@ -2429,12 +2497,15 @@
         let maxVal = (cat in itemMaxLimits) ? itemMaxLimits[cat] : 50;
         document.querySelectorAll('.cat-thresh-input').forEach(inp => { if (inp.dataset.cat === cat) minVal = num(inp.value, 5); });
         document.querySelectorAll('.cat-max-input').forEach(inp => { if (inp.dataset.cat === cat) maxVal = num(inp.value, 50); });
-        payload[cat] = { min: minVal, max: maxVal, label: itemLabels[cat] || "", enabled: isEnabled(cat) };
+        let roomVal = itemRoomMin[cat] || 0;
+        document.querySelectorAll('.cat-room-input').forEach(inp => { if (inp.dataset.cat === cat) roomVal = Math.max(0, num(inp.value, 0)); });
+        payload[cat] = { min: minVal, max: maxVal, roomMin: roomVal, label: itemLabels[cat] || "", enabled: isEnabled(cat) };
       });
       if (!opts.silent) showLoader("Syncing Categories & Thresholds To Sheet...");
       try {
         await apiPost({ type: "update_thresholds", thresholds: payload });
-        Object.keys(payload).forEach(k => { itemThresholds[k] = payload[k].min; itemMaxLimits[k] = payload[k].max; });
+        Object.keys(payload).forEach(k => { itemThresholds[k] = payload[k].min; itemMaxLimits[k] = payload[k].max; itemRoomMin[k] = payload[k].roomMin; });
+        renderLowStockBanner();
         if (!opts.silent) await loadData(true);
         toast(opts.msg || "✅ Thresholds & Categories شیٹ میں محفوظ ہو گئے");
       } catch (e) { if (!opts.silent) hideLoader(); alert("❌ Error: " + e.message); }
@@ -3352,10 +3423,20 @@
     }
 
     /* ---------- ITEM detail page ---------- */
+    function showDrawer(which) {
+      document.getElementById('tab-item').classList.toggle('hidden', which !== 'item');
+      document.getElementById('tab-riderdetail').classList.toggle('hidden', which !== 'riderdetail');
+      const d = document.getElementById('detailDrawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+      const b = d.querySelector('.dd-body'); if (b) b.scrollTop = 0;
+    }
+    function closeDetail() {
+      document.getElementById('tab-item').classList.add('hidden'); document.getElementById('tab-riderdetail').classList.add('hidden');
+      const d = document.getElementById('detailDrawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+    }
     function openItemDetail(k) {
-      detSt.item.key = k;
-      mselClear('itemRegion');
-      switchTab('item');
+      if (localStorage.getItem('erp_role') !== 'admin') return;
+      detSt.item.key = k; mselClear('itemRegion');
+      showDrawer('item'); renderItemDetail();
     }
     function itemData() {
       const st = detSt.item, k = st.key, r = detRange('item'), regs = mselVals('itemRegion');
@@ -3383,7 +3464,7 @@
       const batches = batchRowsParsed().filter(b => norm(b.item) === k);
       const noteRegion = d.regs.length ? ` (Issued / Consumed for ${d.regs.join(", ")} only)` : "";
       document.getElementById('itemBody').innerHTML = `
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           ${tile2("Available in Demand Room", demandBalanceMap[k] || 0, "right now", "#15803d")}
           ${tile2("Received (Demand Room)", sumBy(d.rec, e => e.qty), `All time: ${sumBy(d.aRec, e => e.qty)}`, "#2563eb")}
           ${tile2("Issued to riders", sumBy(d.iss, e => e.total), `All time: ${sumBy(d.aIss, e => e.total)}`, "#4f46e5")}
@@ -3391,18 +3472,18 @@
           ${tile2("Office consumption", sumBy(d.off, e => e.qty), `All time: ${sumBy(d.aOff, e => e.qty)}`, "#64748b")}
         </div>
         <p class="text-[11px] text-slate-500">${esc(d.B.from)} → ${esc(d.B.to)}${esc(noteRegion)}. Stock-available is shown for all regions together.</p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4">
           ${chartCard("Received in Demand Room", "itRec", "#2563eb")}${chartCard("Issued to riders", "itIss", "#4f46e5")}
           ${chartCard("Consumed by riders", "itCon", "#d97706")}${chartCard("Stock available (running balance)", "itStock", "#15803d")}
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">🏍️ Highest issued — riders <span class="text-slate-400 font-medium">(click a name for details)</span></h3>${rankBars(topI, "#4f46e5", "openRiderDetail")}</div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">📝 Highest consumption — riders</h3>${rankBars(topC, "#d97706", "openRiderDetail")}</div>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">🏍️ Highest issued — riders <span class="text-slate-400 font-medium">(click a name for details)</span></h3>${rankBars(topI, "#4f46e5", "openRiderDetail")}</div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">📝 Highest consumption — riders</h3>${rankBars(topC, "#d97706", "openRiderDetail")}</div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise</h3>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="bg-white p-3 rounded-xl border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise</h3>
             <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Region</th><th class="p-2 text-center">Issued</th><th class="p-2 text-center">Consumed</th></tr></thead><tbody class="divide-y divide-slate-100">${Object.keys(regT).sort().map(r => `<tr><td class="p-2 font-bold">${esc(r)}</td><td class="p-2 text-center">${regT[r].i}</td><td class="p-2 text-center">${regT[r].c}</td></tr>`).join("") || `<tr><td colspan="3" class="p-3 text-slate-400 text-center">No data</td></tr>`}</tbody></table></div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Batches (SIN No.)</h3>
+          <div class="bg-white p-3 rounded-xl border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Batches (SIN No.)</h3>
             <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">SIN</th><th class="p-2 text-center">Qty</th><th class="p-2">Expiry</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${batches.map(b => { const s2 = b.d ? expStatus(b.days) : ["No expiry", "bg-slate-100 text-slate-500"]; const red = b.days !== null && b.days < 0; return `<tr class="${red ? 'text-rose-600' : ''}"><td class="p-2 font-bold">${esc(b.sin)}</td><td class="p-2 text-center">${esc(b.qty)}</td><td class="p-2">${esc(b.d) || "—"}</td><td class="p-2"><span class="px-2 py-0.5 rounded-full font-bold ${s2[1]}">${s2[0]}</span></td></tr>`; }).join("") || `<tr><td colspan="4" class="p-3 text-slate-400 text-center">No batches recorded</td></tr>`}</tbody></table></div>
         </div>`;
       drawSeries('itRec', d.B, [{ name: "Received", color: "#2563eb", vals: d.vRec }], 'bar');
@@ -3430,7 +3511,7 @@
     }
 
     /* ---------- RIDER detail page ---------- */
-    function openRiderDetail(id) { detSt.rider.key = id; switchTab('riderdetail'); }
+    function openRiderDetail(id) { if (localStorage.getItem('erp_role') !== 'admin') return; detSt.rider.key = id; showDrawer('riderdetail'); renderRiderDetail(); }
     function riderData() {
       const st = detSt.rider, id = st.key, r = detRange('rider');
       const iss = evRows(rawIssued, 4, { from: r.from, to: r.to, id, cats: new Set(allCategories) }), con = evRows(rawConsumed, 5, { from: r.from, to: r.to, id, cats: new Set(allCategories) });
@@ -3438,6 +3519,12 @@
       const B = makeBuckets(r.from, r.to, iss.concat(con).map(e => e.date));
       const reqs = allRequests().filter(q => q.empId === id && (!r.from || !q.date || q.date >= r.from) && (!r.to || !q.date || q.date <= r.to));
       return { id, r, iss, con, aIss, aCon, B, vIss: bucketSum(B, iss, e => e.total), vCon: bucketSum(B, con, e => e.total), reqs };
+    }
+    function reqEvents(reqs) {
+      return reqs.map(q => { const items = {}; let total = 0; Object.keys(q.itemsObj || {}).forEach(k => { const v = Number(q.itemsObj[k]) || 0; if (v) { items[norm(k)] = v; total += v; } }); return { date: q.date, reqId: q.reqId, region: cleanRegion(q.region), status: q.status, closed: q.closedDate || "", items, total }; });
+    }
+    function matrixAoa(list, lead, cols, tail) {
+      return [lead.map(x => x.h).concat(cols.map(toTitleCase), tail.map(x => x.h))].concat(list.map(e => lead.map(x => x.v(e)).concat(cols.map(k => e.items[k] || 0), tail.map(x => x.v(e)))));
     }
     function regionBreakdown(iss, con) {
       const m = {};
@@ -3451,6 +3538,25 @@
       con.forEach(e => Object.keys(e.items).forEach(k => (m[k] = m[k] || { i: 0, c: 0 }).c += e.items[k]));
       return Object.keys(m).map(k => ({ k, i: m[k].i, c: m[k].c })).sort((a, b) => b.i - a.i || b.c - a.c);
     }
+    // matrix: one row per entry, one column per item (heading = item name, cell = quantity); first columns are frozen
+    function itemCols(list) { const t = {}; list.forEach(e => Object.keys(e.items).forEach(k => t[k] = (t[k] || 0) + e.items[k])); return Object.keys(t).sort((a, b) => t[b] - t[a]); }
+    function matrixTable(list, frozen, cols, extra) {
+      // frozen: [{h, w, v(e)}] ; extra: [{h, v(e)}] shown after the item columns
+      if (!list.length) return `<p class="p-3 text-slate-400 text-xs text-center">No records in this period.</p>`;
+      let left = 0; const lefts = frozen.map(f => { const l = left; left += f.w; return l; });
+      const fz = (i, tag) => `${tag === 'th' ? '' : ''}class="fz ${i === frozen.length - 1 ? 'fz-last' : ''} p-3 border-b whitespace-nowrap" style="left:${lefts[i]}px;min-width:${frozen[i].w}px;max-width:${frozen[i].w}px"`;
+      const tot = {}; cols.forEach(k => tot[k] = list.reduce((a, e) => a + (e.items[k] || 0), 0));
+      return `<div class="overflow-auto max-h-[320px] border border-slate-200 rounded-xl"><table class="rawtbl w-full text-left text-xs border-collapse"><thead><tr>` +
+        frozen.map((f, i) => `<th ${fz(i, 'th')}>${f.h}</th>`).join("") +
+        cols.map(k => `<th class="p-3 border-b whitespace-nowrap text-center">${T(k)}</th>`).join("") +
+        (extra || []).map(x => `<th class="p-3 border-b whitespace-nowrap">${x.h}</th>`).join("") + `</tr></thead><tbody class="divide-y divide-slate-100">` +
+        list.map(e => `<tr class="hover:bg-slate-50">` + frozen.map((f, i) => `<td ${fz(i, 'td')}>${esc(f.v(e))}</td>`).join("") +
+          cols.map(k => `<td class="p-3 text-center ${e.items[k] ? 'font-bold text-sky-700 bg-sky-50/40' : 'text-slate-300'}">${e.items[k] || 0}</td>`).join("") +
+          (extra || []).map(x => `<td class="p-3 whitespace-nowrap">${esc(x.v(e))}</td>`).join("") + `</tr>`).join("") +
+        `<tr class="bg-slate-50 font-black"><td ${fz(0, 'td').replace('fz ', 'fz ')} style="left:0;min-width:${frozen[0].w}px;background:#f1f5f9"${frozen.length > 1 ? '' : ''}>Total</td>` +
+        frozen.slice(1).map((f, i) => `<td ${fz(i + 1, 'td')} style="left:${lefts[i + 1]}px;min-width:${f.w}px;background:#f1f5f9"></td>`).join("") +
+        cols.map(k => `<td class="p-3 text-center text-sky-800">${tot[k]}</td>`).join("") + (extra || []).map(() => `<td></td>`).join("") + `</tr></tbody></table></div>`;
+    }
     const itemsText = o => Object.keys(o).map(k => `${toTitleCase(k)}: ${o[k]}`).join(", ");
     function renderRiderDetail() {
       const st = detSt.rider; if (!st.key) return;
@@ -3459,11 +3565,12 @@
       const name = toTitleCase(empMap[id] || (d.aIss[0] || d.aCon[0] || {}).name || "Rider");
       document.getElementById('riderTitle').innerText = `🚴 ${name} (${id})`;
       const rb = regionBreakdown(d.iss, d.con), ib = itemBreakdown(d.iss, d.con);
+      const reqEv = reqEvents(d.reqs);
       const email = (empEmailMap && empEmailMap[id]) || "—";
       const openReq = d.reqs.filter(q => !["Resolved", "Cancelled"].includes(q.status)).length;
       const mx = Math.max(1, ...ib.map(x => Math.max(x.i, x.c)));
       document.getElementById('riderBody').innerHTML = `
-        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        <div class="bg-white p-3 rounded-xl border border-slate-200 grid grid-cols-2 gap-3 text-sm">
           <div><div class="text-[11px] text-slate-400 font-bold">Emp ID</div><div class="font-black">${esc(id)}</div></div>
           <div><div class="text-[11px] text-slate-400 font-bold">Name</div><div class="font-black">${esc(name)}</div></div>
           <div><div class="text-[11px] text-slate-400 font-bold">Current region</div><div class="font-black text-sky-700">${esc(empRegionMap[id] || "—")}</div></div>
@@ -3471,24 +3578,21 @@
           <div class="col-span-2"><div class="text-[11px] text-slate-400 font-bold">Email</div><div class="font-semibold">${esc(email)}</div></div>
           <div class="col-span-2"><div class="text-[11px] text-slate-400 font-bold">Regions worked in (selected period)</div><div class="font-semibold">${Object.keys(rb).sort().join(", ") || "—"}</div></div>
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           ${tile2("Issued (period)", sumBy(d.iss, e => e.total), `All time: ${sumBy(d.aIss, e => e.total)}`, "#4f46e5")}
           ${tile2("Consumed (period)", sumBy(d.con, e => e.total), `All time: ${sumBy(d.aCon, e => e.total)}`, "#d97706")}
           ${tile2("Balance with rider (all time)", sumBy(d.aIss, e => e.total) - sumBy(d.aCon, e => e.total), "issued − consumed", "#15803d")}
           ${tile2("Requests (period)", d.reqs.length, `${openReq} open`, "#c2410c")}
         </div>
         <p class="text-[11px] text-slate-500">${esc(d.B.from)} → ${esc(d.B.to)}</p>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${chartCard("Issued (stock taken)", "rdIss", "#4f46e5")}${chartCard("Consumed (stock used)", "rdCon", "#d97706")}</div>
-        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Item-wise <span class="text-slate-400 font-medium">• high → low • click an item for its details</span> <span class="text-xs ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Issued <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Consumed</span></h3>
-          ${ib.length ? `<div class="max-h-[420px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg" data-k="${esc(x.k)}" onclick="openItemDetail(this.dataset.k)" data-tip="${esc(toTitleCase(x.k) + '\nIssued: ' + x.i + '\nConsumed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-32 sm:w-44 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-20 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`}</div>
-        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise work (the region recorded on each entry)</h3>
+        <div class="grid grid-cols-1 gap-4">${chartCard("Issued (stock taken)", "rdIss", "#4f46e5")}${chartCard("Consumed (stock used)", "rdCon", "#d97706")}</div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Item-wise <span class="text-slate-400 font-medium">• high → low • click an item for its details</span> <span class="text-xs ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Issued <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Consumed</span></h3>
+          ${ib.length ? `<div class="max-h-[320px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg" data-k="${esc(x.k)}" onclick="openItemDetail(this.dataset.k)" data-tip="${esc(toTitleCase(x.k) + '\nIssued: ' + x.i + '\nConsumed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-32 sm:w-44 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-20 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`}</div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Region-wise work (the region recorded on each entry)</h3>
           <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Region</th><th class="p-2 text-center">Issued</th><th class="p-2 text-center">Consumed</th><th class="p-2">First entry</th><th class="p-2">Last entry</th></tr></thead><tbody class="divide-y divide-slate-100">${Object.keys(rb).sort().map(r => `<tr><td class="p-2 font-bold">${esc(r)}</td><td class="p-2 text-center">${rb[r].i}</td><td class="p-2 text-center">${rb[r].c}</td><td class="p-2">${esc(rb[r].first)}</td><td class="p-2">${esc(rb[r].last)}</td></tr>`).join("") || `<tr><td colspan="5" class="p-3 text-slate-400 text-center">No data</td></tr>`}</tbody></table></div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Issued records</h3><div class="max-h-[360px] overflow-y-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold sticky top-0"><tr><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Items</th></tr></thead><tbody class="divide-y divide-slate-100">${d.iss.slice().reverse().map(e => `<tr><td class="p-2 whitespace-nowrap">${esc(e.date)}</td><td class="p-2 whitespace-nowrap">${esc(e.region)}</td><td class="p-2">${esc(itemsText(e.items))}</td></tr>`).join("") || `<tr><td colspan="3" class="p-3 text-slate-400 text-center">No records</td></tr>`}</tbody></table></div></div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Consumption records</h3><div class="max-h-[360px] overflow-y-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold sticky top-0"><tr><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Case</th><th class="p-2">Items</th></tr></thead><tbody class="divide-y divide-slate-100">${d.con.slice().reverse().map(e => `<tr><td class="p-2 whitespace-nowrap">${esc(e.date)}</td><td class="p-2 whitespace-nowrap">${esc(e.region)}</td><td class="p-2">${esc(e.case)}</td><td class="p-2">${esc(itemsText(e.items))}</td></tr>`).join("") || `<tr><td colspan="4" class="p-3 text-slate-400 text-center">No records</td></tr>`}</tbody></table></div></div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 overflow-x-auto"><h3 class="font-bold text-slate-900 text-sm mb-2">Stock requests</h3>
-          <table class="w-full text-left text-xs"><thead class="bg-slate-50 font-bold"><tr><th class="p-2">Req ID</th><th class="p-2">Date</th><th class="p-2">Region</th><th class="p-2">Items</th><th class="p-2">Status</th><th class="p-2">Closed</th></tr></thead><tbody class="divide-y divide-slate-100">${d.reqs.slice().reverse().map(q => `<tr><td class="p-2 font-bold">${esc(q.reqId)}</td><td class="p-2">${esc(q.date)}</td><td class="p-2">${esc(cleanRegion(q.region))}</td><td class="p-2">${esc(Object.keys(q.itemsObj || {}).map(k => toTitleCase(k) + " x" + q.itemsObj[k]).join(", "))}</td><td class="p-2 font-bold">${esc(q.status)}</td><td class="p-2">${esc(q.closedDate)}</td></tr>`).join("") || `<tr><td colspan="6" class="p-3 text-slate-400 text-center">No requests</td></tr>`}</tbody></table></div>`;
+        <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Issued records <span class="text-slate-400 font-medium">• item names are the column headings • Date & Region stay fixed, scroll right for all items</span></h3>${matrixTable(d.iss.slice().reverse(), [{ h: "Date", w: 100, v: e => e.date }, { h: "Region", w: 90, v: e => e.region }], itemCols(d.iss), [{ h: "Total", v: e => e.total }])}</div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Consumption records <span class="text-slate-400 font-medium">• Date, Region & Case No. stay fixed</span></h3>${matrixTable(d.con.slice().reverse(), [{ h: "Date", w: 100, v: e => e.date }, { h: "Region", w: 90, v: e => e.region }, { h: "Case No.", w: 140, v: e => e.case }], itemCols(d.con), [{ h: "Total", v: e => e.total }])}</div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200"><h3 class="font-bold text-slate-900 text-sm mb-2">Stock requests <span class="text-slate-400 font-medium">• Req ID & Date stay fixed</span></h3>${matrixTable(reqEv.slice().reverse(), [{ h: "Date", w: 100, v: e => e.date }, { h: "Req ID", w: 150, v: e => e.reqId }], itemCols(reqEv), [{ h: "Region", v: e => e.region }, { h: "Status", v: e => e.status }, { h: "Closed", v: e => e.closed }])}</div>`;
       drawSeries('rdIss', d.B, [{ name: "Issued", color: "#4f46e5", vals: d.vIss }], 'bar');
       drawSeries('rdCon', d.B, [{ name: "Consumed", color: "#d97706", vals: d.vCon }], 'bar');
     }
@@ -3502,9 +3606,10 @@
       add("By Region", [["Region", "Issued", "Consumed", "First entry", "Last entry"]].concat(Object.keys(rb).sort().map(r => [r, rb[r].i, rb[r].c, rb[r].first, rb[r].last])));
       add("By Item", [["Item", "Issued", "Consumed"]].concat(ib.map(x => [toTitleCase(x.k), x.i, x.c])));
       add("Daily", [[d.B.weekly ? "Week starting" : "Date", "Issued", "Consumed"]].concat(d.B.keys.map((k, i) => [k, d.vIss[i], d.vCon[i]])));
-      add("Issued Rows", [["Date", "Region", "Items", "Total"]].concat(d.iss.map(e => [e.date, e.region, itemsText(e.items), e.total])));
-      add("Consumed Rows", [["Date", "Region", "Case No.", "Items", "Total"]].concat(d.con.map(e => [e.date, e.region, e.case, itemsText(e.items), e.total])));
-      add("Requests", [["Req ID", "Date", "Region", "Items", "Status", "Closed"]].concat(d.reqs.map(q => [q.reqId, q.date, cleanRegion(q.region), Object.keys(q.itemsObj || {}).map(k => toTitleCase(k) + " x" + q.itemsObj[k]).join(", "), q.status, q.closedDate])));
+      const reqEv = reqEvents(d.reqs);
+      add("Issued Records", matrixAoa(d.iss, [{ h: "Date", v: e => e.date }, { h: "Region", v: e => e.region }], itemCols(d.iss), [{ h: "Total", v: e => e.total }]));
+      add("Consumed Records", matrixAoa(d.con, [{ h: "Date", v: e => e.date }, { h: "Region", v: e => e.region }, { h: "Case No.", v: e => e.case }], itemCols(d.con), [{ h: "Total", v: e => e.total }]));
+      add("Requests", matrixAoa(reqEv, [{ h: "Date", v: e => e.date }, { h: "Req ID", v: e => e.reqId }], itemCols(reqEv), [{ h: "Region", v: e => e.region }, { h: "Status", v: e => e.status }, { h: "Closed", v: e => e.closed }]));
       XLSX.writeFile(wb, `HS_ERP_Rider_${id}_${d.B.from}_to_${d.B.to}.xlsx`);
     }
 
@@ -4535,7 +4640,7 @@
       const csv = ["Item Category,Total Received,Total Issued/Consumed,Remaining Balance,Status"];
       document.querySelectorAll("#demandRoomTableBody tr").forEach(row => {
         const cols = row.querySelectorAll("td");
-        if (cols.length === 5) csv.push(Array.from(cols).map(c => csvCell(c.innerText.trim())).join(","));
+        if (cols.length >= 5) csv.push(Array.from(cols).slice(0, 5).map(c => csvCell(c.innerText.trim())).join(","));
       });
       downloadCSV(csv.join("\n"), "Demand_Room_Ledger.csv");
     }
