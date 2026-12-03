@@ -21,12 +21,12 @@
     /* sidebar: never blocks the page. On desktop it pushes the content, on phones it overlays without a dimmed backdrop */
     #contentScrollArea { transition: margin-left .2s ease; }
     #contentScrollArea { min-width: 0; }
-    #detailDrawer { position:fixed; top:0; bottom:0; left:0; width:min(580px,100vw); z-index:35; background:#f8fafc; border-right:1px solid #cbd5e1; box-shadow:6px 0 24px rgba(15,23,42,.18); transform:translateX(-102%); transition:transform .2s; display:flex; flex-direction:column; }
-    #detailDrawer.open { transform:none; }
-    #detailDrawer .dd-body { overflow:auto; padding:.6rem; flex:1; }
-    @media (min-width:1024px){ body.sb-open #detailDrawer { left:18rem; width:min(580px,calc(100vw - 18rem)); } }
-    @media (min-width: 1024px) { body.sb-open #contentScrollArea { margin-left: 18rem; width: calc(100% - 18rem); } }
+    #detailDrawer { position:fixed; top:8px; left:calc(100vw - 608px); width:600px; height:calc(100vh - 16px); min-width:320px; min-height:220px; max-width:99vw; max-height:99vh; z-index:35; background:#f8fafc; border:1px solid #94a3b8; border-radius:.9rem; box-shadow:0 10px 40px rgba(15,23,42,.35); display:none; flex-direction:column; resize:both; overflow:hidden; }
+    #detailDrawer.open { display:flex; }
+    #detailDrawer .dd-bar { cursor:move; touch-action:none; user-select:none; background:#0f172a; color:#e2e8f0; padding:.35rem .7rem; font-size:.7rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+    #detailDrawer .dd-body { overflow:auto; padding:.6rem; flex:1; min-height:0; }
     .cardx { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.8rem .95rem; box-shadow:0 1px 2px rgba(15,23,42,.04); min-width:0; }
+    details.cardx > summary::-webkit-details-marker{display:none}
     .cardx > h3:first-child, .cardx .ch { font-size:.82rem; font-weight:800; color:#0f172a; }
     .ibtn { padding:.22rem .5rem; border-radius:.5rem; font-size:.7rem; font-weight:700; white-space:nowrap; transition:.15s; line-height:1.2; }
     .qa { background:#f1f5f9; border:1px solid #e2e8f0; border-radius:.6rem; padding:.3rem .6rem; font-size:.72rem; font-weight:700; color:#1e293b; transition:.15s; white-space:nowrap; }
@@ -100,7 +100,7 @@
   <div id="mainApp" class="hidden min-h-screen flex flex-col relative">
 
     <!-- SIDEBAR -->
-    <div id="detailDrawer" aria-hidden="true"><div class="dd-body">
+    <div id="detailDrawer" aria-hidden="true"><div class="dd-bar" id="ddBar"><span>⠿ Drag here to move • drag the bottom-right corner to resize • click outside to close</span><button onclick="closeDetail()" class="text-white font-black px-2">✕</button></div><div class="dd-body">
         <!-- ITEM DETAIL -->
         <section id="tab-item" class="hidden space-y-4">
           <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
@@ -168,7 +168,7 @@
       <!-- FOOTER ACTIONS -->
       <div class="border-t border-slate-800 pt-4 space-y-2 text-xs">
         <button onclick="openSettingsModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>⚙️</span> Settings</button>
-        <button onclick="openPasswordModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>🔑</span> Change Password</button>
+        <button id="sbPwdBtn" onclick="openPasswordModal()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-semibold transition"><span>🔑</span> Change Password</button>
         <button onclick="logout()" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold transition"><span>🚪</span> Logout</button>
       </div>
     </aside>
@@ -227,31 +227,32 @@
           <!-- clickable KPI tiles -->
           <div id="kpiTiles" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            <div class="cardx lg:col-span-7 xl:col-span-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div class="cardx lg:col-span-8 flex flex-col">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <h3 id="reqChartTitle" class="ch">Requests</h3>
                 <div class="flex items-center gap-3 text-xs text-slate-600"><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i>Opened <b id="lgOpened">0</b></span><span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#059669"></i>Closed <b id="lgClosed">0</b></span></div>
               </div>
-              <div id="reqChart"></div>
+              <div id="reqChart" class="flex-1"></div>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex flex-nowrap items-center gap-1.5 overflow-x-auto">
+                <span class="ch mr-1 whitespace-nowrap">Quick actions</span>
+                <button onclick="switchTab('requests')" class="qa">📥 Requests</button>
+                <button onclick="switchTab('demandroom')" class="qa">🏢 Demand Room</button>
+                <button onclick="switchTab('riders')" class="qa">🏍️ Riders</button>
+                <button onclick="switchTab('issued')" class="qa">📤 Issued</button>
+                <button onclick="switchTab('consumption')" class="qa">📝 Consumption</button>
+                <button onclick="switchTab('expiry')" class="qa">⏳ Expiry</button>
+              </div>
             </div>
-            <div class="cardx lg:col-span-5 xl:col-span-3 flex flex-col gap-2">
-              <h3 class="ch">Needs my action</h3>
-              <div id="needsAction" class="divide-y divide-slate-100"></div>
-              <div class="mt-auto pt-2 border-t border-slate-100"><h3 class="ch mb-1.5">Quick actions</h3>
-                <div class="flex flex-wrap gap-1.5">
-                  <button onclick="switchTab('requests')" class="qa">📥 Requests</button>
-                  <button onclick="switchTab('demandroom')" class="qa">🏢 Demand Room</button>
-                  <button onclick="switchTab('riders')" class="qa">🏍️ Riders</button>
-                  <button onclick="switchTab('issued')" class="qa">📤 Issued</button>
-                  <button onclick="switchTab('consumption')" class="qa">📝 Consumption</button>
-                  <button onclick="switchTab('expiry')" class="qa">⏳ Expiry</button>
-                </div></div>
-            </div>
-            <div class="cardx lg:col-span-12 xl:col-span-3">
-              <h3 class="ch">Region performance</h3>
-              <p class="text-[10px] text-slate-500 mb-2">Requests closed % (selected date range)</p>
-              <div id="regionPerf" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1 gap-x-4 gap-y-2.5"></div>
+            <div class="lg:col-span-4 flex flex-col gap-3">
+              <div class="cardx">
+                <h3 class="ch mb-1">Needs my action</h3>
+                <div id="needsAction" class="divide-y divide-slate-100"></div>
+              </div>
+              <div class="cardx flex-1">
+                <h3 class="ch">Region performance <span class="text-[10px] text-slate-500 font-medium">• requests closed %</span></h3>
+                <div id="regionPerf" class="grid grid-cols-2 gap-x-3 gap-y-2 mt-1.5"></div>
+              </div>
             </div>
           </div>
 
@@ -349,11 +350,12 @@
             </div>
           </div>
 
-          <div class="cardx overflow-hidden space-y-3">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <h3 class="font-bold text-slate-900 text-base">Category-Wise Stock Summary <span id="summaryReportTitle" class="text-xs text-sky-600 font-semibold">(Overall Summary)</span></h3>
-            </div>
-            <div class="overflow-x-auto">
+          <details class="cardx overflow-hidden group">
+            <summary class="cursor-pointer select-none flex flex-wrap justify-between items-center gap-2 list-none">
+              <h3 class="font-bold text-slate-900 text-sm">Category-Wise Stock Summary <span id="summaryReportTitle" class="text-xs text-sky-600 font-semibold">(Overall Summary)</span></h3>
+              <span class="text-xs font-bold text-sky-700">▾ Show / hide</span>
+            </summary>
+            <div class="overflow-x-auto mt-3">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b">
@@ -370,7 +372,7 @@
                 </tbody>
               </table>
             </div>
-          </div>
+          </details>
         </section>
 
         <!-- TAB: DEMAND ROOM -->
@@ -1518,6 +1520,7 @@
     function showTab(tab) {
       if (localStorage.getItem('erp_role') !== 'admin') return;
       hideAllTabs();
+      { const pb = document.getElementById('sbPwdBtn'); if (pb) pb.classList.add('hidden'); }
       detBack = tab;
       TAB_IDS.forEach(t => {
         const nav = document.getElementById(`nav-${t}`);
@@ -1742,6 +1745,12 @@
       sumRows(rawAdminConsumed, 2, out);
       return { received, out };
     }
+    function setRoomMin(inp) {
+      const v = Math.max(0, parseFloat(inp.value) || 0);
+      itemRoomMin[inp.dataset.cat] = v;
+      renderDemandRoom(); renderCategoriesTable(); renderLowStockBanner();
+      autoSaveThresholds();
+    }
     function lowStockList() {
       return allCategories.filter(c => isEnabled(c) && (itemRoomMin[c] || 0) > 0 && (demandBalanceMap[c] || 0) < itemRoomMin[c])
         .map(c => ({ k: c, bal: demandBalanceMap[c] || 0, min: itemRoomMin[c] })).sort((a, b) => (a.bal / a.min) - (b.bal / b.min));
@@ -1884,7 +1893,7 @@
             <td class="p-4 text-center font-bold text-sky-600">${t.received[cat]}</td>
             <td class="p-4 text-center font-semibold text-amber-600">${t.out[cat]}</td>
             <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : (rmin > 0 && balance < rmin) ? 'text-amber-600' : 'text-emerald-700'}">${balance}</td>
-            <td class="p-4 text-center font-bold text-slate-500">${rmin || '—'}</td>
+            <td class="p-4 text-center"><input type="number" min="0" value="${rmin}" data-cat="${esc(cat)}" onchange="setRoomMin(this)" title="Alert when the balance falls below this" class="w-20 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm text-rose-600"></td>
             <td class="p-4 text-center">${statusBadge}</td>
             <td class="p-4 text-center">${enableBtn(cat)}</td>
           </tr>`;
@@ -3427,8 +3436,21 @@
       document.getElementById('tab-item').classList.toggle('hidden', which !== 'item');
       document.getElementById('tab-riderdetail').classList.toggle('hidden', which !== 'riderdetail');
       const d = document.getElementById('detailDrawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+      if (!d.dataset.placed) { d.dataset.placed = '1'; const w = Math.min(600, innerWidth - 16); d.style.width = w + 'px'; d.style.height = (innerHeight - 16) + 'px'; d.style.left = Math.max(8, innerWidth - w - 8) + 'px'; d.style.top = '8px'; }
       const b = d.querySelector('.dd-body'); if (b) b.scrollTop = 0;
     }
+    (function initDrawer() {
+      const d = document.getElementById('detailDrawer'), bar = document.getElementById('ddBar'); if (!d || !bar) return;
+      let ox = 0, oy = 0, drag = false;
+      bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; const r = d.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; bar.setPointerCapture(e.pointerId); });
+      bar.addEventListener('pointermove', e => { if (!drag) return; d.style.left = Math.min(Math.max(0, e.clientX - ox), innerWidth - 80) + 'px'; d.style.top = Math.min(Math.max(0, e.clientY - oy), innerHeight - 40) + 'px'; });
+      bar.addEventListener('pointerup', () => { drag = false; });
+      document.addEventListener('mousedown', e => {
+        if (!d.classList.contains('open')) return;
+        if (d.contains(e.target) || e.target.closest('[onclick*="openItemDetail"],[onclick*="openRiderDetail"]')) return;
+        closeDetail();
+      }, true);
+    })();
     function closeDetail() {
       document.getElementById('tab-item').classList.add('hidden'); document.getElementById('tab-riderdetail').classList.add('hidden');
       const d = document.getElementById('detailDrawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
