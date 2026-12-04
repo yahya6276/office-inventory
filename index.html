@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HS ERP">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f2f2f7">
+  <meta name="format-detection" content="telephone=no">
   <title>HS ERP — Home Sampling | Chughtai Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -73,6 +79,83 @@
     .hit:hover { fill: rgba(79,70,229,.09); }
     .live-dot { animation: livepulse 1.6s ease-in-out infinite; }
     @keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  </style>
+  <style id="iosTheme">
+    /* ===== iOS look & feel (system fonts, grouped cards, translucent bars, sheets, tab bar) ===== */
+    :root { --ios-blue:#007aff; --ios-green:#34c759; --ios-red:#ff3b30; --ios-orange:#ff9500; --ios-bg:#f2f2f7; --ios-sep:rgba(60,60,67,.18); --hh:calc(50px + env(safe-area-inset-top)); --tbh:calc(56px + env(safe-area-inset-bottom)); }
+    html { -webkit-text-size-adjust:100%; }
+    body, button, input, select, textarea { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,Inter,sans-serif !important; }
+    body { -webkit-tap-highlight-color:transparent; -webkit-font-smoothing:antialiased; color:#1c1c1e; }
+    body.bg-slate-50 { background:var(--ios-bg); }
+    button, a, select, input[type=checkbox], summary { touch-action:manipulation; }
+    button:active:not(:disabled) { transform:scale(.97); opacity:.82; transition:transform .08s, opacity .08s; }
+    /* grouped cards */
+    .cardx, .ktile { border:.5px solid var(--ios-sep) !important; border-radius:16px !important; box-shadow:0 1px 2px rgba(0,0,0,.03) !important; }
+    .rounded-2xl { border-radius:16px; } .rounded-3xl { border-radius:22px; } .rounded-xl { border-radius:12px; }
+    /* controls */
+    input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=tel], select, textarea { border-radius:10px !important; background:rgba(118,118,128,.1) !important; border-color:transparent !important; }
+    input:focus, select:focus, textarea:focus { outline:2px solid rgba(0,122,255,.55) !important; outline-offset:0; background:#fff !important; }
+    .ibtn, .qa { border-radius:10px; }
+    .rchip { background:rgba(118,118,128,.12); color:#3c3c43; border-radius:9px; }
+    .rchip.on { background:var(--ios-blue); color:#fff; }
+    /* top bar: translucent white with blur */
+    #topbar { background:rgba(249,249,251,.8) !important; -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px); color:#111 !important; box-shadow:none !important; border-bottom:.5px solid var(--ios-sep); height:var(--hh) !important; padding-top:env(safe-area-inset-top); padding-left:max(.75rem,env(safe-area-inset-left)); padding-right:max(.75rem,env(safe-area-inset-right)); }
+    #topbar button { color:var(--ios-blue) !important; background:rgba(118,118,128,.12) !important; border:0 !important; }
+    #topbar .text-indigo-200 { color:#6c6c70 !important; }
+    #topbar .tmenu button { color:#1c1c1e !important; background:transparent !important; }
+    #topbar .tmenu button:hover { background:rgba(118,118,128,.12) !important; }
+    #topbar .tmenu button.\!text-rose-600 { color:var(--ios-red) !important; }
+    #topbar .h-8.w-px { background:var(--ios-sep) !important; }
+    #topbar #profName { color:#111; }
+    #profInit { background:var(--ios-blue) !important; color:#fff !important; }
+    #topbar .bg-white.rounded-lg { background:transparent !important; box-shadow:none; }
+    /* large title bar */
+    #titleBar { background:transparent !important; border:0 !important; padding:.9rem 1rem .1rem !important; }
+    #titleBar p { display:none; }
+    #pageTitle { font-size:1.9rem !important; font-weight:800; letter-spacing:-.025em; line-height:1.1; }
+    /* sidebar: light grouped list */
+    #sidebar { background:rgba(242,242,247,.94) !important; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); color:#1c1c1e !important; box-shadow:none; border-right:.5px solid var(--ios-sep); }
+    #sidebar .text-indigo-300, #sidebar .text-indigo-200 { color:#8e8e93 !important; }
+    .navi { display:flex; width:100%; align-items:center; padding:.55rem .75rem; border-radius:10px; font-weight:600; font-size:.88rem; color:#1c1c1e; transition:.12s; }
+    .navi:hover { background:rgba(118,118,128,.12); }
+    .navi-on, .navi-on:hover { background:var(--ios-blue); color:#fff; box-shadow:0 1px 3px rgba(0,122,255,.35); }
+    #adminNav > button { padding:.55rem .75rem !important; }
+    /* banners keep brand colour but softer corners */
+    #tab-dashboard > div:first-child { border-radius:20px !important; }
+    /* login */
+    #loginScreen { background:var(--ios-bg) !important; padding-top:max(1rem,env(safe-area-inset-top)); }
+    #loginScreen > div { border:.5px solid var(--ios-sep) !important; box-shadow:0 12px 40px rgba(0,0,0,.08) !important; border-radius:26px !important; }
+    #loginScreen > div > div:first-child { background:#fff !important; padding-bottom:1rem !important; }
+    #loginScreen h1 { color:#111 !important; letter-spacing:-.03em; }
+    #loginScreen .text-sky-300 { color:#6c6c70 !important; }
+    #loginScreen button { border-radius:14px !important; }
+    /* iOS tab bar (phones / small tablets) */
+    #tabbar { display:none; }
+    #ptr { position:fixed; top:calc(var(--hh) + 6px); left:50%; transform:translate(-50%,-70px); z-index:60; background:#fff; border:.5px solid var(--ios-sep); border-radius:999px; padding:.35rem .9rem; font-size:.75rem; font-weight:700; color:#3c3c43; box-shadow:0 4px 14px rgba(0,0,0,.12); transition:transform .2s; pointer-events:none; }
+    #ptr.show { transform:translate(-50%,0); }
+    @media (max-width:1023px) {
+      #tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:48; height:var(--tbh); padding-bottom:env(safe-area-inset-bottom); background:rgba(249,249,251,.86); -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px); border-top:.5px solid var(--ios-sep); }
+      #tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:10px; font-weight:600; color:#8e8e93; position:relative; background:none; }
+      #tabbar button.on { color:var(--ios-blue); }
+      #tabbar svg { width:25px; height:25px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      #tabbar .tb-badge { position:absolute; top:3px; left:calc(50% + 6px); background:var(--ios-red); color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; border-radius:9px; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+      #contentScrollArea { padding-bottom:var(--tbh); }
+      #scrollTopBtn { bottom:calc(var(--tbh) + 12px) !important; right:14px !important; }
+      #pageTitle { font-size:1.6rem !important; }
+      main { padding-left:.65rem !important; padding-right:.65rem !important; }
+    }
+    @media (max-width:768px) {
+      input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=tel], select, textarea { font-size:16px !important; min-height:44px; }
+      /* modals become bottom sheets */
+      div[id$="Modal"].fixed.inset-0:not(#lowStockModal) { align-items:flex-end !important; padding:0 !important; }
+      div[id$="Modal"].fixed.inset-0:not(#lowStockModal) > div { width:100% !important; max-width:none !important; border-radius:20px 20px 0 0 !important; max-height:92vh; overflow-y:auto; padding-bottom:env(safe-area-inset-bottom); animation:sheetUp .26s cubic-bezier(.2,.9,.3,1); }
+      div[id$="Modal"].fixed.inset-0:not(#lowStockModal) > div::before { content:""; display:block; width:36px; height:5px; border-radius:3px; background:#c7c7cc; margin:7px auto 3px; }
+      #detailDrawer { left:0 !important; top:env(safe-area-inset-top) !important; width:100vw !important; height:calc(100vh - env(safe-area-inset-top)) !important; border-radius:18px 18px 0 0; }
+      #detailDrawer .rz { display:none; }
+      #lowStockModal > div { border-radius:18px !important; border-width:0 !important; }
+    }
+    @keyframes sheetUp { from { transform:translateY(100%); } to { transform:none; } }
+    #sidebar, #detailDrawer, div[id$="Modal"] > div, .tmenu { -webkit-overflow-scrolling:touch; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-sky-200 selection:text-sky-900">
@@ -147,6 +230,8 @@
       </div>
     </header>
     <div id="sbBackdrop" onclick="closeSidebar()"></div>
+    <nav id="tabbar" aria-label="Main"></nav>
+    <div id="ptr">↓ Pull to refresh</div>
 
     <!-- SIDEBAR -->
     <div id="detailDrawer" aria-hidden="true"><i class="rz rz-n" data-d="n"></i><i class="rz rz-s" data-d="s"></i><i class="rz rz-e" data-d="e"></i><i class="rz rz-w" data-d="w"></i><i class="rz rz-ne" data-d="ne"></i><i class="rz rz-nw" data-d="nw"></i><i class="rz rz-se" data-d="se"></i><i class="rz rz-sw" data-d="sw"></i><div class="dd-bar" id="ddBar"><span>↔ Drag any edge or corner to resize • click outside to close</span><span class="flex items-center gap-1"><button onclick="ddMax()" title="Maximise / restore" class="text-white font-black px-2">⛶</button><button onclick="closeDetail()" class="text-white font-black px-2">✕</button></span></div><div class="dd-body">
@@ -205,7 +290,7 @@
     <div id="contentScrollArea" class="min-h-screen flex flex-col">
 
       <!-- PAGE TITLE BAR -->
-      <div class="bg-white/90 border-b border-slate-200 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div id="titleBar" class="px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div><p class="text-[11px] font-bold text-slate-400 leading-none">Home</p><h1 id="pageTitle" class="text-lg font-black text-slate-900 leading-tight">Admin Dashboard</h1></div>
         <p id="syncStatus" class="text-xs text-slate-500 font-medium">Ready</p>
       </div>
@@ -1403,6 +1488,60 @@
     function openSidebar() { document.body.classList.add('sb-open'); setTimeout(reapplyFreeze, 260); }
     function closeSidebar() { document.body.classList.remove('sb-open'); setTimeout(reapplyFreeze, 260); }
     function closeSidebarIfMobile() { if (window.innerWidth < 1024) closeSidebar(); }
+    /* ================= iOS shell: tab bar, pull-to-refresh, PWA install ================= */
+    const TB_ICONS = {
+      home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>',
+      inbox: '<svg viewBox="0 0 24 24"><path d="M3 13l2.5-7.5h13L21 13"/><path d="M3 13v6h18v-6h-5.5l-1.5 2.5h-4L8.5 13z"/></svg>',
+      box: '<svg viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',
+      people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18.5 14.3c1.4.7 2.3 2.2 2.5 4.7"/></svg>',
+      more: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>',
+      plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+      pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/></svg>',
+      user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>'
+    };
+    function buildTabBar() {
+      const tb = document.getElementById('tabbar'); if (!tb) return;
+      const admin = localStorage.getItem('erp_role') === 'admin';
+      const items = admin
+        ? [['dashboard', 'Home', 'home', "switchTab('dashboard')"], ['requests', 'Requests', 'inbox', "switchTab('requests')"], ['demandroom', 'Demand', 'box', "switchTab('demandroom')"], ['riders', 'Riders', 'people', "switchTab('riders')"], ['more', 'More', 'more', "toggleSidebar(event)"]]
+        : [['home', 'Home', 'home', "window.scrollTo({top:0,behavior:'smooth'})"], ['consume', 'Consume', 'pen', "openStaffModal()"], ['request', 'Request', 'plus', "openRequestModal()"], ['profile', 'Profile', 'user', "openProfile()"]];
+      tb.innerHTML = items.map(i => `<button data-tb="${i[0]}" onclick="${i[3]}" class="${i[0] === 'dashboard' || i[0] === 'home' ? 'on' : ''}">${TB_ICONS[i[2]]}<span>${i[1]}</span>${i[0] === 'requests' ? '<b id="tbReqBadge" class="tb-badge" style="display:none"></b>' : ''}</button>`).join("");
+      updateTabBar(admin ? 'dashboard' : 'home');
+    }
+    function updateTabBar(tab) {
+      document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tb === tab || (b.dataset.tb === 'more' && !['dashboard', 'requests', 'demandroom', 'riders'].includes(tab))));
+      const rb = document.getElementById('reqBadge'), tbb = document.getElementById('tbReqBadge');
+      if (rb && tbb) { const n = rb.innerText.trim(); tbb.innerText = n; tbb.style.display = (!rb.classList.contains('hidden') && n && n !== '0') ? 'flex' : 'none'; }
+    }
+    // pull to refresh
+    (function () {
+      let y0 = null, dy = 0; const ptr = () => document.getElementById('ptr');
+      document.addEventListener('touchstart', e => { y0 = (window.scrollY <= 0 && e.touches.length === 1 && !e.target.closest('#detailDrawer,div[id$="Modal"],.overflow-x-auto,.rawtbl')) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+      document.addEventListener('touchmove', e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; const p = ptr(); if (!p) return; if (dy > 20) { p.classList.add('show'); p.innerText = dy > 90 ? '↑ Release to refresh' : '↓ Pull to refresh'; } else p.classList.remove('show'); }, { passive: true });
+      document.addEventListener('touchend', () => { const p = ptr(); if (y0 !== null && dy > 90 && document.getElementById('mainApp') && !document.getElementById('mainApp').classList.contains('hidden')) { if (p) p.innerText = '⟳ Refreshing…'; Promise.resolve(loadData(true)).finally(() => { if (p) p.classList.remove('show'); }); setTimeout(() => { if (p) p.classList.remove('show'); }, 2500); } else if (p) p.classList.remove('show'); y0 = null; dy = 0; }, { passive: true });
+    })();
+    // PWA: generated home-screen icon + manifest (single-file app, so both are created at runtime)
+    (function pwa() {
+      try {
+        const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#2f5bd0'); g.addColorStop(1, '#141e5a'); x.fillStyle = g; x.fillRect(0, 0, n, n);
+          x.fillStyle = '#fff'; x.font = '800 ' + Math.round(n * .42) + 'px -apple-system,Helvetica,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HS', n / 2, n * .46);
+          x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '700 ' + Math.round(n * .1) + 'px -apple-system,Helvetica,Arial,sans-serif'; x.fillText('ERP', n / 2, n * .74); return c.toDataURL('image/png'); };
+        const i180 = mk(180), i192 = mk(192), i512 = mk(512);
+        const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.href = i180; document.head.appendChild(l);
+        const l2 = document.createElement('link'); l2.rel = 'icon'; l2.href = i192; document.head.appendChild(l2);
+        const man = { name: 'HS ERP — Home Sampling', short_name: 'HS ERP', display: 'standalone', orientation: 'portrait', background_color: '#f2f2f7', theme_color: '#f2f2f7', start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^\/]*$/, ''), icons: [{ src: i192, sizes: '192x192', type: 'image/png' }, { src: i512, sizes: '512x512', type: 'image/png' }] };
+        const m = document.createElement('link'); m.rel = 'manifest'; m.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' })); document.head.appendChild(m);
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+        if (ios && !standalone && !localStorage.getItem('ios_hint_off')) {
+          window.addEventListener('DOMContentLoaded', () => { const h = document.createElement('div'); h.id = 'iosHint';
+            h.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:90;background:#fff;border:.5px solid rgba(60,60,67,.2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:flex-start';
+            h.innerHTML = '<div style="flex:1"><b>Install HS ERP on your iPhone</b><br>Tap <b>Share</b> <span style="font-size:15px">⎋</span> in Safari, then <b>Add to Home Screen</b>. It opens full-screen like an app.</div><button onclick="localStorage.setItem(\'ios_hint_off\',1);this.parentNode.remove()" style="font-weight:800;color:#007aff;padding:4px 8px">OK</button>';
+            document.body.appendChild(h); });
+        }
+      } catch (_e) {}
+    })();
+
     function toggleSidebar(e) { if (e) e.stopPropagation(); if (document.body.classList.contains('sb-open')) closeSidebar(); else openSidebar(); }
     function closeMenus() { ['profMenu', 'bellMenu'].forEach(id => { const m = document.getElementById(id); if (m) m.classList.add('hidden'); }); }
     function toggleMenu(id, e) { if (e) e.stopPropagation(); const m = document.getElementById(id), was = m.classList.contains('hidden'); closeMenus(); if (was) { if (id === 'bellMenu') renderBell(); m.classList.remove('hidden'); } }
@@ -1426,6 +1565,7 @@
       const rows = [[open, '📥 Open requests', 'requests'], [low, '⚠ Demand Room below Room Min', 'demandroom'], [exp, '⏳ Expiry alerts', 'expiry']];
       const total = open + low + exp;
       cnt.innerText = total; cnt.classList.toggle('hidden', !total);
+      updateTabBar((document.querySelector('#tabbar button.on') || {}).dataset ? document.querySelector('#tabbar button.on').dataset.tb : 'dashboard');
       list.innerHTML = rows.map(r => `<button onclick="closeMenus();switchTab('${r[2]}')"><span class="min-w-[26px] text-center rounded-md px-1.5 py-0.5 text-xs font-black ${r[0] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-400'}">${r[0]}</span>${r[1]}</button>`).join("");
     }
     // clock & greeting (Pakistan time)
@@ -1568,7 +1708,7 @@
       const role = localStorage.getItem('erp_role');
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
-      setupHeaderUser(); tickClock();
+      setupHeaderUser(); tickClock(); buildTabBar();
 
       if (role === 'admin') {
         document.getElementById('adminNav').classList.remove('hidden');
@@ -1594,8 +1734,8 @@
 
     /* ---------- tabs ---------- */
     const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
-    const NAV_OFF = "w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white text-indigo-100 font-semibold transition";
-    const NAV_ON = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-teal-500/90 to-sky-500/70 text-white font-bold transition shadow-md ring-1 ring-white/20";
+    const NAV_OFF = "navi gap-3";
+    const NAV_ON = "navi navi-on gap-3";
 
     function hideAllTabs() {
       TAB_IDS.forEach(t => {
@@ -1614,6 +1754,7 @@
         if (nav && (t === 'requests' || t === 'expiry')) nav.className = NAV_OFF.replace("gap-3", "justify-between");
       });
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      updateTabBar(tab);
       const nav = document.getElementById(`nav-${tab}`);
       if (nav) nav.className = (tab === 'requests' || tab === 'expiry') ? NAV_ON.replace("gap-3", "justify-between") : NAV_ON;
       const titles = {
