@@ -7,7 +7,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HS ERP">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#f2f2f7">
+  <meta name="theme-color" content="#141e5a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="format-detection" content="telephone=no">
   <title>HS ERP — Home Sampling | Chughtai Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1324,7 +1327,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5BMdzZRC9Pd1ZFW1oTLjZXpnyEq-2N6cdUIOiBS1GrVW2m8Ml12wvOt0Mi-ZxperphQ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzq5v7GcegAfpnUOJB5RvH2Kri6MPZPQykeld1PlvyFfsZhyPv3U-Kac22aBUqC9gxglg/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1602,14 +1605,7 @@
     // PWA: generated home-screen icon + manifest (single-file app, so both are created at runtime)
     (function pwa() {
       try {
-        const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#2f5bd0'); g.addColorStop(1, '#141e5a'); x.fillStyle = g; x.fillRect(0, 0, n, n);
-          x.fillStyle = '#fff'; x.font = '800 ' + Math.round(n * .42) + 'px -apple-system,Helvetica,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HS', n / 2, n * .46);
-          x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '700 ' + Math.round(n * .1) + 'px -apple-system,Helvetica,Arial,sans-serif'; x.fillText('ERP', n / 2, n * .74); return c.toDataURL('image/png'); };
-        const i180 = mk(180), i192 = mk(192), i512 = mk(512);
-        const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.href = i180; document.head.appendChild(l);
-        const l2 = document.createElement('link'); l2.rel = 'icon'; l2.href = i192; document.head.appendChild(l2);
-        const man = { name: 'HS ERP — Home Sampling', short_name: 'HS ERP', display: 'standalone', orientation: 'portrait', background_color: '#f2f2f7', theme_color: '#f2f2f7', start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^\/]*$/, ''), icons: [{ src: i192, sizes: '192x192', type: 'image/png' }, { src: i512, sizes: '512x512', type: 'image/png' }] };
-        const m = document.createElement('link'); m.rel = 'manifest'; m.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' })); document.head.appendChild(m);
+        if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
         if (ios && !standalone && !localStorage.getItem('ios_hint_off')) {
