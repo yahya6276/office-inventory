@@ -113,12 +113,14 @@
     #titleBar { background:transparent !important; border:0 !important; padding:.9rem 1rem .1rem !important; }
     #titleBar p { display:none; }
     #pageTitle { font-size:1.9rem !important; font-weight:800; letter-spacing:-.025em; line-height:1.1; }
-    /* sidebar: light grouped list */
-    #sidebar { background:rgba(242,242,247,.94) !important; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); color:#1c1c1e !important; box-shadow:none; border-right:.5px solid var(--ios-sep); }
-    #sidebar .text-indigo-300, #sidebar .text-indigo-200 { color:#8e8e93 !important; }
-    .navi { display:flex; width:100%; align-items:center; padding:.55rem .75rem; border-radius:10px; font-weight:600; font-size:.88rem; color:#1c1c1e; transition:.12s; }
-    .navi:hover { background:rgba(118,118,128,.12); }
-    .navi-on, .navi-on:hover { background:var(--ios-blue); color:#fff; box-shadow:0 1px 3px rgba(0,122,255,.35); }
+    /* sidebar: iOS blue */
+    #sidebar { background:linear-gradient(180deg,#0a84ff 0%,#007aff 45%,#0062d6 100%) !important; color:#fff !important; box-shadow:4px 0 18px rgba(0,60,160,.22); border-right:0; }
+    #sidebar .text-indigo-300, #sidebar .text-indigo-200 { color:rgba(255,255,255,.72) !important; }
+    #sidebar button.lg\:hidden:hover { color:#fff !important; }
+    .navi { display:flex; width:100%; align-items:center; padding:.55rem .75rem; border-radius:10px; font-weight:600; font-size:.88rem; color:rgba(255,255,255,.92); transition:.12s; }
+    .navi:hover { background:rgba(255,255,255,.16); color:#fff; }
+    .navi-on, .navi-on:hover { background:#fff; color:#0062d6; font-weight:700; box-shadow:0 2px 8px rgba(0,40,120,.25); }
+    #sidebar #reqBadge, #sidebar #devBadge, #sidebar #expBadge { box-shadow:0 0 0 2px rgba(255,255,255,.85); }
     #adminNav > button { padding:.55rem .75rem !important; }
     /* banners keep brand colour but softer corners */
     #tab-dashboard > div:first-child { border-radius:20px !important; }
@@ -336,6 +338,11 @@
 
           <!-- clickable KPI tiles -->
           <div id="kpiTiles" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+          <div id="insightsBox" class="cardx">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h3 class="ch">💡 Insights <span class="text-[11px] text-slate-400 font-medium">• last 30 days vs the 30 before • updates live</span></h3><span id="insightsCount" class="text-[11px] font-bold text-slate-500"></span></div>
+            <div id="insightsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2"></div>
+          </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
             <div class="cardx lg:col-span-8 flex flex-col">
@@ -718,6 +725,7 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-900 text-sm">📊 My Stock Activity</h3><div id="empRangeChips" class="flex flex-wrap gap-1"></div></div>
           <div id="empKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="cardx"><h3 class="ch mb-2">💡 Insights for you</h3><div id="empInsightsList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <div class="cardx"><h3 class="ch mb-1">Taken vs Used <span class="text-slate-400 font-medium">• per day</span> <span class="text-[11px] ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Taken <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Used</span></h3><div id="empTrend"></div></div>
             <div class="cardx"><h3 class="ch mb-1">Items: most taken / most used <span class="text-slate-400 font-medium">• high → low</span></h3><div id="empItemBars"></div></div>
@@ -1488,6 +1496,77 @@
     function openSidebar() { document.body.classList.add('sb-open'); setTimeout(reapplyFreeze, 260); }
     function closeSidebar() { document.body.classList.remove('sb-open'); setTimeout(reapplyFreeze, 260); }
     function closeSidebarIfMobile() { if (window.innerWidth < 1024) closeSidebar(); }
+    /* ================= Insights ================= */
+    const SEV = { bad: ['#ff3b30', '🔴', 0], warn: ['#ff9500', '🟠', 1], info: ['#007aff', '🔵', 2], good: ['#34c759', '🟢', 3] };
+    function insCard(i) {
+      const c = SEV[i.sev] || SEV.info;
+      return `<div class="rounded-xl p-3 flex gap-2.5" style="background:${c[0]}14;border:.5px solid ${c[0]}55"><span class="text-base leading-none mt-0.5">${i.icon || c[1]}</span><div class="min-w-0"><p class="text-[13px] font-extrabold text-slate-900 leading-snug">${i.title}</p><p class="text-xs text-slate-600 mt-0.5 leading-snug">${i.text}</p>${i.tab ? `<button onclick="switchTab('${i.tab}')" class="text-[11px] font-bold mt-1" style="color:${c[0]}">Open ›</button>` : ''}</div></div>`;
+    }
+    function renderInsights() {
+      const box = document.getElementById('insightsList'); if (!box) return;
+      const now = new Date(), t0 = todayISO(), d30 = toISODate(addDays(now, -29)), p30e = toISODate(addDays(now, -30)), p30s = toISODate(addDays(now, -59)), d14 = toISODate(addDays(now, -13));
+      const cats = new Set(allCategories.filter(k => isEnabled(k)));
+      const iss = evRows(rawIssued, 4, { from: d30, to: t0, cats }), issP = evRows(rawIssued, 4, { from: p30s, to: p30e, cats });
+      const con = evRows(rawConsumed, 5, { from: d30, to: t0, cats }), conP = evRows(rawConsumed, 5, { from: p30s, to: p30e, cats });
+      const list = [], add = (sev, title, text, tab, icon) => list.push({ sev, title, text, tab, icon });
+      const sum = (a, f) => a.reduce((x, e) => x + f(e), 0);
+      const ibC = itemBreakdown(iss, con), ibP = itemBreakdown(issP, conP);
+      const issBy = {}, conBy = {}; ibC.forEach(x => { issBy[x.k] = x.i; conBy[x.k] = x.c; });
+      // 1. Demand Room runway
+      const run = ibC.filter(x => x.i > 0).map(x => ({ k: x.k, rate: x.i / 30, bal: demandBalanceMap[x.k] || 0 })).map(x => ({ ...x, days: x.bal / x.rate })).filter(x => x.days < 14).sort((a, b) => a.days - b.days).slice(0, 4);
+      run.forEach(x => add(x.days < 7 ? 'bad' : 'warn', `${T(x.k)}: ${x.bal <= 0 ? 'Demand Room is empty' : '~' + Math.max(1, Math.round(x.days)) + ' days of stock left'}`, `Demand Room has ${x.bal}; riders took ${(x.rate).toFixed(1)}/day over the last 30 days. Plan a restock.`, 'demandroom', '📦'));
+      // 2. Room Min breaches
+      const low = lowStockList(); if (low.length) add('bad', `${low.length} item${low.length > 1 ? 's' : ''} below Room Min`, low.slice(0, 4).map(x => `${T(x.k)} ${x.bal}/${x.min}`).join(' • '), 'demandroom', '⚠️');
+      // 3. Trends
+      const pm = {}; ibP.forEach(x => pm[x.k] = x.i);
+      const tr = ibC.map(x => ({ k: x.k, a: x.i, b: pm[x.k] || 0 })).filter(x => Math.max(x.a, x.b) >= 20).map(x => ({ ...x, pct: x.b ? Math.round((x.a - x.b) / x.b * 100) : 100 }));
+      tr.filter(x => x.pct >= 30).sort((a, b) => b.pct - a.pct).slice(0, 2).forEach(x => add('warn', x.b ? `${T(x.k)} demand is up ${x.pct}%` : `${T(x.k)}: new demand this month`, `${x.a} units issued vs ${x.b} in the previous 30 days.`, null, '📈'));
+      tr.filter(x => x.pct <= -30).sort((a, b) => a.pct - b.pct).slice(0, 2).forEach(x => add('info', `${T(x.k)} demand is down ${Math.abs(x.pct)}%`, `${x.a} units issued vs ${x.b} in the previous 30 days.`, null, '📉'));
+      // 4. Riders taking much more than they use
+      const takenBy = {}, usedBy = {}; iss.forEach(e => takenBy[e.id] = (takenBy[e.id] || 0) + e.total); con.forEach(e => usedBy[e.id] = (usedBy[e.id] || 0) + e.total);
+      Object.keys(takenBy).filter(id => takenBy[id] >= 30 && (usedBy[id] || 0) < takenBy[id] * 0.25 && !isInactiveEmp(id)).sort((a, b) => takenBy[b] - takenBy[a]).slice(0, 3)
+        .forEach(id => add('warn', `${T(empMap[id] || id)} may be over-stocked`, `Took ${takenBy[id]} units but logged only ${usedBy[id] || 0} used in 30 days. Check their balance before issuing more.`, 'riders', '🏍️'));
+      // 5. Top taker share
+      const tot = sum(iss, e => e.total), top = Object.keys(takenBy).sort((a, b) => takenBy[b] - takenBy[a])[0];
+      if (top && Object.keys(takenBy).length > 2 && tot > 0 && takenBy[top] / tot >= 0.3) add('info', `${T(empMap[top] || top)} took ${Math.round(takenBy[top] / tot * 100)}% of all issued stock`, `${takenBy[top]} of ${tot} units in the last 30 days.`, null, '👤');
+      // 6. Riders with no consumption entries for 14 days
+      const recent = new Set(evRows(rawConsumed, 5, { from: d14, to: t0 }).map(e => e.id)), everIssued = new Set(evRows(rawIssued, 4, {}).map(e => e.id));
+      const quiet = Object.keys(empMap).filter(id => !isInactiveEmp(id) && everIssued.has(id) && !recent.has(id));
+      if (quiet.length) add('warn', `${quiet.length} active rider${quiet.length > 1 ? 's' : ''} logged no consumption in 14 days`, quiet.slice(0, 4).map(id => T(empMap[id] || id)).join(', ') + (quiet.length > 4 ? ` +${quiet.length - 4} more` : ''), 'riders', '😴');
+      // 7. Requests
+      const rq = allRequests(), open = rq.filter(r => r.status === 'Open'), old = open.filter(r => r.date && r.date <= toISODate(addDays(now, -2)));
+      if (old.length) add('bad', `${old.length} request${old.length > 1 ? 's' : ''} waiting more than 2 days`, `Oldest: ${esc(old.slice().sort((a, b) => a.date.localeCompare(b.date))[0].reqId)} (${esc(old.slice().sort((a, b) => a.date.localeCompare(b.date))[0].date)}).`, 'requests', '⏱️');
+      else if (open.length) add('info', `${open.length} open request${open.length > 1 ? 's' : ''} to process`, 'All opened within the last 2 days.', 'requests', '📥');
+      const tat = rq.filter(r => r.status === 'Resolved' && r.closedDate && r.date && r.closedDate >= d30).map(r => (new Date(r.closedDate) - new Date(r.date)) / 864e5).filter(x => x >= 0);
+      if (tat.length) { const avg = tat.reduce((a, b) => a + b, 0) / tat.length; add(avg > 2 ? 'warn' : 'good', `Average resolution time: ${avg.toFixed(1)} days`, `Across ${tat.length} request${tat.length > 1 ? 's' : ''} resolved in the last 30 days.`, 'requests', '⚡'); }
+      // 8. Expiry
+      const ex = expiryStats(); if (ex.expired + ex.soon) add(ex.expired ? 'bad' : 'warn', `${ex.expired ? ex.expired + ' expired' : ''}${ex.expired && ex.soon ? ' • ' : ''}${ex.soon ? ex.soon + ' expiring within 30 days' : ''}`, 'Check batches and move or use them first.', 'expiry', '⏳');
+      // 9. Busiest weekday & top region
+      const wd = [0, 0, 0, 0, 0, 0, 0]; con.forEach(e => { if (e.date) wd[new Date(e.date + 'T00:00:00').getDay()] += e.total; });
+      const wmax = Math.max(...wd); if (wmax > 0) add('info', `Busiest consumption day: ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][wd.indexOf(wmax)]}`, `${wmax} units logged on that weekday over the last 30 days.`, null, '📅');
+      const rg = {}; iss.forEach(e => rg[e.region] = (rg[e.region] || 0) + e.total); const rtop = Object.keys(rg).sort((a, b) => rg[b] - rg[a])[0];
+      if (rtop && tot > 0 && Object.keys(rg).length > 1) add('info', `${esc(rtop)} draws the most stock`, `${Math.round(rg[rtop] / tot * 100)}% of units issued in the last 30 days (${rg[rtop]} of ${tot}).`, null, '📍');
+      if (!list.length) add('good', 'All clear', 'No stock, request or expiry issues detected right now.', null, '✅');
+      list.sort((a, b) => SEV[a.sev][2] - SEV[b.sev][2]);
+      box.innerHTML = list.slice(0, 12).map(insCard).join("");
+      const ic = document.getElementById('insightsCount'); if (ic) ic.innerText = `${list.filter(x => x.sev === 'bad' || x.sev === 'warn').length} need attention`;
+    }
+    function renderEmpInsights(id, iss30, con30, allIss, allCon) {
+      const box = document.getElementById('empInsightsList'); if (!box) return;
+      const list = [], add = (sev, title, text, icon) => list.push({ sev, title, text, icon });
+      const bal = {}; allIss.forEach(e => Object.keys(e.items).forEach(k => bal[k] = (bal[k] || 0) + e.items[k])); allCon.forEach(e => Object.keys(e.items).forEach(k => bal[k] = (bal[k] || 0) - e.items[k]));
+      const rate = {}; con30.forEach(e => Object.keys(e.items).forEach(k => rate[k] = (rate[k] || 0) + e.items[k] / 30));
+      Object.keys(rate).map(k => ({ k, r: rate[k], b: Math.max(0, bal[k] || 0) })).map(x => ({ ...x, d: x.b / x.r })).filter(x => x.d < 7).sort((a, b) => a.d - b.d).slice(0, 3)
+        .forEach(x => add(x.d < 3 ? 'bad' : 'warn', `${T(x.k)} will run out in ~${Math.max(0, Math.round(x.d))} day${Math.round(x.d) === 1 ? '' : 's'}`, `You have ${x.b} and use about ${x.r.toFixed(1)} per day. Request more.`, '📑'));
+      const ti = sumBy(iss30, e => e.total), tc = sumBy(con30, e => e.total);
+      if (ti >= 20 && tc < ti * 0.25) add('warn', 'You use much less than you take', `${ti} taken vs ${tc} used in 30 days. Avoid over-stocking and log every use.`, '⚖️');
+      else if (ti > 0 && tc >= ti * 0.8) add('good', 'Great usage record', `You logged ${tc} of the ${ti} units you took in the last 30 days.`, '👏');
+      if (!con30.length) add('info', 'No consumption logged in the last 30 days', 'Use "Add Daily Consumption" after every visit to keep your balance correct.', '📝');
+      const days = new Set(con30.map(e => e.date)).size; if (days >= 10) add('good', `${days} active days this month`, 'Consistent logging keeps stock planning accurate.', '🔥');
+      if (!list.length) add('good', 'All good', 'Nothing needs your attention right now.', '✅');
+      list.sort((a, b) => SEV[a.sev][2] - SEV[b.sev][2]);
+      box.innerHTML = list.map(insCard).join("");
+    }
     /* ================= iOS shell: tab bar, pull-to-refresh, PWA install ================= */
     const TB_ICONS = {
       home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>',
@@ -3172,6 +3251,7 @@
       const reportTitle = document.getElementById('summaryReportTitle');
       if (!itemsSummaryBody) return;
       initRangeOnce();
+      try { renderInsights(); } catch (e) { console.error('insights', e); }
 
       const selectedRegion = mselVals('regionFilter');
       const search = document.getElementById('empSearch').value.toLowerCase().trim();
@@ -4857,6 +4937,7 @@
         tile2("Used (consumed)", sumBy(con, e => e.total), `All time: ${sumBy(aCon, e => e.total)}`, "#d97706") +
         tile2("Most taken item", topT && topT.i ? esc(toTitleCase(topT.k)) : "—", topT && topT.i ? `${topT.i} taken` : "no data", "#15803d").replace('text-2xl', 'text-base') +
         tile2("Most used item", topU && topU.c ? esc(toTitleCase(topU.k)) : "—", topU && topU.c ? `${topU.c} used` : "no data", "#c2410c").replace('text-2xl', 'text-base');
+      try { const f30 = toISODate(addDays(new Date(), -29)), t = todayISO(); renderEmpInsights(id, evRows(rawIssued, 4, { from: f30, to: t, id, cats }), evRows(rawConsumed, 5, { from: f30, to: t, id, cats }), aIss, aCon); } catch (e) { console.error('empInsights', e); }
       drawSeries('empTrend', B, [{ name: "Taken", color: "#4f46e5", vals: bucketSum(B, iss, e => e.total) }, { name: "Used", color: "#d97706", vals: bucketSum(B, con, e => e.total) }], 'line');
       const mx = Math.max(1, ...ib.map(x => Math.max(x.i, x.c)));
       document.getElementById('empItemBars').innerHTML = ib.length ? `<div class="max-h-[300px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2" data-tip="${esc(toTitleCase(x.k) + '\nTaken: ' + x.i + '\nUsed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-28 sm:w-40 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-16 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`;
