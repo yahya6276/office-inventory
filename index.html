@@ -712,49 +712,16 @@
             <p class="text-xs text-amber-900 leading-relaxed">یہ ڈیوائس آپ کی رجسٹرڈ ڈیوائس نہیں ہے۔ آپ لاگ ان کر کے اپنا بیلنس دیکھ سکتے ہیں، مگر <strong>Stock Request</strong> اور <strong>Consumption</strong> صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کو منظوری کی درخواست بھیج دی گئی ہے۔ منظوری کے بعد پرانی ڈیوائس ہٹ جائے گی اور یہ ڈیوائس رجسٹرڈ ہو جائے گی۔ منظوری کے بعد "Sync Now" دبائیں۔</p>
           </div>
 
-          <details id="empNotificationBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl shadow-xs">
-            <summary class="cursor-pointer select-none list-none flex items-center justify-between px-4 py-2.5">
-              <span class="font-black text-amber-900 text-sm">🔔 Notifications <span id="empNotifBadge" class="ml-1 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span></span>
-              <span class="text-xs font-bold text-amber-800">▾ Show / hide</span>
-            </summary>
-            <div class="px-4 pb-3 space-y-2">
-              <div class="flex justify-between items-center"><h5 class="text-[11px] font-black text-amber-800 tracking-wide">NEW</h5>
-                <button onclick="dismissEmpNotifications()" class="ibtn bg-amber-600 hover:bg-amber-700 text-white">✔ Mark all as read</button></div>
-              <div id="empNotificationList" class="space-y-1.5 text-xs text-amber-900"></div>
-              <h5 class="text-[11px] font-black text-slate-500 tracking-wide pt-1">HISTORY (read)</h5>
-              <div id="empNotifHistory" class="space-y-1 text-xs text-slate-600 max-h-48 overflow-y-auto"></div>
-            </div>
-          </details>
+          <!-- 4 tap-able boxes: each opens its full details -->
+          <div id="empTiles" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-slate-900 text-sm">📊 My Stock Activity</h3><div id="empRangeChips" class="flex flex-wrap gap-1"></div></div>
-          <div id="empKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-          <div class="cardx"><h3 class="ch mb-2">💡 Insights for you</h3><div id="empInsightsList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div class="cardx"><h3 class="ch mb-1">Taken vs Used <span class="text-slate-400 font-medium">• per day</span> <span class="text-[11px] ml-2"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4f46e5"></i> Taken <i class="inline-block w-2.5 h-2.5 rounded-full ml-2" style="background:#d97706"></i> Used</span></h3><div id="empTrend"></div></div>
-            <div class="cardx"><h3 class="ch mb-1">Items: most taken / most used <span class="text-slate-400 font-medium">• high → low</span></h3><div id="empItemBars"></div></div>
-          </div>
-
-          <div class="cardx space-y-3">
-            <h3 class="font-bold text-slate-900 text-sm">📋 Your Stock Requests Status</h3>
-            <div id="empRequestsHistoryBox" class="space-y-2"><p class="text-xs text-slate-400">Loading Your Requests...</p></div>
-          </div>
-
-          <div class="cardx space-y-3">
-            <h3 class="font-bold text-slate-900 text-sm">📦 Your Current Stock Balances</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b">
-                    <th class="p-3">Item Name</th>
-                    <th class="p-3 text-center">Total Issued</th>
-                    <th class="p-3 text-center">Total Consumed</th>
-                    <th class="p-3 text-center">Remaining Balance</th>
-                  </tr>
-                </thead>
-                <tbody id="empBalanceTableBody" class="divide-y divide-slate-100 text-sm">
-                  <tr><td colspan="4" class="p-4 text-center text-slate-400">Loading Balance...</td></tr>
-                </tbody>
-              </table>
+          <div id="empSheetModal" class="hidden fixed inset-0 bg-slate-900/60 z-[90] flex items-center justify-center p-4" onclick="if(event.target===this)closeEmpSheet()">
+            <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[88vh] overflow-y-auto">
+              <div class="sticky top-0 bg-white z-10 px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                <h3 id="empSheetTitle" class="font-black text-sm text-slate-900"></h3>
+                <button onclick="closeEmpSheet()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700 !px-3 !py-1.5">✕ Close</button>
+              </div>
+              <div id="empSheetBody" class="p-4 space-y-3"></div>
             </div>
           </div>
         </section>
@@ -1327,7 +1294,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5BMdzZRC9Pd1ZFW1oTLjZXpnyEq-2N6cdUIOiBS1GrVW2m8Ml12wvOt0Mi-ZxperphQ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzq5v7GcegAfpnUOJB5RvH2Kri6MPZPQykeld1PlvyFfsZhyPv3U-Kac22aBUqC9gxglg/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1424,19 +1391,151 @@
       logout();
     }
 
+    /* ---------- offline: saved copy of the data + outbox of entries made without internet ---------- */
+    const IDB = (function () {
+      let p;
+      function db() { if (p) return p; p = new Promise((res, rej) => { try { const r = indexedDB.open('hserp', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); return p; }
+      return {
+        get: k => db().then(d => new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })).catch(() => undefined),
+        set: (k, v) => db().then(d => new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(true); t.onerror = () => rej(t.error); })).catch(() => false),
+        del: k => db().then(d => new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => res(true); t.onerror = () => rej(t.error); })).catch(() => false)
+      };
+    })();
+    const QUEUEABLE = ['consumption', 'request'];   // rider entries that may be made offline; everything else needs internet
+    function ownerId() { try { return (localStorage.getItem('erp_role') || '') + ':' + (localStorage.getItem('logged_id') || 'admin'); } catch (_e) { return ''; } }
+    function cacheKey() { return 'data:' + ownerId(); }
+    const isOffline = () => navigator.onLine === false;
+    const isOfflineSession = () => getToken() === 'offline';          // rider signed in without internet (saved password check)
+    const noNet = () => isOffline() || isOfflineSession();
+    /* offline sign-in: a salted PBKDF2 hash of the rider's password is kept on this phone after each online login */
+    const b64 = u8 => btoa(String.fromCharCode.apply(null, u8));
+    const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    async function pbk(pass, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 120000 }, k, 256)); }
+    async function saveOfflineAuth(username, pass, r) {
+      try {
+        if (!(window.crypto && crypto.subtle) || !r || r.role !== 'employee') return;
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const rec = { salt: b64(salt), hash: b64(await pbk(pass, salt)), id: String(r.id), name: r.name, region: r.region };
+        await IDB.set('auth:' + username.toLowerCase(), rec);
+        await IDB.set('auth:' + String(r.id).toLowerCase(), rec);
+      } catch (_e) {}
+    }
+    async function offlineLogin(username, pass) {
+      showLoader("Checking saved login...");
+      let rec = null, ok = false;
+      try { rec = await IDB.get('auth:' + username.toLowerCase()); if (rec) { const h = await pbk(pass, unb64(rec.salt)); ok = b64(h) === rec.hash; } } catch (_e) {}
+      hideLoader();
+      if (!rec) { showLoginError("You are offline and this ID has not signed in on this phone before. Connect to the internet and sign in once."); return; }
+      if (!ok) { showLoginError("Invalid Username Or Password!"); return; }
+      startSession({ role: 'employee', token: 'offline', id: rec.id, name: rec.name, region: rec.region, deviceStatus: 'active' });
+    }
+    function offlineErr(err) { return isOffline() || err instanceof TypeError || (err && err.name === 'AbortError'); }
+    async function patchCacheWithEntry(p) {
+      try {
+        const c = await IDB.get(cacheKey()); if (!c || !c.data) return; const d = c.data;
+        const build = (arr, kind) => {
+          const h = (arr && arr[0]) || []; const row = [];
+          h.forEach((name, i) => {
+            const n = String(name || '').trim().toLowerCase();
+            if (n === 'req id') row.push('PENDING-' + String(Date.now()).slice(-6));
+            else if (n === 'date') row.push(p.date);
+            else if (n === 'region') row.push(p.region);
+            else if (n === 'emp id') row.push(p.empId);
+            else if (n === 'emp name') row.push(p.empName);
+            else if (n === 'case no') row.push(p.caseNumber || '');
+            else if (n === 'status') row.push('Open');
+            else if (n === 'handler' || n === 'remarks' || n === 'closed date') row.push('');
+            else row.push(Number((p.items || {})[norm(name)]) || 0);
+          });
+          return row;
+        };
+        if (p.type === 'consumption') { d.consumed = d.consumed || []; if (d.consumed.length) d.consumed.push(build(d.consumed)); }
+        else if (p.type === 'request') { d.requests = d.requests || []; if (d.requests.length) d.requests.push(build(d.requests)); }
+        await IDB.set(cacheKey(), c);
+      } catch (_e) {}
+    }
+    async function queueOrFail(payload, opts) {
+      if (QUEUEABLE.indexOf(payload.type) >= 0 && !(opts && opts.strict)) {
+        const q = (await IDB.get('outbox')) || [];
+        const copy = JSON.parse(JSON.stringify(payload)); delete copy.token;
+        q.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), owner: ownerId(), tok: (getToken() && getToken() !== 'offline') ? getToken() : '', payload: copy, at: Date.now() });
+        await IDB.set('outbox', q);
+        await patchCacheWithEntry(copy);
+        netUI();
+        return { status: 'success', queued: true };
+      }
+      throw new Error("You are offline. This action needs internet — please try again when you are connected.");
+    }
+    let flushing = false;
+    async function flushOutbox() {
+      if (flushing || isOffline()) return 0;
+      flushing = true; let sent = 0; const failed = [];
+      try {
+        const q = (await IDB.get('outbox')) || []; if (!q.length) return 0;
+        const me = ownerId(), rest = []; let stop = false;
+        const post = async (it, tok) => { const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, it.payload, { token: tok })), redirect: 'follow' }); return JSON.parse(await res.text()); };
+        for (const it of q) {
+          const cur = (it.owner === me && getToken() && getToken() !== 'offline') ? getToken() : '';
+          if (stop || !(it.tok || cur)) { rest.push(it); continue; }   // no valid session for it yet: it waits for that rider's next online sign-in
+          try {
+            let d = await post(it, it.tok || cur);
+            if (d && d.code === 'AUTH' && cur && cur !== it.tok) d = await post(it, cur);
+            if (d && d.code === 'AUTH') rest.push(it);
+            else if (d && d.status === 'success') sent++;
+            else failed.push((d && d.message) || 'Rejected by server');   // server refused it: drop it rather than retry forever
+          } catch (_e) { rest.push(it); stop = true; }
+        }
+        await IDB.set('outbox', rest);
+      } finally { flushing = false; }
+      if (sent) toast('✅ ' + sent + ' offline ' + (sent === 1 ? 'entry' : 'entries') + ' uploaded to the server');
+      if (failed.length) alert('⚠️ ' + failed.length + ' offline entry could not be saved by the server:\n' + failed.join('\n'));
+      netUI();
+      return sent;
+    }
+    async function netUI() {
+      let pill = document.getElementById('netPill');
+      if (!pill) { pill = document.createElement('div'); pill.id = 'netPill'; pill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--hh,56px) + 8px);z-index:70;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);display:none;max-width:92vw;text-align:center'; document.body.appendChild(pill); }
+      const q = ((await IDB.get('outbox')) || []).filter(x => x.owner === ownerId()), n = q.length;
+      const off = isOffline() || window.__offline;
+      const onLogin = !document.getElementById('loginScreen').classList.contains('hidden');
+      pill.onclick = null; pill.style.cursor = '';
+      if (off) { pill.style.background = '#ff9500'; pill.textContent = onLogin ? '📴 Offline — you can sign in with your last used password' + (n ? ' • ' + n + ' entries waiting' : '') : '📴 Offline — showing saved data' + (window.__offlineAt ? ' (' + new Date(window.__offlineAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + (n ? ' • ' + n + ' waiting to upload' : ''); pill.style.display = 'block'; }
+      else if (isOfflineSession() && !onLogin) { pill.style.background = '#007aff'; pill.textContent = '🌐 Internet is back — tap here to sign in again and upload' + (n ? ' ' + n + ' entr' + (n === 1 ? 'y' : 'ies') : ''); pill.style.cursor = 'pointer'; pill.onclick = () => logout(); pill.style.display = 'block'; }
+      else if (n && !onLogin) { pill.style.background = '#007aff'; pill.textContent = '⬆ ' + n + ' entr' + (n === 1 ? 'y' : 'ies') + ' waiting to upload…'; pill.style.display = 'block'; }
+      else pill.style.display = 'none';
+    }
+    window.addEventListener('online', async () => { window.__offline = false; await flushOutbox(); if (!isOfflineSession() && document.getElementById('mainApp') && !document.getElementById('mainApp').classList.contains('hidden')) loadData(false); netUI(); });
+    window.addEventListener('load', () => { setTimeout(() => { if (!isOffline()) flushOutbox().catch(() => {}); netUI(); }, 1500); });
+    window.addEventListener('offline', () => { netUI(); });
+
     /* ---------- API ---------- */
     async function apiGet() {
-      const res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow" });
-      const data = await res.json();
-      if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
-      if (data && data.status === "error") throw new Error(data.message || "Server error");
-      return data;
+      const key = cacheKey();
+      try {
+        if (noNet()) throw new TypeError('offline');
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+        let res; try { res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow", signal: ctl.signal }); } finally { clearTimeout(tm); }
+        const data = await res.json();
+        if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
+        if (data && data.status === "error") throw new Error(data.message || "Server error");
+        window.__offline = false;
+        IDB.set(key, { at: Date.now(), data });
+        return data;
+      } catch (err) {
+        if (offlineErr(err)) {
+          const c = await IDB.get(key);
+          if (c && c.data) { window.__offline = true; window.__offlineAt = c.at; return JSON.parse(JSON.stringify(c.data)); }
+          throw new Error("No internet and no saved data on this phone yet. Connect once to download your data.");
+        }
+        throw err;
+      }
     }
     // Throws on server-reported errors. opts.strict = never use the unconfirmed no-cors retry (OTP / registration).
     async function apiPost(payload, opts) {
       opts = opts || {};
       if (!payload.token) payload.token = getToken();
       const body = JSON.stringify(payload);
+      if (noNet()) return await queueOrFail(payload, opts);
       try {
         const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow" });
         const text = await res.text();
@@ -1450,13 +1549,14 @@
         if (err instanceof TypeError) {
           if (opts.strict) throw new Error("Could not reach the server (network). Please check your internet connection.");
           try { await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body }); }
-          catch (_e2) { throw new Error("Could not reach the server (network). Please check your internet connection."); }
+          catch (_e2) { return await queueOrFail(payload, opts); }
           return { status: "success", opaque: true };
         }
         throw err;
       }
     }
     function savedMsg(res, okMsg) {
+      if (res && res.queued) return "📴 Offline — saved on this phone. It will upload automatically when internet returns.";
       return (res && res.opaque) ? "⚠️ ریکویسٹ بھیج دی گئی ہے مگر سرور کی تصدیق نہیں ملی۔ براہ کرم Sync Now دبا کر چیک کریں۔" : okMsg;
     }
 
@@ -1742,12 +1842,14 @@
       const pass = document.getElementById('loginPassword').value.trim();
       if (!username || !pass) { alert("Please Enter Username And Password."); return; }
 
+      if (isOffline()) { await offlineLogin(username, pass); return; }
       showLoader("Verifying Credentials...");
       let result = null;
       try {
         result = await postRaw({ type: "login", username, password: pass, deviceId: getDeviceId(), deviceInfo: deviceInfoStr() });
       } catch (e) {
         hideLoader();
+        if (offlineErr(e)) { await offlineLogin(username, pass); return; }
         alert("Login Error: could not reach the server.\n\nPlease check your internet connection and that the Apps Script deployment has 'Who has access: Anyone'.");
         return;
       }
@@ -1764,15 +1866,18 @@
           document.getElementById('loginOtp').focus();
           return;
         }
+        if (result.role === 'employee') await saveOfflineAuth(username, pass, result);
         startSession(result); return;
       }
       showLoginError((result && result.code && result.code !== "BAD_CREDENTIALS" && result.message) ? result.message : "Invalid Username Or Password!");
     }
 
-    function logout() {
+    async function logout() {
+      let keep = false;
+      try { const me = ownerId(); keep = ((await IDB.get('outbox')) || []).some(x => x.owner === me && x.tok); } catch (_e) {}
       try {
         const t = getToken();
-        if (t) fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "logout", token: t }), keepalive: true }).catch(() => {});
+        if (t && t !== 'offline' && !keep && !isOffline()) fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "logout", token: t }), keepalive: true }).catch(() => {});
       } catch (_e) {}
       ['erp_role', 'erp_token', 'erp_must', 'logged_id', 'logged_name', 'logged_reg'].forEach(k => localStorage.removeItem(k));
       try { sessionStorage.removeItem('low_ack'); } catch (_e) {}
@@ -1889,6 +1994,7 @@
 
     /* ---------- data load ---------- */
     async function loadData(showBlockingLoader = false) {
+      if (!showBlockingLoader && noNet() && window.__loadedOnce) { netUI(); return; }
       if (isSyncing) { pendingSync = true; return; }
       isSyncing = true; pendingSync = false;
       const syncEl = document.getElementById('syncStatus');
@@ -1896,6 +2002,7 @@
       else if (syncEl) syncEl.innerHTML = `<span class="text-sky-600 font-bold">⏳ Refreshing live records...</span>`;
 
       try {
+        if (!noNet()) { try { await flushOutbox(); } catch (_e) {} }
         const data = await apiGet();
         rawEmployees = data.employees || [];
         rawIssued = data.issued || [];
@@ -1976,14 +2083,15 @@
           renderEmployeePortalView();
         }
         lastSyncAt = new Date();
-        if (syncEl) syncEl.innerText = "Live Synced • " + lastSyncAt.toLocaleTimeString();
+        window.__loadedOnce = true;
+        if (syncEl) syncEl.innerText = window.__offline ? "📴 Offline • saved data" : "Live Synced • " + lastSyncAt.toLocaleTimeString();
         updateLiveBadge();
       } catch (e) {
         console.error(e);
         if (syncEl) syncEl.innerText = "Sync Warning! " + (e && e.message ? e.message : "");
       } finally {
         if (showBlockingLoader) hideLoader();
-        isSyncing = false;
+        isSyncing = false; netUI();
         if (pendingSync) { pendingSync = false; setTimeout(() => loadData(false), 150); }
       }
     }
@@ -2863,6 +2971,7 @@
       try {
         const res = await apiPost({ type: "update_password", empId, newPassword: newPass });
         hideLoader();
+        try { IDB.del('auth:' + String(empId).toLowerCase()); } catch (_e) {}
         alert(savedMsg(res, "✅ پاسورڈ کامیابی سے اپ ڈیٹ ہو گیا!"));
         closePasswordModal();
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
@@ -4916,82 +5025,83 @@
       box.classList.remove('hidden');
     }
 
-    let empRangeDays = "30";
-    function setEmpRange(v) { empRangeDays = v; renderEmpCharts(); }
-    function renderEmpCharts() {
-      const id = localStorage.getItem('logged_id'); if (!document.getElementById('empKpis')) return;
-      document.getElementById('empRangeChips').innerHTML = [["7", "7 Days"], ["30", "30 Days"], ["90", "90 Days"], ["all", "All Time"]].map(c => `<button onclick="setEmpRange('${c[0]}')" class="rchip ${empRangeDays === c[0] ? 'on' : ''}">${c[1]}</button>`).join("");
+    let empRangeDays = "30", empSheet = "";
+    function setEmpRange(v) { empRangeDays = v; renderEmployeePortalView(); }
+    function openEmpSheet(k) { empSheet = k; document.getElementById('empSheetModal').classList.remove('hidden'); renderEmpSheet(); }
+    function closeEmpSheet() { empSheet = ""; const m = document.getElementById('empSheetModal'); if (m) m.classList.add('hidden'); }
+    const empRangeLabel = () => empRangeDays === 'all' ? 'all time' : 'last ' + empRangeDays + ' days';
+    function empStats() {
+      const id = localStorage.getItem('logged_id');
       const all = empRangeDays === 'all', from = all ? "" : toISODate(addDays(new Date(), -(Number(empRangeDays) - 1))), to = all ? "" : todayISO();
       const cats = new Set(allCategories);
       const iss = evRows(rawIssued, 4, { from, to, id, cats }), con = evRows(rawConsumed, 5, { from, to, id, cats });
-      const aIss = evRows(rawIssued, 4, { id, cats }), aCon = evRows(rawConsumed, 5, { id, cats });
-      const B = makeBuckets(from, to, iss.concat(con).map(e => e.date));
       const ib = itemBreakdown(iss, con);
-      const topT = ib.slice().sort((a, b) => b.i - a.i)[0], topU = ib.slice().sort((a, b) => b.c - a.c)[0];
-      document.getElementById('empKpis').innerHTML =
-        tile2("Taken (issued)", sumBy(iss, e => e.total), `All time: ${sumBy(aIss, e => e.total)}`, "#4f46e5") +
-        tile2("Used (consumed)", sumBy(con, e => e.total), `All time: ${sumBy(aCon, e => e.total)}`, "#d97706") +
-        tile2("Most taken item", topT && topT.i ? esc(toTitleCase(topT.k)) : "—", topT && topT.i ? `${topT.i} taken` : "no data", "#15803d").replace('text-2xl', 'text-base') +
-        tile2("Most used item", topU && topU.c ? esc(toTitleCase(topU.k)) : "—", topU && topU.c ? `${topU.c} used` : "no data", "#c2410c").replace('text-2xl', 'text-base');
-      try { const f30 = toISODate(addDays(new Date(), -29)), t = todayISO(); renderEmpInsights(id, evRows(rawIssued, 4, { from: f30, to: t, id, cats }), evRows(rawConsumed, 5, { from: f30, to: t, id, cats }), aIss, aCon); } catch (e) { console.error('empInsights', e); }
-      drawSeries('empTrend', B, [{ name: "Taken", color: "#4f46e5", vals: bucketSum(B, iss, e => e.total) }, { name: "Used", color: "#d97706", vals: bucketSum(B, con, e => e.total) }], 'line');
-      const mx = Math.max(1, ...ib.map(x => Math.max(x.i, x.c)));
-      document.getElementById('empItemBars').innerHTML = ib.length ? `<div class="max-h-[300px] overflow-y-auto space-y-2">` + ib.map((x, i) => `<div class="flex items-center gap-2" data-tip="${esc(toTitleCase(x.k) + '\nTaken: ' + x.i + '\nUsed: ' + x.c)}"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-28 sm:w-40 truncate text-xs font-semibold">${T(x.k)}</div><div class="flex-1 space-y-1"><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.i ? Math.max(2, x.i / mx * 100) : 0}%;background:#4f46e5"></div></div><div class="bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${x.c ? Math.max(2, x.c / mx * 100) : 0}%;background:#d97706"></div></div></div><span class="w-16 text-right text-[11px] font-black"><span class="text-indigo-700">${x.i}</span> / <span class="text-amber-700">${x.c}</span></span></div>`).join("") + `</div>` : `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`;
+      const mine = computeRiderSummary()[id];
+      const bal = fieldCategories.map(cat => { const d = mine && mine.items[cat] ? mine.items[cat] : { issued: 0, used: 0 }; return { cat, issued: d.issued, used: d.used, bal: d.issued - d.used }; });
+      return { id, iss, con, ib, bal, takenTot: sumBy(iss, e => e.total), usedTot: sumBy(con, e => e.total) };
+    }
+    function empReqState() {
+      const id = localStorage.getItem('logged_id');
+      const reqs = allRequests().filter(r => r.empId === id);
+      const seen = JSON.parse(localStorage.getItem('seen_req_notifs_' + id) || '[]');
+      const closedF = r => r.status === "Resolved" || r.status === "Cancelled";
+      return { reqs, seen, closedF, unseen: reqs.filter(r => closedF(r) && !seen.includes(r.reqId)).length, open: reqs.filter(r => !closedF(r)).length };
+    }
+    function empReqCard(r, seen, closedF) {
+      const itemBadges = Object.keys(r.itemsObj).map(k => `<span class="bg-white text-slate-700 px-2 py-0.5 rounded font-semibold border border-slate-200">${T(k)}: ${r.itemsObj[k]}</span>`).join(" ");
+      const pending = String(r.reqId).indexOf('PENDING') === 0;
+      let badge = "bg-amber-100 text-amber-800", label = T(r.status);
+      if (r.status === "Resolved") badge = "bg-emerald-100 text-emerald-800";
+      if (r.status === "Cancelled") badge = "bg-rose-100 text-rose-800";
+      if (pending) { badge = "bg-sky-100 text-sky-800"; label = "⏳ Waiting to upload"; }
+      const isNew = closedF(r) && !seen.includes(r.reqId), note = stripExp(r.remarks);
+      return `<div ${isNew ? `data-req="${esc(r.reqId)}" onclick="markNotifRead(this.dataset.req)"` : ''} class="p-3 rounded-xl border ${isNew ? 'border-amber-400 bg-amber-50 cursor-pointer' : 'border-slate-200 bg-slate-50/60'} space-y-1.5">
+        <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-slate-800">${pending ? 'New request' : esc(r.reqId)} <span class="text-slate-400 font-normal">• ${esc(r.date)}</span>${isNew ? ' <span class="ml-1 text-[10px] font-black text-rose-600">● NEW</span>' : ''}</div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${badge}">${label}</span></div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">${itemBadges}</div>
+        ${note ? `<div class="text-[11px] text-slate-600 italic">Admin: ${esc(note)}</div>` : ``}
+      </div>`;
+    }
+    function empRankHtml(list, key, color) {
+      const rows = list.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]);
+      if (!rows.length) return `<p class="text-sm text-slate-400 py-6 text-center">No data in this period.</p>`;
+      const mx = rows[0][key] || 1;
+      return `<div class="space-y-2">` + rows.map((x, i) => `<div class="flex items-center gap-2"><span class="w-5 text-[11px] text-slate-400 font-bold text-right">${i + 1}</span><div class="w-32 sm:w-40 truncate text-xs font-semibold text-slate-700">${T(x.k)}</div><div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="h-full" style="width:${Math.max(3, x[key] / mx * 100)}%;background:${color}"></div></div><span class="w-10 text-right text-xs font-black" style="color:${color}">${x[key]}</span></div>`).join("") + `</div>`;
+    }
+    function renderEmpSheet() {
+      if (!empSheet) return;
+      const t = document.getElementById('empSheetTitle'), body = document.getElementById('empSheetBody');
+      const chips = `<div class="flex flex-wrap gap-1">` + [["7", "7 Days"], ["30", "30 Days"], ["90", "90 Days"], ["all", "All Time"]].map(c => `<button onclick="setEmpRange('${c[0]}')" class="rchip ${empRangeDays === c[0] ? 'on' : ''}">${c[1]}</button>`).join("") + `</div>`;
+      if (empSheet === 'req') {
+        const R = empReqState(); t.innerText = "📑 My Requests";
+        const open = R.reqs.filter(r => !R.closedF(r)).reverse();
+        const closed = R.reqs.filter(R.closedF).reverse().sort((a, b) => (R.seen.includes(a.reqId) ? 1 : 0) - (R.seen.includes(b.reqId) ? 1 : 0));
+        body.innerHTML = (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
+          (R.reqs.length ? open.concat(closed).map(r => empReqCard(r, R.seen, R.closedF)).join("") : `<p class="text-sm text-slate-400 py-6 text-center">You have not made any stock request yet.<br>Tap “Request New Stock” above.</p>`);
+      } else if (empSheet === 'taken' || empSheet === 'used') {
+        const S = empStats(), tk = empSheet === 'taken';
+        t.innerText = tk ? "📥 Taken (issued to me) — by item" : "📤 Used (consumed) — by item";
+        body.innerHTML = chips + `<p class="text-xs text-slate-500 font-semibold">${tk ? 'Total taken' : 'Total used'} in ${empRangeLabel()}: <b style="color:${tk ? '#4f46e5' : '#d97706'}">${tk ? S.takenTot : S.usedTot}</b> • most first</p>` + empRankHtml(S.ib, tk ? 'i' : 'c', tk ? '#4f46e5' : '#d97706');
+      } else if (empSheet === 'bal') {
+        const S = empStats(); t.innerText = "📦 Current Stock Balance";
+        body.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Item</th><th class="p-2.5 text-center">Issued</th><th class="p-2.5 text-center">Used</th><th class="p-2.5 text-center">Balance</th></tr></thead><tbody class="divide-y divide-slate-100 text-sm">` +
+          S.bal.map(r => `<tr><td class="p-2.5 font-bold text-slate-700">${T(r.cat)}</td><td class="p-2.5 text-center text-sky-600 font-semibold">${r.issued}</td><td class="p-2.5 text-center text-amber-600 font-semibold">${r.used}</td><td class="p-2.5 text-center font-bold ${r.bal < 0 ? 'text-rose-600' : 'text-slate-900'}">${r.bal}</td></tr>`).join("") + `</tbody></table><p class="text-[11px] text-slate-400">All-time totals.</p>`;
+      }
     }
     function renderEmployeePortalView() {
       applyDeviceStatus();
-      renderEmpCharts();
       { const h = new Date().getHours(), g = document.getElementById('empGreet'); if (g) g.innerText = h < 12 ? 'GOOD MORNING' : h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING'; }
       renderEmpExpiryAlerts();
-      const empId = localStorage.getItem('logged_id');
-      const parsedReqs = allRequests().filter(r => r.empId === empId);
-
-      const seenIds = JSON.parse(localStorage.getItem('seen_req_notifs_' + empId) || '[]');
-      const notifBox = document.getElementById('empNotificationBox');
-      const notifList = document.getElementById('empNotificationList');
-      const closedReqs = parsedReqs.filter(r => r.status === "Resolved" || r.status === "Cancelled");
-      const unseen = closedReqs.filter(r => !seenIds.includes(r.reqId));
-      const hist = closedReqs.filter(r => seenIds.includes(r.reqId)).reverse().slice(0, 30);
-      const nLine = r => `<span>Request <strong>${esc(r.reqId)}</strong>: <span class="${r.status === "Resolved" ? "text-emerald-700" : "text-rose-700"} font-bold">${T(r.status)}</span> — ${esc(stripExp(r.remarks) || "Processed By Admin")}</span>`;
-      notifBox.classList.toggle('hidden', closedReqs.length === 0);
-      document.getElementById('empNotifBadge').innerText = unseen.length;
-      document.getElementById('empNotifBadge').classList.toggle('hidden', unseen.length === 0);
-      notifList.innerHTML = unseen.length ? unseen.map(r => `<div class="p-2 bg-white rounded-xl border border-amber-200 flex flex-wrap justify-between items-center gap-2">${nLine(r)}<button data-req="${esc(r.reqId)}" onclick="markNotifRead(this.dataset.req)" class="ibtn bg-amber-100 hover:bg-amber-200 text-amber-900">✔ Read</button></div>`).join("") : `<p class="text-slate-400">No new notifications.</p>`;
-      document.getElementById('empNotifHistory').innerHTML = hist.length ? hist.map(r => `<div class="px-2 py-1 bg-white/70 rounded-lg border border-slate-200">${nLine(r)}</div>`).join("") : `<p class="text-slate-400">Nothing read yet.</p>`;
-
-      const empReqBox = document.getElementById('empRequestsHistoryBox');
-      if (parsedReqs.length === 0) empReqBox.innerHTML = `<p class="text-xs text-slate-400">You Have Not Submitted Any Stock Requests Yet.</p>`;
-      else {
-        empReqBox.innerHTML = parsedReqs.slice().reverse().map(r => {
-          const itemBadges = Object.keys(r.itemsObj).map(k => `<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold">${T(k)}: ${r.itemsObj[k]}</span>`).join(" ");
-          let statusBadge = "bg-amber-100 text-amber-800";
-          if (r.status === "Resolved") statusBadge = "bg-emerald-100 text-emerald-800";
-          if (r.status === "Cancelled") statusBadge = "bg-rose-100 text-rose-800";
-          return `
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-wrap justify-between items-center gap-3">
-              <div class="space-y-1">
-                <div class="text-xs font-bold text-slate-800">${esc(r.reqId)} <span class="text-slate-400 font-normal">• ${esc(r.date)}</span></div>
-                <div class="flex flex-wrap gap-1.5 text-xs">${itemBadges}</div>
-                ${stripExp(r.remarks) ? `<div class="text-xs text-slate-600 italic">Admin Note: ${esc(stripExp(r.remarks))}</div>` : ``}
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-bold ${statusBadge}">${T(r.status)}</span>
-            </div>`;
-        }).join("");
-      }
-
-      const mine = computeRiderSummary()[empId];
-      const balTbody = document.getElementById('empBalanceTableBody');
-      balTbody.innerHTML = fieldCategories.map(cat => {
-        const d = mine && mine.items[cat] ? mine.items[cat] : { issued: 0, used: 0 };
-        const bal = d.issued - d.used;
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 font-bold text-slate-700">${T(cat)}</td>
-            <td class="p-3 text-center text-sky-600 font-semibold">${d.issued}</td>
-            <td class="p-3 text-center text-amber-600 font-semibold">${d.used}</td>
-            <td class="p-3 text-center font-bold ${bal < 0 ? 'text-rose-600' : 'text-slate-900'}">${bal}</td>
-          </tr>`;
-      }).join("");
+      const box = document.getElementById('empTiles'); if (!box) return;
+      const R = empReqState(), S = empStats();
+      const topT = S.ib.slice().sort((a, b) => b.i - a.i)[0], topU = S.ib.slice().sort((a, b) => b.c - a.c)[0];
+      const neg = S.bal.filter(r => r.bal < 0).length, totBal = S.bal.reduce((a, r) => a + r.bal, 0);
+      const tile = (k, color, icon, val, label, sub) => `<button onclick="openEmpSheet('${k}')" class="ktile text-left w-full block" style="border-left:4px solid ${color}"><div class="flex items-center justify-between"><div class="text-3xl font-black leading-none" style="color:${color}">${val}</div><span class="text-2xl">${icon}</span></div><div class="text-sm font-bold text-slate-800 mt-1.5">${label}</div><div class="text-[11px] text-slate-500">${sub}</div><div class="text-[11px] font-bold mt-1" style="color:${color}">Tap for details ›</div></button>`;
+      box.innerHTML =
+        tile('req', R.unseen ? '#e11d48' : (R.open ? '#d97706' : '#15803d'), '📑', R.open, 'My Requests (open)', (R.unseen ? `<b class="text-rose-600">${R.unseen} new reply</b> • ` : '') + R.reqs.length + ' total') +
+        tile('taken', '#4f46e5', '📥', S.takenTot, 'Taken (issued) • ' + empRangeLabel(), topT && topT.i ? 'Most: <b>' + esc(toTitleCase(topT.k)) + '</b> (' + topT.i + ')' : 'No data') +
+        tile('used', '#d97706', '📤', S.usedTot, 'Used (consumed) • ' + empRangeLabel(), topU && topU.c ? 'Most: <b>' + esc(toTitleCase(topU.k)) + '</b> (' + topU.c + ')' : 'No data') +
+        tile('bal', neg ? '#e11d48' : '#15803d', '📦', totBal, 'Current Stock Balance', S.bal.length + ' items' + (neg ? ` • <b class="text-rose-600">${neg} negative</b>` : ' • all OK'));
+      renderEmpSheet();
     }
 
     /* ---------- exports ---------- */
