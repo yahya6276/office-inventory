@@ -930,8 +930,8 @@
         </div>
         <div class="rounded-xl border-2 border-rose-200 p-3 space-y-3">
           <div class="text-xs font-black text-rose-700">BORROWED FROM</div>
-          <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee ID</label><input type="text" id="borrowFromId" inputmode="numeric" placeholder="Lender's employee ID" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
-          <div><label class="block text-xs font-bold text-slate-500 mb-1">Name</label><input type="text" id="borrowFromName" placeholder="Lender's name" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee ID <span id="borrowFromStatus" class="ml-1 text-[11px] font-bold"></span></label><input type="text" id="borrowFromId" inputmode="numeric" autocomplete="off" oninput="borrowLookup()" placeholder="Type the lender's employee ID" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Name</label><input type="text" id="borrowFromName" readonly placeholder="Appears automatically" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold"></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-500 mb-2">Stock Taken Details</label><div id="borrowItemsContainer" class="grid grid-cols-2 gap-3"></div></div>
         <button id="borrowSubBtn" onclick="submitBorrow()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Send Borrow Request</button>
@@ -1317,7 +1317,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxuQDeinMMGJXGriB0lee0gPYCpbvBP7_jXdv-Qwu2vDYAfyzVdXlj1K7xTyzGETRPRow/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzq5v7GcegAfpnUOJB5RvH2Kri6MPZPQykeld1PlvyFfsZhyPv3U-Kac22aBUqC9gxglg/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1335,7 +1335,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -1463,65 +1463,82 @@
       startSession({ role: 'employee', token: 'offline', id: rec.id, name: rec.name, region: rec.region, deviceStatus: 'active' });
     }
     function offlineErr(err) { return isOffline() || err instanceof TypeError || (err && err.name === 'AbortError'); }
-    async function patchCacheWithEntry(p) {
-      try {
-        const c = await IDB.get(cacheKey()); if (!c || !c.data) return; const d = c.data;
-        const build = (arr, kind) => {
-          const h = (arr && arr[0]) || []; const row = [];
-          h.forEach((name, i) => {
-            const n = String(name || '').trim().toLowerCase();
-            if (n === 'req id') row.push('PENDING-' + String(Date.now()).slice(-6));
-            else if (n === 'date') row.push(p.date);
-            else if (n === 'region') row.push(p.region);
-            else if (n === 'emp id') row.push(p.empId);
-            else if (n === 'emp name') row.push(p.empName);
-            else if (n === 'case no') row.push(p.caseNumber || '');
-            else if (n === 'status') row.push('Open');
-            else if (n === 'handler' || n === 'remarks' || n === 'closed date') row.push('');
-            else row.push(Number((p.items || {})[norm(name)]) || 0);
-          });
-          return row;
-        };
-        if (p.type === 'consumption') { d.consumed = d.consumed || []; if (d.consumed.length) d.consumed.push(build(d.consumed)); }
-        else if (p.type === 'request') { d.requests = d.requests || []; if (d.requests.length) d.requests.push(build(d.requests)); }
-        await IDB.set(cacheKey(), c);
-      } catch (_e) {}
+    function entryRow(arr, p, tag) {   // a row for the rider's own screen, built from the sheet's header
+      const h = (arr && arr[0]) || [], row = [];
+      h.forEach(name => {
+        const n = String(name || '').trim().toLowerCase();
+        if (n === 'req id') row.push('PENDING-' + tag);
+        else if (n === 'date') row.push(p.date);
+        else if (n === 'region') row.push(p.region);
+        else if (n === 'emp id') row.push(p.empId);
+        else if (n === 'emp name') row.push(p.empName);
+        else if (n === 'case no' || n === 'case number') row.push(p.caseNumber || '');
+        else if (n === 'status') row.push('Open');
+        else if (n === 'handler' || n === 'remarks' || n === 'closed date') row.push('');
+        else row.push(Number((p.items || {})[norm(name)]) || 0);
+      });
+      return row;
+    }
+    let qChain = Promise.resolve();
+    const withQ = fn => { const r = qChain.then(fn, fn); qChain = r.catch(() => {}); return r; };   // one outbox change at a time
+    let appliedPending = new Set();
+    async function applyPendingToRaw() {   // entries not yet on the server still show on the rider's own screen
+      const me = ownerId(), q = ((await IDB.get('outbox')) || []).filter(x => x.owner === me);
+      q.forEach(it => {
+        if (appliedPending.has(it.id)) return;
+        const p = it.payload;
+        if (p.type === 'consumption' && rawConsumed.length) { rawConsumed.push(entryRow(rawConsumed, p, it.id.slice(-5))); appliedPending.add(it.id); }
+        else if (p.type === 'request' && rawRequests.length) { rawRequests.push(entryRow(rawRequests, p, it.id.slice(-5))); appliedPending.add(it.id); }
+      });
     }
     async function queueOrFail(payload, opts) {
       if (QUEUEABLE.indexOf(payload.type) >= 0 && !(opts && opts.strict)) {
-        const q = (await IDB.get('outbox')) || [];
         const copy = JSON.parse(JSON.stringify(payload)); delete copy.token;
-        q.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), owner: ownerId(), tok: (getToken() && getToken() !== 'offline') ? getToken() : '', payload: copy, at: Date.now() });
-        await IDB.set('outbox', q);
-        await patchCacheWithEntry(copy);
+        const id = Date.now() + '-' + Math.random().toString(36).slice(2, 7), tok = (getToken() && getToken() !== 'offline') ? getToken() : '';
+        await withQ(async () => { const q = (await IDB.get('outbox')) || []; q.push({ id, owner: ownerId(), tok, payload: copy, at: Date.now() }); await IDB.set('outbox', q); });
+        if (flushing) flushAgain = true;
         netUI();
         return { status: 'success', queued: true };
       }
       throw new Error("You are offline. This action needs internet — please try again when you are connected.");
     }
-    let flushing = false;
+    async function submitQueued(payload) {   // rider entries: saved on the phone at once, sent in the background (fast; nothing is lost if the network drops)
+      const r = await queueOrFail(payload, {});
+      await applyPendingToRaw();
+      if (typeof renderEmployeePortalView === 'function') renderEmployeePortalView();
+      return r;
+    }
+    async function sendQueuedNow() {
+      if (isOfflineSession() && !isOffline()) await upgradeOfflineSession();
+      if (noNet()) { toast('📴 Saved on this phone — it uploads automatically when internet returns', 5000); return; }
+      await flushOutbox(); loadData(false);
+    }
+    let flushing = false, flushAgain = false;
     async function flushOutbox() {
       if (flushing || isOffline()) return 0;
-      flushing = true; let sent = 0; const failed = [];
+      flushing = true; let sent = 0; const failed = [], doneIds = [], refs = [];
       try {
         const q = (await IDB.get('outbox')) || []; if (!q.length) return 0;
-        const me = ownerId(), rest = []; let stop = false;
-        const post = async (it, tok) => { const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, it.payload, { token: tok })), redirect: 'follow' }); return JSON.parse(await res.text()); };
+        const me = ownerId(); let stop = false;
+        const post = async (it, tok) => { const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, it.payload, { token: tok, clientId: it.id })), redirect: 'follow' }); return JSON.parse(await res.text()); };
         for (const it of q) {
           const cur = (it.owner === me && getToken() && getToken() !== 'offline') ? getToken() : '';
-          if (stop || !(it.tok || cur)) { rest.push(it); continue; }   // no valid session for it yet: it waits for that rider's next online sign-in
+          if (stop || !(it.tok || cur)) continue;   // no valid session for it yet: it waits for that rider's next online sign-in
           try {
             let d = await post(it, it.tok || cur);
             if (d && d.code === 'AUTH' && cur && cur !== it.tok) d = await post(it, cur);
-            if (d && d.code === 'AUTH') rest.push(it);
-            else if (d && d.status === 'success') sent++;
-            else failed.push((d && d.message) || 'Rejected by server');   // server refused it: drop it rather than retry forever
-          } catch (_e) { rest.push(it); stop = true; }
+            if (d && d.code === 'AUTH') { /* stays in the outbox */ }
+            else if (d && d.status === 'success') { sent++; doneIds.push(it.id); if (d.reqId) refs.push(d.reqId); }
+            else { failed.push((d && d.message) || 'Rejected by server'); doneIds.push(it.id); }   // server refused it: drop it rather than retry forever
+          } catch (_e) { stop = true; }
         }
-        await IDB.set('outbox', rest);
-      } finally { flushing = false; }
-      if (sent) toast('✅ ' + sent + ' offline ' + (sent === 1 ? 'entry' : 'entries') + ' uploaded to the server');
-      if (failed.length) alert('⚠️ ' + failed.length + ' offline entry could not be saved by the server:\n' + failed.join('\n'));
+        if (doneIds.length) await withQ(async () => { const cur2 = (await IDB.get('outbox')) || []; await IDB.set('outbox', cur2.filter(x => doneIds.indexOf(x.id) < 0)); });
+      } finally {
+        flushing = false;
+        if (flushAgain) { flushAgain = false; setTimeout(() => { flushOutbox().then(n => { if (n) loadData(false); }); }, 0); }
+      }
+      if (sent) toast('✅ ' + (sent === 1 && refs.length ? 'Sent • ' + refs[0] : sent + ' ' + (sent === 1 ? 'entry' : 'entries') + ' sent to the server'));
+      if (failed.length) alert('⚠️ ' + failed.length + ' entry could not be saved by the server:\n' + failed.join('\n'));
       netUI();
       return sent;
     }
@@ -1544,6 +1561,11 @@
     /* ---------- API ---------- */
     async function apiGet() {
       const key = cacheKey();
+      if (window.__useCacheOnce) {   // first screen straight from the saved copy; fresh data follows in the background
+        window.__useCacheOnce = false;
+        const c0 = await IDB.get(key);
+        if (c0 && c0.data) { window.__cacheFirst = true; return JSON.parse(JSON.stringify(c0.data)); }
+      }
       try {
         if (noNet()) throw new TypeError('offline');
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
@@ -1551,7 +1573,7 @@
         const data = await res.json();
         if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
         if (data && data.status === "error") throw new Error(data.message || "Server error");
-        window.__offline = false;
+        window.__offline = false; window.__stamp = data.stamp;
         IDB.set(key, { at: Date.now(), data });
         return data;
       } catch (err) {
@@ -1987,7 +2009,18 @@
       else if (tab === 'expiry') renderExpiryTab();
       else renderRawTables();
     }
-    function switchTab(tab) { showTab(tab); loadData(false); }
+    function refreshAfterWrite() { try { hideLoader(); } catch (_e) {} loadData(false); }   // the screen is free at once; fresh data arrives a moment later
+    async function refreshIfChanged() {   // light "did anything change?" check; the full data is only fetched when it did
+      if (noNet() || isSyncing) return;
+      try {
+        const r = await fetch(SCRIPT_URL + "?ping=1&token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { redirect: "follow" });
+        const d = await r.json();
+        if (!d || d.status !== 'success') return;
+        if (d.stamp === undefined) { window.__noPing = true; return; }   // older backend without the quick check
+        if (String(d.stamp) !== String(window.__stamp) || (lastSyncAt && Date.now() - lastSyncAt > 120000)) loadData(false);
+      } catch (_e) {}
+    }
+    function switchTab(tab) { showTab(tab); refreshIfChanged(); }
 
     /* ---------- request parsing ---------- */
     function parseRequestRow(row) {
@@ -2030,6 +2063,7 @@
     /* ---------- data load ---------- */
     async function loadData(showBlockingLoader = false) {
       if (isOfflineSession() && !isOffline()) await upgradeOfflineSession();
+      if (showBlockingLoader && !window.__loadedOnce && !window.__cacheTried) { window.__cacheTried = true; window.__useCacheOnce = true; }
       if (!showBlockingLoader && noNet() && window.__loadedOnce) { netUI(); return; }
       if (isSyncing) { pendingSync = true; return; }
       isSyncing = true; pendingSync = false;
@@ -2047,6 +2081,7 @@
         rawAdminConsumed = data.adminConsumed || [];
         rawRequests = data.requests || [];
         rawBorrows = data.borrows || [];
+        appliedPending = new Set(); try { await applyPendingToRaw(); } catch (_e) {}
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
         rawExpiry = data.expiry || [];
@@ -2129,6 +2164,7 @@
       } finally {
         if (showBlockingLoader) hideLoader();
         isSyncing = false; netUI();
+        if (window.__cacheFirst) { window.__cacheFirst = false; setTimeout(() => loadData(false), 30); }
         if (pendingSync) { pendingSync = false; setTimeout(() => loadData(false), 150); }
       }
     }
@@ -2368,7 +2404,7 @@
         const res = await apiPost({ type: "rename_item", oldName, newName });
         document.getElementById('renameNewItemInput').value = "";
         closeBulkDemandModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, `✅ نام '${newName}' کر دیا گیا ہے!`));
       } catch (e) {
         hideLoader();
@@ -2393,7 +2429,7 @@
         const res = await apiPost({ type: "bulk_demand_import", date: toISODate(new Date()), addedBy: toTitleCase(localStorage.getItem('logged_name') || 'Admin'), items: itemsObj, sin: (document.getElementById('bulkDemandSin').value || "").trim() });
         document.getElementById('bulkDemandText').value = "";
         closeBulkDemandModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "✅ بلک اسٹاک کامیابی سے شیٹ میں شامل ہو گیا ہے!"));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -2417,7 +2453,7 @@
       try {
         const res = await apiPost({ type: "admin_consumption", date, addedBy, items });
         closeAdminConsumptionModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "✅ Office Consumption Saved!"));
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
     }
@@ -2632,7 +2668,7 @@
       showLoader("Processing & Updating Sheet...");
       try {
         const res = await apiPost({ type: "process_request", reqId, action, approvedItems, expiryData, cancelledRemarks: remarks, handler: adminName });
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, action === "approve_all" ? "✅ Request Approved & Stock Issued Successfully!" : "✅ Request Cancelled!"));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -2661,7 +2697,7 @@
       try {
         const res = await apiPost({ type: "edit_request", reqId, items, remarks });
         closeEditRequestModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "✅ Request Updated In Google Sheet!"));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -2671,7 +2707,7 @@
       showLoader("Deleting Request From Sheet...");
       try {
         const res = await apiPost({ type: "delete_request", reqId });
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "🗑️ Request Deleted From Sheet!"));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -2721,7 +2757,7 @@
       try {
         const res = await apiPost({ type: originalId ? "edit_employee" : "add_employee", originalId, empId, empName, region, password, email, phone });
         closeEmployeeFormModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "✅ Rider Profile & Login Saved And Synced To Sheet!"));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -2791,7 +2827,7 @@
           const res = await apiPost({ type: "bulk_riders", riders });
           fileInput.value = "";
           closeBulkRiderModal();
-          await loadData(true);
+          refreshAfterWrite();
           alert(savedMsg(res, `✅ ${riders.length} Riders شیٹ میں اپ لوڈ ہو گئے!`));
         } catch (err) { hideLoader(); alert("❌ Excel Upload Error: " + (err.message || err)); }
       };
@@ -2900,7 +2936,7 @@
       if (!name || name === cur) return;
       if (norm(name) !== cat && allCategories.includes(norm(name))) { alert("یہ نام پہلے سے موجود ہے۔"); return; }
       showLoader("Renaming Item Across All Backend Sheets...");
-      try { await apiPost({ type: "rename_item", oldName: cat, newName: name }); await loadData(true); toast("✅ نام تبدیل ہو گیا"); }
+      try { await apiPost({ type: "rename_item", oldName: cat, newName: name }); refreshAfterWrite(); toast("✅ نام تبدیل ہو گیا"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     function toggleAllCatsCheckboxes(masterChk) { document.querySelectorAll('.cat-select-chk').forEach(chk => { chk.checked = masterChk.checked; }); }
@@ -2942,7 +2978,7 @@
       showLoader("Deleting Item From Sheets...");
       try {
         await apiPost({ type: "delete_item", name: cat });
-        await loadData(true);
+        refreshAfterWrite();
         toast(`🗑️ '${toTitleCase(cat)}' شیٹس سے حذف ہو گیا`);
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -2972,7 +3008,7 @@
         Object.keys(payload).forEach(k => { itemThresholds[k] = payload[k].min; itemMaxLimits[k] = payload[k].max; itemRoomMin[k] = payload[k].roomMin; });
         try { localStorage.setItem('erp_roomMin', JSON.stringify(itemRoomMin)); } catch (_e) {}
         renderLowStockBanner();
-        if (!opts.silent) await loadData(true);
+        if (!opts.silent) refreshAfterWrite();
         toast(opts.msg || "✅ Thresholds & Categories شیٹ میں محفوظ ہو گئے");
       } catch (e) { if (!opts.silent) hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -3190,7 +3226,7 @@
       showLoader("Saving...");
       try {
         await apiPost({ type: "borrow_action", borrowId: id, action: act }, { strict: true });
-        await loadData(true);
+        refreshAfterWrite();
         toast(act === 'approve' ? "✅ Approved — stock moved" : act === 'reject' ? "Rejected" : "Cancelled");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -3211,12 +3247,27 @@
       document.getElementById('borrowMyName').value = toTitleCase(localStorage.getItem('logged_name'));
       document.getElementById('borrowModal').classList.remove('hidden');
     }
+    let _brwT = null;
+    function borrowLookup() {
+      clearTimeout(_brwT);
+      const idEl = document.getElementById('borrowFromId'), nm = document.getElementById('borrowFromName'), st = document.getElementById('borrowFromStatus');
+      const id = idEl.value.trim(); nm.value = '';
+      if (!id) { st.innerHTML = ''; return; }
+      st.innerHTML = '<span class="text-slate-400">looking up…</span>';
+      _brwT = setTimeout(async () => {
+        try {
+          const r = await apiPost({ type: 'lookup_rider', lookupId: id }, { strict: true });
+          if (idEl.value.trim() !== id) return;
+          nm.value = toTitleCase(r.name); st.innerHTML = '<span class="text-emerald-600">✔ found</span>';
+        } catch (e) { if (idEl.value.trim() === id) st.innerHTML = '<span class="text-rose-600">' + esc(e.message || 'not found') + '</span>'; }
+      }, 400);
+    }
     function closeBorrowModal() { document.getElementById('borrowModal').classList.add('hidden'); }
     async function submitBorrow() {
       const btn = document.getElementById('borrowSubBtn'); btn.disabled = true;
       const date = document.getElementById('borrowDate').value, empId = document.getElementById('borrowMyId').value;
       const lenderId = document.getElementById('borrowFromId').value.trim(), lenderName = toTitleCase(document.getElementById('borrowFromName').value.trim());
-      if (!date || !lenderId || !lenderName) { alert("Date, lender Employee ID and Name are required."); btn.disabled = false; return; }
+      if (!date || !lenderId || !lenderName) { alert("Type a valid lender Employee ID — the name appears by itself once it is found."); btn.disabled = false; return; }
       if (lenderId.toLowerCase() === String(empId).toLowerCase()) { alert("You cannot borrow from yourself."); btn.disabled = false; return; }
       const items = {}; let n = 0;
       document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; if (v > 0 && !inp.disabled) { items[inp.dataset.item] = v; n++; } });
@@ -3226,8 +3277,8 @@
         const res = await apiPost({ type: "borrow", date, region: cleanRegion(localStorage.getItem('logged_reg')), empId, empName: toTitleCase(localStorage.getItem('logged_name')), lenderId, lenderName, items }, { strict: true });
         closeBorrowModal();
         document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { inp.value = 0; });
-        document.getElementById('borrowFromId').value = ''; document.getElementById('borrowFromName').value = '';
-        await loadData(true);
+        document.getElementById('borrowFromId').value = ''; document.getElementById('borrowFromName').value = ''; document.getElementById('borrowFromStatus').innerHTML = '';
+        refreshAfterWrite();
         alert(`✅ Sent to ${res.lenderName || lenderName} (${res.lenderId || lenderId}).\nRef: ${res.borrowId}\n\nWhen they approve, the stock moves automatically.`);
       } catch (err) { hideLoader(); alert("❌ " + err.message); }
       btn.disabled = false;
@@ -3292,7 +3343,7 @@
         document.getElementById('demandSin').value = ""; document.getElementById('demandLot').value = "";
         document.querySelectorAll('.demandExp-input').forEach(i => { i.value = ""; });
         closeDemandModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(savedMsg(res, "✅ Demand Stock Added!"));
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
     }
@@ -3316,13 +3367,12 @@
       if (!any) { alert("Please Enter Quantity For At Least One Item."); btn.disabled = false; return; }
       if (overBal && !confirm("⚠️ ان آئٹمز کا استعمال آپ کے بیلنس سے زیادہ ہے (بیلنس منفی ہو جائے گا):\n\n" + overBal + "\nکیا پھر بھی سبمٹ کریں؟")) { btn.disabled = false; return; }
 
-      showLoader("Submitting Consumption...");
       try {
-        const res = await apiPost({ type: "consumption", date, region, empId, empName, caseNumber, items });
+        await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, items });
         closeStaffModal();
         document.getElementById('modalCaseNum').value = "";
-        await loadData(true);
-        alert(savedMsg(res, "✅ Consumption Submitted!"));
+        toast("✅ Consumption saved — sending…");
+        sendQueuedNow();
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
       btn.disabled = false;
     }
@@ -3346,13 +3396,12 @@
       if (limitExceeded) { btn.disabled = false; return; }
       if (count === 0) { alert("Please Enter Quantity For At Least One Item."); btn.disabled = false; return; }
 
-      showLoader("Submitting Stock Request...");
       try {
-        const res = await apiPost({ type: "request", date, region, empId, empName, items });
+        await submitQueued({ type: "request", date, region, empId, empName, items });
         closeRequestModal();
         document.querySelectorAll('.reqItemsContainer-input').forEach(inp => { inp.value = 0; });
-        await loadData(true);
-        alert(savedMsg(res, "✅ Stock Request Submitted Successfully!"));
+        toast("✅ Request saved — sending…");
+        sendQueuedNow();
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
       btn.disabled = false;
     }
@@ -3404,7 +3453,7 @@
       showLoader("Updating Device Request...");
       try {
         await apiPost({ type: "device_decision", empId, decision });
-        await loadData(true);
+        refreshAfterWrite();
         alert(decision === 'approve' ? "✅ نئی ڈیوائس رجسٹر ہو گئی، پرانی ہٹ گئی۔" : "درخواست رد کر دی گئی۔");
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -3414,7 +3463,7 @@
       showLoader("Resetting Device...");
       try {
         await apiPost({ type: "reset_device", empId });
-        await loadData(true);
+        refreshAfterWrite();
         alert("✅ ڈیوائس ری سیٹ ہو گئی۔");
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
@@ -4270,10 +4319,13 @@
     /* ---------- live refresh ---------- */
     function anyModalOpen() { return MODAL_IDS.concat(['thresholdModal']).some(id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); }); }
     function liveTick() {
-      if (!liveOn || document.hidden || !isAdminRole() || anyModalOpen()) return;
-      const dash = document.getElementById('tab-dashboard');
-      if (!dash || dash.classList.contains('hidden')) return;     // other tabs hold half-filled forms; never re-render them behind the admin's back
-      loadData(false);
+      if (!liveOn || document.hidden || anyModalOpen() || noNet()) return;
+      if (isAdminRole()) {
+        const dash = document.getElementById('tab-dashboard');
+        if (!dash || dash.classList.contains('hidden')) return;     // other tabs hold half-filled forms; never re-render them behind the admin's back
+      } else if (!document.getElementById('employeeWelcome') || document.getElementById('employeeWelcome').classList.contains('hidden')) return;
+      if (window.__noPing) { if (!lastSyncAt || Date.now() - lastSyncAt > 30000) loadData(false); return; }
+      refreshIfChanged();
     }
     function updateLiveBadge() {
       const b = document.getElementById('liveBadge'); if (!b) return;
@@ -4286,7 +4338,7 @@
       updateLiveBadge();
     }
     try { liveOn = localStorage.getItem('erp_live') !== "0"; } catch (e) {}
-    if (!liveTimer) liveTimer = setInterval(liveTick, 30000);
+    if (!liveTimer) liveTimer = setInterval(liveTick, 10000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
 
     /* ---------- Excel report (any number of days) ---------- */
@@ -4471,19 +4523,19 @@
       showLoader("Saving Expiry...");
       try {
         if (expEdit.kind === 'batch') await apiPost({ type: "edit_batch", row: expEdit.row, fp: expEdit.fp, expiry: d, sin: document.getElementById('expEditSin').value.trim(), lot: document.getElementById('expEditLot').value.trim() });
-        else await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); await loadData(true); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
+        else await apiPost({ type: "edit_expiry", row: expEdit.row, fp: expEdit.fp, expiry: d }); closeExpiryEdit(); refreshAfterWrite(); toast("✅ Expiry اپ ڈیٹ ہو گئی"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     async function deleteExpiry(btn) {
       if (!confirm("یہ Expiry ریکارڈ ہمیشہ کے لیے ڈیلیٹ کریں؟")) return;
       showLoader("Deleting...");
-      try { await apiPost({ type: "delete_expiry", row: Number(btn.dataset.row), fp: btn.dataset.fp }); await loadData(true); toast("🗑️ ڈیلیٹ ہو گیا"); }
+      try { await apiPost({ type: "delete_expiry", row: Number(btn.dataset.row), fp: btn.dataset.fp }); refreshAfterWrite(); toast("🗑️ ڈیلیٹ ہو گیا"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     async function deleteBatch(btn) {
       if (!confirm("یہ Batch ریکارڈ ڈیلیٹ کریں؟ (Demand Room کا اسٹاک بیلنس تبدیل نہیں ہو گا، صرف SIN/Expiry کا ریکارڈ ہٹے گا)")) return;
       showLoader("Deleting...");
-      try { await apiPost({ type: "delete_batch", row: Number(btn.dataset.row), fp: btn.dataset.fp }); await loadData(true); toast("🗑️ ڈیلیٹ ہو گیا"); }
+      try { await apiPost({ type: "delete_batch", row: Number(btn.dataset.row), fp: btn.dataset.fp }); refreshAfterWrite(); toast("🗑️ ڈیلیٹ ہو گیا"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     function exportExpiryCSV() {
@@ -4604,7 +4656,7 @@
       showLoader(makeInactive ? "Deactivating Login..." : "Activating Login...");
       try {
         await apiPost({ type: "set_employee_status", empId, active: !makeInactive }, { strict: true });
-        await loadData(true);
+        refreshAfterWrite();
         toast(makeInactive ? "⛔ لاگ ان ڈی ایکٹیویٹ ہو گیا" : "✅ لاگ ان ایکٹیویٹ ہو گیا");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -4616,7 +4668,7 @@
       showLoader("Removing Rider Login...");
       try {
         await apiPost({ type: "delete_employee", empId }, { strict: true });
-        await loadData(true);
+        refreshAfterWrite();
         toast("🗑️ رائیڈر کا لاگ ان ہٹا دیا گیا");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -4637,7 +4689,7 @@
         await apiPost({ type: "update_password", empId: localStorage.getItem('logged_id'), newPassword: p1 }, { strict: true });
         localStorage.removeItem('erp_must');
         document.getElementById('forcePasswordModal').classList.add('hidden');
-        await loadData(true);
+        refreshAfterWrite();
         alert("✅ آپ کا نیا پاسورڈ محفوظ ہو گیا۔ اگلی بار اسی سے لاگ ان کریں۔");
       } catch (e) { hideLoader(); boxMsg('forceMsg', "❌ " + e.message, false); }
     }
@@ -4959,7 +5011,7 @@
       try {
         const res = await apiPost({ type: bulkRec.kind === 'issued' ? "bulk_issued_import" : "bulk_consumed_import", rows: bulkRec.rows }, { strict: true });
         closeBulkRecordModal();
-        await loadData(true);
+        refreshAfterWrite();
         alert(`✅ ${res.count || bulkRec.rows.length} ریکارڈز کامیابی سے شامل ہو گئے۔`);
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -5009,7 +5061,7 @@
       try {
         await apiPost(payload);
         closeRecordEdit();
-        await loadData(true);
+        refreshAfterWrite();
         toast("✅ ریکارڈ شیٹ میں اپ ڈیٹ ہو گیا");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -5019,7 +5071,7 @@
       showLoader("Deleting Record From Sheet...");
       try {
         await apiPost({ type: "delete_record", kind: btn.dataset.kind, row: Number(btn.dataset.row), fp: btn.dataset.fp, fpLen: Number(btn.dataset.fpl) });
-        await loadData(true);
+        refreshAfterWrite();
         toast("🗑️ ریکارڈ شیٹ سے ڈیلیٹ ہو گیا");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
@@ -5066,7 +5118,7 @@
           await apiPost({ type: "bulk_rename_items", pairs });
           fi.value = "";
           closeBulkDemandModal();
-          await loadData(true);
+          refreshAfterWrite();
           alert(`✅ ${pairs.length} آئٹمز کے نام تمام شیٹس میں تبدیل ہو گئے۔ ڈیٹا محفوظ ہے۔`);
         } catch (err) { hideLoader(); alert("❌ " + (err.message || err)); }
       };
