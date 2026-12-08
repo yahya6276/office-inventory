@@ -692,6 +692,7 @@
             </div>
             <div id="reqShowingCount" class="text-xs text-slate-500 font-medium pt-1">Showing 0 Requests</div>
           </div>
+          <div id="adminBorrowBox"></div>
           <div id="requestsListContainer" class="space-y-4"></div>
         </section>
 
@@ -704,6 +705,7 @@
             <div id="quickActions" class="hidden mt-3 flex flex-wrap gap-2">
               <button onclick="openStaffModal()" class="ibtn !text-sm !px-4 !py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white shadow">📝 Add Daily Consumption</button>
               <button onclick="openRequestModal()" class="ibtn !text-sm !px-4 !py-2.5 bg-white hover:bg-indigo-50 text-indigo-900 shadow">📑 Request New Stock</button>
+              <button onclick="openBorrowModal()" class="ibtn !text-sm !px-4 !py-2.5 bg-rose-500 hover:bg-rose-600 text-white shadow">🆘 Borrowed Emergency Stock</button>
             </div>
           </div>
 
@@ -912,6 +914,27 @@
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Region</label><input type="text" id="reqRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-2">Requested Items (Max Limit Checked)</label><div id="reqItemsContainer" class="grid grid-cols-2 gap-3"></div></div>
         <button id="reqSubBtn" onclick="submitRequest()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Submit Request</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="borrowModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-rose-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">🆘 Borrowed Emergency Stock</h3><button onclick="closeBorrowModal()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <p class="text-xs text-slate-600 bg-rose-50 border border-rose-200 rounded-xl p-3">Use this when you took stock from another rider in an emergency. They get a notification; when they approve, the items are <b>deducted from their stock</b> and <b>added to yours</b>.</p>
+        <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="borrowDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Your Employee Id</label><input type="text" id="borrowMyId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Your Name</label><input type="text" id="borrowMyName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm"></div>
+        </div>
+        <div class="rounded-xl border-2 border-rose-200 p-3 space-y-3">
+          <div class="text-xs font-black text-rose-700">BORROWED FROM</div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee ID</label><input type="text" id="borrowFromId" inputmode="numeric" placeholder="Lender's employee ID" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Name</label><input type="text" id="borrowFromName" placeholder="Lender's name" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm"></div>
+        </div>
+        <div><label class="block text-xs font-bold text-slate-500 mb-2">Stock Taken Details</label><div id="borrowItemsContainer" class="grid grid-cols-2 gap-3"></div></div>
+        <button id="borrowSubBtn" onclick="submitBorrow()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Send Borrow Request</button>
       </div>
     </div>
   </div>
@@ -1294,9 +1317,9 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5BMdzZRC9Pd1ZFW1oTLjZXpnyEq-2N6cdUIOiBS1GrVW2m8Ml12wvOt0Mi-ZxperphQ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzq5v7GcegAfpnUOJB5RvH2Kri6MPZPQykeld1PlvyFfsZhyPv3U-Kac22aBUqC9gxglg/exec";
 
-    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawThresholds = [];
+    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
@@ -1420,6 +1443,15 @@
         await IDB.set('auth:' + String(r.id).toLowerCase(), rec);
       } catch (_e) {}
     }
+    async function upgradeOfflineSession() {   // internet is back after an offline sign-in: sign in silently with the password just typed (kept in memory only)
+      if (!isOfflineSession() || isOffline() || !window.__offCred || window.__upgrading) return false;
+      window.__upgrading = true;
+      try {
+        const c = window.__offCred, r = await postRaw({ type: 'login', username: c.u, password: c.p, deviceId: getDeviceId(), deviceInfo: deviceInfoStr() });
+        if (r && r.status === 'success' && !r.needOtp && r.token) { localStorage.setItem('erp_token', r.token); if (r.deviceStatus) deviceStatus = r.deviceStatus; window.__offline = false; return true; }
+      } catch (_e) {} finally { window.__upgrading = false; }
+      return false;
+    }
     async function offlineLogin(username, pass) {
       showLoader("Checking saved login...");
       let rec = null, ok = false;
@@ -1427,6 +1459,7 @@
       hideLoader();
       if (!rec) { showLoginError("You are offline and this ID has not signed in on this phone before. Connect to the internet and sign in once."); return; }
       if (!ok) { showLoginError("Invalid Username Or Password!"); return; }
+      window.__offCred = { u: username, p: pass };
       startSession({ role: 'employee', token: 'offline', id: rec.id, name: rec.name, region: rec.region, deviceStatus: 'active' });
     }
     function offlineErr(err) { return isOffline() || err instanceof TypeError || (err && err.name === 'AbortError'); }
@@ -1504,7 +1537,7 @@
       else if (n && !onLogin) { pill.style.background = '#007aff'; pill.textContent = '⬆ ' + n + ' entr' + (n === 1 ? 'y' : 'ies') + ' waiting to upload…'; pill.style.display = 'block'; }
       else pill.style.display = 'none';
     }
-    window.addEventListener('online', async () => { window.__offline = false; await flushOutbox(); if (!isOfflineSession() && document.getElementById('mainApp') && !document.getElementById('mainApp').classList.contains('hidden')) loadData(false); netUI(); });
+    window.addEventListener('online', async () => { window.__offline = false; if (isOfflineSession()) await upgradeOfflineSession(); await flushOutbox(); if (!isOfflineSession() && document.getElementById('mainApp') && !document.getElementById('mainApp').classList.contains('hidden')) loadData(false); netUI(); });
     window.addEventListener('load', () => { setTimeout(() => { if (!isOffline()) flushOutbox().catch(() => {}); netUI(); }, 1500); });
     window.addEventListener('offline', () => { netUI(); });
 
@@ -1513,7 +1546,7 @@
       const key = cacheKey();
       try {
         if (noNet()) throw new TypeError('offline');
-        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
         let res; try { res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow", signal: ctl.signal }); } finally { clearTimeout(tm); }
         const data = await res.json();
         if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
@@ -1535,6 +1568,7 @@
       opts = opts || {};
       if (!payload.token) payload.token = getToken();
       const body = JSON.stringify(payload);
+      if (isOfflineSession() && !isOffline()) { if (await upgradeOfflineSession()) payload.token = getToken(); }
       if (noNet()) return await queueOrFail(payload, opts);
       try {
         const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow" });
@@ -1557,6 +1591,7 @@
     }
     function savedMsg(res, okMsg) {
       if (res && res.queued) return "📴 Offline — saved on this phone. It will upload automatically when internet returns.";
+      if (res && res.reqId && !res.opaque) okMsg = okMsg + "\n🆔 " + res.reqId;
       return (res && res.opaque) ? "⚠️ ریکویسٹ بھیج دی گئی ہے مگر سرور کی تصدیق نہیں ملی۔ براہ کرم Sync Now دبا کر چیک کریں۔" : okMsg;
     }
 
@@ -1994,6 +2029,7 @@
 
     /* ---------- data load ---------- */
     async function loadData(showBlockingLoader = false) {
+      if (isOfflineSession() && !isOffline()) await upgradeOfflineSession();
       if (!showBlockingLoader && noNet() && window.__loadedOnce) { netUI(); return; }
       if (isSyncing) { pendingSync = true; return; }
       isSyncing = true; pendingSync = false;
@@ -2010,6 +2046,7 @@
         rawDemand = data.demand || [];
         rawAdminConsumed = data.adminConsumed || [];
         rawRequests = data.requests || [];
+        rawBorrows = data.borrows || [];
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
         rawExpiry = data.expiry || [];
@@ -2077,7 +2114,7 @@
 
         const role = localStorage.getItem('erp_role');
         if (role === 'admin') {
-          renderDashboard(); renderDemandRoom(); renderRequests(); renderRidersTable();
+          renderDashboard(); renderDemandRoom(); renderRequests(); renderAdminBorrows(); renderRidersTable();
           renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab(); renderDetailPages();
         } else if (role === 'employee') {
           renderEmployeePortalView();
@@ -2133,18 +2170,19 @@
         }).join("");
       }
 
-      ['modalItemsContainer', 'reqItemsContainer'].forEach(containerId => {
+      ['modalItemsContainer', 'reqItemsContainer', 'borrowItemsContainer'].forEach(containerId => {
         const container = document.getElementById(containerId);
         if (!container) return;
         container.innerHTML = fieldCategories.filter(isEnabled).map(item => {
           const maxLim = itemMaxLimits[item] || 50;
-          const extra = containerId === 'modalItemsContainer'
+          const lock = /EXPIRY/.test(norm(item));   // the four *Expiry* tracking columns are admin-only
+          const extra = lock ? `<span class="text-[10px] text-slate-400">(admin only)</span>` : containerId === 'borrowItemsContainer' ? '' : containerId === 'modalItemsContainer'
             ? `<span class="bal-span text-[10px] text-emerald-600"></span>`
             : `<span class="text-[10px] text-sky-600">(Max: ${maxLim})</span> <span class="text-[10px] font-bold ${(demandBalanceMap[item] || 0) > 0 ? 'text-emerald-600' : 'text-rose-600'}">• In Demand Room: ${demandBalanceMap[item] || 0}</span>`;
           return `
-          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <div class="${lock ? 'bg-slate-100 opacity-60 pointer-events-none' : 'bg-slate-50'} p-2 rounded-xl border border-slate-200">
             <label class="block text-xs font-bold text-slate-700 mb-1">${T(item)} ${extra}</label>
-            <input type="number" min="0" ${containerId === 'reqItemsContainer' ? `max="${maxLim}"` : ''} value="0" onfocus="if(this.value=='0')this.value='';" onblur="if(this.value=='')this.value='0';" class="${containerId}-input w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none" data-item="${esc(item)}" data-max="${maxLim}">
+            <input type="number" min="0" ${lock ? 'disabled tabindex="-1"' : ''} ${containerId === 'reqItemsContainer' ? `max="${maxLim}"` : ''} value="0" onfocus="if(this.value=='0')this.value='';" onblur="if(this.value=='')this.value='0';" class="${containerId}-input w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none" data-item="${esc(item)}" data-max="${maxLim}">
           </div>`;
         }).join("");
       });
@@ -3113,6 +3151,86 @@
         closeRecoverPasswordModal();
         alert("✅ پاسورڈ ری سیٹ ہو گیا ہے۔ اب 'Sign In' دبائیں۔");
       } catch (e) { hideLoader(); showRecoverMsg("❌ " + e.message, false); }
+    }
+
+/* ---------- borrowed emergency stock ---------- */
+    function allBorrows() {
+      const h = (rawBorrows[0] || []).map(norm), ix = n => h.indexOf(n);
+      const I = { id: ix('BORROW ID'), date: ix('DATE'), bId: ix('BORROWER ID'), bNm: ix('BORROWER NAME'), lId: ix('LENDER ID'), lNm: ix('LENDER NAME'), st: ix('STATUS'), rm: ix('REMARKS') };
+      return rawBorrows.slice(1).filter(r => r && r[I.id]).map(r => {
+        const items = {}; for (let c = 10; c < h.length; c++) { const q = Number(r[c]) || 0; if (h[c] && q > 0) items[h[c]] = q; }
+        return { id: String(r[I.id]), date: dateOnly(r[I.date]), bId: String(r[I.bId] || ''), bNm: toTitleCase(r[I.bNm] || ''), lId: String(r[I.lId] || ''), lNm: toTitleCase(r[I.lNm] || ''), status: String(r[I.st] || 'Pending'), remarks: String(r[I.rm] || ''), itemsObj: items };
+      }).reverse();
+    }
+    const brwChips = b => Object.keys(b.itemsObj).map(k => `<span class="bg-white text-slate-700 px-2 py-0.5 rounded font-semibold border border-slate-200">${T(k)}: ${b.itemsObj[k]}</span>`).join(" ");
+    const brwBadge = st => st === 'Approved' ? 'bg-emerald-100 text-emerald-800' : (st === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+    function brwBtns(b, who) {   // who: 'lender' | 'borrower' | 'admin'
+      if (b.status !== 'Pending') return '';
+      const btn = (act, label, cls) => `<button data-id="${esc(b.id)}" data-act="${act}" onclick="event.stopPropagation();borrowAct(this.dataset.id,this.dataset.act)" class="ibtn ${cls}">${label}</button>`;
+      if (who === 'borrower') return btn('cancel', '✖ Cancel request', 'bg-slate-200 hover:bg-slate-300 text-slate-800');
+      return btn('approve', '✔ Approve', 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' ' + btn('reject', '✖ Reject', 'bg-rose-100 hover:bg-rose-200 text-rose-800');
+    }
+    function empBorrowCard(b, me) {
+      const iLend = b.lId.toLowerCase() === String(me).toLowerCase();
+      const head = iLend ? `🆘 <b>${esc(b.bNm)}</b> (${esc(b.bId)}) took emergency stock from you` : `🆘 You borrowed from <b>${esc(b.lNm)}</b> (${esc(b.lId)})`;
+      const need = iLend && b.status === 'Pending';
+      return `<div class="p-3 rounded-xl border ${need ? 'border-rose-400 bg-rose-50' : 'border-slate-200 bg-slate-50/60'} space-y-1.5">
+        <div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800">${head} <span class="text-slate-400">• ${esc(b.date)}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${brwBadge(b.status)}">${iLend && b.status === 'Pending' ? 'Needs your approval' : esc(b.status)}</span></div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">${brwChips(b)}</div>
+        ${need ? `<div class="text-[11px] text-rose-700">If you approve, these items are <b>deducted from your stock</b> and added to ${esc(b.bNm)}.</div>` : ''}
+        <div class="flex flex-wrap gap-2">${brwBtns(b, iLend ? 'lender' : 'borrower')}</div>
+      </div>`;
+    }
+    async function borrowAct(id, act) {
+      const b = allBorrows().find(x => x.id === id); if (!b) return;
+      const list = Object.keys(b.itemsObj).map(k => toTitleCase(k) + ': ' + b.itemsObj[k]).join(', ');
+      if (act === 'approve' && !confirm(`Approve?\n\n${list}\n\nwill be DEDUCTED from ${b.lNm}'s stock and ADDED to ${b.bNm}'s stock.`)) return;
+      if (act === 'reject' && !confirm('Reject this borrow request?')) return;
+      if (act === 'cancel' && !confirm('Cancel your borrow request?')) return;
+      showLoader("Saving...");
+      try {
+        await apiPost({ type: "borrow_action", borrowId: id, action: act }, { strict: true });
+        await loadData(true);
+        toast(act === 'approve' ? "✅ Approved — stock moved" : act === 'reject' ? "Rejected" : "Cancelled");
+      } catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    function renderAdminBorrows() {
+      const box = document.getElementById('adminBorrowBox'); if (!box) return;
+      const list = allBorrows();
+      if (!list.length) { box.innerHTML = ''; return; }
+      const pend = list.filter(b => b.status === 'Pending').length;
+      box.innerHTML = `<details class="cardx mb-3" ${pend ? 'open' : ''}><summary class="cursor-pointer select-none list-none flex items-center justify-between gap-2"><h3 class="ch">🆘 Borrowed Emergency Stock <span class="text-[11px] text-slate-500 font-medium">• rider to rider</span> ${pend ? `<span class="ml-1 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">${pend} pending</span>` : ''}</h3><span class="text-xs font-bold text-slate-500">▾ ${list.length}</span></summary>
+        <div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5"><div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800"><b>${esc(b.bNm)}</b> (${esc(b.bId)}) ← <b>${esc(b.lNm)}</b> (${esc(b.lId)}) <span class="text-slate-400">• ${esc(b.date)} • ${esc(b.id)}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${brwBadge(b.status)}">${esc(b.status)}</span></div><div class="flex flex-wrap gap-1.5 text-[11px]">${brwChips(b)}</div><div class="flex gap-2">${brwBtns(b, 'admin')}</div></div>`).join("")}</div></details>`;
+    }
+    function openBorrowModal() {
+      if (localStorage.getItem('erp_role') !== 'employee') return;
+      if (deviceStatus === 'pending') { alert("یہ رجسٹرڈ ڈیوائس نہیں ہے۔ یہ آپشن صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کی منظوری کا انتظار کریں۔"); return; }
+      if (noNet()) { alert("This needs internet, because the other rider must be notified. Please try again when you are online."); return; }
+      document.getElementById('borrowDate').value = todayISO();
+      document.getElementById('borrowMyId').value = localStorage.getItem('logged_id');
+      document.getElementById('borrowMyName').value = toTitleCase(localStorage.getItem('logged_name'));
+      document.getElementById('borrowModal').classList.remove('hidden');
+    }
+    function closeBorrowModal() { document.getElementById('borrowModal').classList.add('hidden'); }
+    async function submitBorrow() {
+      const btn = document.getElementById('borrowSubBtn'); btn.disabled = true;
+      const date = document.getElementById('borrowDate').value, empId = document.getElementById('borrowMyId').value;
+      const lenderId = document.getElementById('borrowFromId').value.trim(), lenderName = toTitleCase(document.getElementById('borrowFromName').value.trim());
+      if (!date || !lenderId || !lenderName) { alert("Date, lender Employee ID and Name are required."); btn.disabled = false; return; }
+      if (lenderId.toLowerCase() === String(empId).toLowerCase()) { alert("You cannot borrow from yourself."); btn.disabled = false; return; }
+      const items = {}; let n = 0;
+      document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; if (v > 0 && !inp.disabled) { items[inp.dataset.item] = v; n++; } });
+      if (!n) { alert("Please enter quantity for at least one item."); btn.disabled = false; return; }
+      showLoader("Sending borrow request...");
+      try {
+        const res = await apiPost({ type: "borrow", date, region: cleanRegion(localStorage.getItem('logged_reg')), empId, empName: toTitleCase(localStorage.getItem('logged_name')), lenderId, lenderName, items }, { strict: true });
+        closeBorrowModal();
+        document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { inp.value = 0; });
+        document.getElementById('borrowFromId').value = ''; document.getElementById('borrowFromName').value = '';
+        await loadData(true);
+        alert(`✅ Sent to ${res.lenderName || lenderName} (${res.lenderId || lenderId}).\nRef: ${res.borrowId}\n\nWhen they approve, the stock moves automatically.`);
+      } catch (err) { hideLoader(); alert("❌ " + err.message); }
+      btn.disabled = false;
     }
 
     /* ---------- employee modals ---------- */
@@ -5075,7 +5193,8 @@
         const R = empReqState(); t.innerText = "📑 My Requests";
         const open = R.reqs.filter(r => !R.closedF(r)).reverse();
         const closed = R.reqs.filter(R.closedF).reverse().sort((a, b) => (R.seen.includes(a.reqId) ? 1 : 0) - (R.seen.includes(b.reqId) ? 1 : 0));
-        body.innerHTML = (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
+        const meB = localStorage.getItem('logged_id') || '', bl = allBorrows().sort((a, b) => ((b.status === 'Pending' && b.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) - ((a.status === 'Pending' && a.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) || ((b.status === 'Pending') ? 1 : 0) - ((a.status === 'Pending') ? 1 : 0)).slice(0, 12);
+        body.innerHTML = (bl.length ? `<div class="text-[11px] font-black text-rose-700 tracking-wide">🆘 EMERGENCY STOCK (BORROWED)</div>` + bl.map(b => empBorrowCard(b, meB)).join("") + `<div class="text-[11px] font-black text-slate-500 tracking-wide pt-1">STOCK REQUESTS</div>` : '') + (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
           (R.reqs.length ? open.concat(closed).map(r => empReqCard(r, R.seen, R.closedF)).join("") : `<p class="text-sm text-slate-400 py-6 text-center">You have not made any stock request yet.<br>Tap “Request New Stock” above.</p>`);
       } else if (empSheet === 'taken' || empSheet === 'used') {
         const S = empStats(), tk = empSheet === 'taken';
@@ -5093,11 +5212,14 @@
       renderEmpExpiryAlerts();
       const box = document.getElementById('empTiles'); if (!box) return;
       const R = empReqState(), S = empStats();
+      const meId = localStorage.getItem('logged_id') || '';
+      const brw = allBorrows(), needMe = brw.filter(b => b.status === 'Pending' && b.lId.toLowerCase() === meId.toLowerCase()).length;
+      { const sig = meId + ':' + brw.filter(b => b.status === 'Pending' && b.lId.toLowerCase() === meId.toLowerCase()).map(b => b.id).join(','); let seen = ''; try { seen = sessionStorage.getItem('brw_alert') || ''; } catch (_e) {} if (needMe && sig !== seen) { try { sessionStorage.setItem('brw_alert', sig); } catch (_e) {} setTimeout(() => toast('🆘 ' + needMe + ' emergency stock request' + (needMe > 1 ? 's' : '') + ' waiting for your approval — open “My Requests”', 6000), 400); } }
       const topT = S.ib.slice().sort((a, b) => b.i - a.i)[0], topU = S.ib.slice().sort((a, b) => b.c - a.c)[0];
       const neg = S.bal.filter(r => r.bal < 0).length, totBal = S.bal.reduce((a, r) => a + r.bal, 0);
       const tile = (k, color, icon, val, label, sub) => `<button onclick="openEmpSheet('${k}')" class="ktile text-left w-full block" style="border-left:4px solid ${color}"><div class="flex items-center justify-between"><div class="text-3xl font-black leading-none" style="color:${color}">${val}</div><span class="text-2xl">${icon}</span></div><div class="text-sm font-bold text-slate-800 mt-1.5">${label}</div><div class="text-[11px] text-slate-500">${sub}</div><div class="text-[11px] font-bold mt-1" style="color:${color}">Tap for details ›</div></button>`;
       box.innerHTML =
-        tile('req', R.unseen ? '#e11d48' : (R.open ? '#d97706' : '#15803d'), '📑', R.open, 'My Requests (open)', (R.unseen ? `<b class="text-rose-600">${R.unseen} new reply</b> • ` : '') + R.reqs.length + ' total') +
+        tile('req', (R.unseen || needMe) ? '#e11d48' : (R.open ? '#d97706' : '#15803d'), '📑', R.open + needMe, 'My Requests (open)', (needMe ? `<b class="text-rose-600">🆘 ${needMe} need your approval</b> • ` : '') + (R.unseen ? `<b class="text-rose-600">${R.unseen} new reply</b> • ` : '') + R.reqs.length + ' total') +
         tile('taken', '#4f46e5', '📥', S.takenTot, 'Taken (issued) • ' + empRangeLabel(), topT && topT.i ? 'Most: <b>' + esc(toTitleCase(topT.k)) + '</b> (' + topT.i + ')' : 'No data') +
         tile('used', '#d97706', '📤', S.usedTot, 'Used (consumed) • ' + empRangeLabel(), topU && topU.c ? 'Most: <b>' + esc(toTitleCase(topU.k)) + '</b> (' + topU.c + ')' : 'No data') +
         tile('bal', neg ? '#e11d48' : '#15803d', '📦', totBal, 'Current Stock Balance', S.bal.length + ' items' + (neg ? ` • <b class="text-rose-600">${neg} negative</b>` : ' • all OK'));

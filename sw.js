@@ -1,7 +1,7 @@
 // HS ERP service worker v6.2 — app opens offline.
 // Pages/icons: network first (4s timeout), saved copy if offline. Libraries (Tailwind, Excel, fonts, logo): saved copy first, refreshed in background.
 // Google Apps Script (backend) calls are never touched here — the app itself keeps its own offline data copy.
-const CACHE = 'hserp-v6-5';
+const CACHE = 'hserp-v6-6';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 const LIBS = [
   'https://cdn.tailwindcss.com/3.4.17',
