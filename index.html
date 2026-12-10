@@ -893,11 +893,20 @@
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📝 Daily Consumption Form</h3><button onclick="closeStaffModal()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-        <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="modalDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
+        <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="modalDate" onchange="updateCaseSuffix()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee Id</label><input type="text" id="modalEmpId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee Name</label><input type="text" id="modalEmpName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Region</label><input type="text" id="modalRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
-        <div><label class="block text-xs font-bold text-slate-500 mb-1">Case Number</label><input type="text" id="modalCaseNum" placeholder="E.g. 321001-01-01" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"></div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+          <div class="text-xs font-black text-slate-700">🧾 Case Numbers</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Center Code</label><select id="modalCenterCode" onchange="buildCaseInputs()" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2 py-2 text-sm font-bold"></select></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Total Patients</label><input type="number" id="modalPatients" min="1" max="60" inputmode="numeric" placeholder="0" oninput="buildCaseInputs()" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Repeat Samples</label><input type="number" id="modalRepeat" min="0" max="60" inputmode="numeric" placeholder="0" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold"></div>
+          </div>
+          <div id="modalCaseList" class="space-y-2"></div>
+          <p id="modalCaseHint" class="text-[11px] text-slate-500"></p>
+        </div>
         <div><label class="block text-xs font-bold text-slate-500 mb-2">Used Items (آپ کا موجودہ بیلنس ساتھ دکھایا گیا ہے)</label><div id="modalItemsContainer" class="grid grid-cols-2 gap-3"></div></div>
         <button id="modalSubBtn" onclick="submitConsumption()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Submit Consumption</button>
       </div>
@@ -1317,7 +1326,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytkquhmWIObCUi6m6QoYPsWj2ud1YsgBAh38KXM2Sh_B9XYMBECCUb0inx7fl6HehcDw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbysHxxSsGmOV4HU7DtG9VU0yIL_pP7taSoo7io_2FRC_EwSfqJwOxn-uKPWa_RRR4q3Pg/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -2544,6 +2553,7 @@
         return;
       }
 
+      let riderSum = {}; try { riderSum = computeRiderSummary() || {}; } catch (_e) {}
       const cards = filtered.slice().reverse().map(r => {
         const isOpen = (r.status === "Open");
         let statusBg = "bg-amber-100 text-amber-800 border-amber-200";
@@ -2555,6 +2565,7 @@
         for (const itemKey in r.itemsObj) {
           const qty = r.itemsObj[itemKey];
           const avail = demandBalanceMap[itemKey] || 0;
+          const _m = riderSum[r.empId] && riderSum[r.empId].items ? riderSum[r.empId].items[itemKey] : null, inHand = _m ? (Number(_m.issued) || 0) - (Number(_m.used) || 0) : 0;
           const hasExpiry = needsExpiryInput(itemKey);
           const pre = hasExpiry ? roomExpiryFor(itemKey) : null, preVal = pre && pre.days !== null && pre.days >= 0 ? esc(pre.d) : '';
           itemsHtml += `
@@ -2562,7 +2573,7 @@
               <div>
                 <strong class="text-slate-800">${T(itemKey)}</strong> :
                 ${isOpen
-                  ? `Requested = <span class="text-sky-600 font-bold">${qty}</span> <span class="text-[11px] ${avail >= qty ? 'text-emerald-600' : 'text-rose-600'}">(Demand Avail: ${avail})</span>`
+                  ? `Requested = <span class="text-sky-600 font-bold">${qty}</span> <span class="text-[11px] ${avail >= qty ? 'text-emerald-600' : 'text-rose-600'}">(Demand Avail: ${avail})</span> <span class="text-[11px] font-bold ${inHand < 0 ? 'text-rose-600' : 'text-indigo-600'}">• With rider now: ${inHand}</span>`
                   : `<span class="text-emerald-700 font-bold">Qty: ${qty}</span>`}
               </div>
               ${isOpen ? `
@@ -3292,7 +3303,7 @@
       document.getElementById('modalEmpId').value = empId;
       document.getElementById('modalEmpName').value = toTitleCase(localStorage.getItem('logged_name'));
       document.getElementById('modalRegion').value = cleanRegion(localStorage.getItem('logged_reg'));
-      document.getElementById('modalCaseNum').value = "";
+      setupCaseBox();
       const summary = computeRiderSummary();
       const mine = summary[empId];
       document.querySelectorAll('.modalItemsContainer-input').forEach(inp => {
@@ -3348,6 +3359,58 @@
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
     }
 
+    /* ---------- case numbers (daily consumption) ---------- */
+    const CASE_RULES = { north: [["123601", 123601, 123999]], south: [["123001", 123001, 123599]], center: [["680001", 680001, 680999], ["132701", 132701, 132999]] };
+    function caseRulesFor(region) { const r = String(region || '').toLowerCase(); return /north/.test(r) ? CASE_RULES.north : /south/.test(r) ? CASE_RULES.south : CASE_RULES.center; }
+    function caseSuffix() { const d = document.getElementById('modalDate').value || ''; return d.length >= 10 ? '-' + d.slice(5, 7) + '-' + d.slice(8, 10) : ''; }
+    function caseRule() { const rules = caseRulesFor(document.getElementById('modalRegion').value), v = document.getElementById('modalCenterCode').value; return rules.find(x => x[0] === v) || rules[0]; }
+    function setupCaseBox() {
+      const rules = caseRulesFor(document.getElementById('modalRegion').value), sel = document.getElementById('modalCenterCode');
+      sel.innerHTML = rules.map(r => `<option value="${r[0]}">${r[0]}</option>`).join('');
+      sel.disabled = rules.length < 2; sel.value = rules[0][0];
+      document.getElementById('modalPatients').value = ''; document.getElementById('modalRepeat').value = '';
+      document.getElementById('modalCaseList').innerHTML = '';
+      buildCaseInputs();
+    }
+    function buildCaseInputs() {
+      const box = document.getElementById('modalCaseList'), rule = caseRule();
+      const n = Math.max(0, Math.min(60, Math.floor(Number(document.getElementById('modalPatients').value) || 0)));
+      const old = Array.from(box.querySelectorAll('.case-in')).map(i => i.value), suf = caseSuffix();
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const row = document.createElement('div'); row.className = 'flex items-center gap-2';
+        row.innerHTML = `<span class="w-6 text-[11px] font-bold text-slate-400 text-right">${i + 1}.</span><input type="text" inputmode="numeric" maxlength="6" placeholder="${rule[0]}" autocomplete="off" class="case-in flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold tracking-wide" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);this.classList.remove('border-rose-500','bg-rose-50')"><span class="case-suf text-xs font-bold text-slate-500 whitespace-nowrap">${suf}</span>`;
+        row.querySelector('input').value = old[i] || '';
+        box.appendChild(row);
+      }
+      document.getElementById('modalCaseHint').innerText = n ? `Each case number: ${rule[1]} – ${rule[2]} + date (${suf.slice(1) || 'MM-DD'}). Repeat Samples = how many case numbers may be used twice.` : `Enter Total Patients — one case number box will appear for each patient (${rule[1]} – ${rule[2]}).`;
+    }
+    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-suf').forEach(e => { e.innerText = suf; }); buildCaseInputs(); }
+    function usedCaseSet() {   // case numbers already in the records this phone can see (including entries still waiting to upload)
+      const set = new Set();
+      (rawConsumed || []).slice(1).forEach(r => String((r && r[4]) || '').split(/[\s,;]+/).forEach(t => { if (t) set.add(t); }));
+      return set;
+    }
+    function markUsedCases(list) { const bad = new Set(list); document.querySelectorAll('#modalCaseList .case-in').forEach(i => { const t = i.value + caseSuffix(); if (bad.has(t)) i.classList.add('border-rose-500', 'bg-rose-50'); }); }
+    function collectCases() {
+      const rule = caseRule(), suf = caseSuffix(), n = Math.floor(Number(document.getElementById('modalPatients').value) || 0), rep = Math.floor(Number(document.getElementById('modalRepeat').value) || 0);
+      const ins = Array.from(document.querySelectorAll('#modalCaseList .case-in'));
+      if (!suf) return { err: "Please select the date first." };
+      if (n < 1) return { err: "Total Patients: enter at least 1." };
+      if (rep < 0 || rep > n - 1) return { err: n === 1 ? "Repeat Samples must be 0 when there is only 1 patient." : `Repeat Samples must be between 0 and ${n - 1}.` };
+      const tokens = [];
+      for (let i = 0; i < ins.length; i++) {
+        const v = ins[i].value.trim(), num = Number(v);
+        if (!/^\d{6}$/.test(v) || num < rule[1] || num > rule[2]) { ins[i].classList.add('border-rose-500', 'bg-rose-50'); ins[i].focus(); return { err: `Case number ${i + 1} must be 6 digits between ${rule[1]} and ${rule[2]}.` }; }
+        tokens.push(v + suf);
+      }
+      const uniq = Array.from(new Set(tokens)), dupes = tokens.length - uniq.length;
+      if (dupes > rep) { const seen = new Set(); ins.forEach((inp, i) => { if (seen.has(tokens[i])) inp.classList.add('border-rose-500', 'bg-rose-50'); seen.add(tokens[i]); }); return { err: dupes === 1 && rep === 0 ? "The same case number is entered twice. Set Repeat Samples to 1 if it is a repeat sample." : `${dupes} case number(s) repeated but Repeat Samples is ${rep}.` }; }
+      const used = usedCaseSet(), hit = uniq.filter(t => used.has(t));
+      if (hit.length) { markUsedCases(hit); return { err: "Case number already used: " + hit.join(", ") + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔" }; }
+      return { tokens, n, rep, code: rule[0] };
+    }
+
     async function submitConsumption() {
       const btn = document.getElementById('modalSubBtn');
       btn.disabled = true;
@@ -3355,8 +3418,10 @@
       const empId = document.getElementById('modalEmpId').value;
       const empName = toTitleCase(document.getElementById('modalEmpName').value);
       const region = cleanRegion(document.getElementById('modalRegion').value);
-      const caseNumber = document.getElementById('modalCaseNum').value.trim();
-      if (!date || !empId || !caseNumber) { alert("Date, Id And Case Number Required."); btn.disabled = false; return; }
+      if (!date || !empId) { alert("Date And Id Required."); btn.disabled = false; return; }
+      const cc = collectCases();
+      if (cc.err) { alert("❌ " + cc.err); btn.disabled = false; return; }
+      const caseNumber = cc.tokens.join(", ");
 
       const items = {}; let any = false, overBal = "";
       document.querySelectorAll('.modalItemsContainer-input').forEach(inp => {
@@ -3368,9 +3433,12 @@
       if (overBal && !confirm("⚠️ ان آئٹمز کا استعمال آپ کے بیلنس سے زیادہ ہے (بیلنس منفی ہو جائے گا):\n\n" + overBal + "\nکیا پھر بھی سبمٹ کریں؟")) { btn.disabled = false; return; }
 
       try {
-        await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, items });
+        if (!noNet()) {   // is any of these case numbers already used (by any rider)? ask the server before saving
+          try { const chk = await apiPost({ type: "check_cases", cases: Array.from(new Set(cc.tokens)) }, { strict: true }); if (chk && chk.used && chk.used.length) { alert("❌ Case number already used: " + chk.used.join(", ") + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔"); btn.disabled = false; markUsedCases(chk.used); return; } }
+          catch (e2) { if (!/Could not reach|network/i.test(e2.message || '') && !/not allowed|unexpected|Unknown/i.test(e2.message || '')) { alert("❌ " + e2.message); btn.disabled = false; return; } }
+        }
+        await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, cases: cc.tokens, centerCode: cc.code, patients: cc.n, repeat: cc.rep, items });
         closeStaffModal();
-        document.getElementById('modalCaseNum').value = "";
         toast("✅ Consumption saved — sending…");
         sendQueuedNow();
       } catch (err) { hideLoader(); alert("❌ Error: " + err.message); }
