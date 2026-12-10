@@ -1326,7 +1326,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbysHxxSsGmOV4HU7DtG9VU0yIL_pP7taSoo7io_2FRC_EwSfqJwOxn-uKPWa_RRR4q3Pg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8t2XM55roxZhztIJxMLvIdlXOer85Vkv1SUWpIfyVm9muQ1Svj0V3jkpUdSeAH3wJuQ/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -3303,6 +3303,7 @@
       document.getElementById('modalEmpId').value = empId;
       document.getElementById('modalEmpName').value = toTitleCase(localStorage.getItem('logged_name'));
       document.getElementById('modalRegion').value = cleanRegion(localStorage.getItem('logged_reg'));
+      document.getElementById('modalDate').value = localTodayISO();
       setupCaseBox();
       const summary = computeRiderSummary();
       const mine = summary[empId];
@@ -3362,8 +3363,9 @@
     /* ---------- case numbers (daily consumption) ---------- */
     const CASE_RULES = { north: [["123601", 123601, 123999]], south: [["123001", 123001, 123599]], center: [["680001", 680001, 680999], ["132701", 132701, 132999]] };
     function caseRulesFor(region) { const r = String(region || '').toLowerCase(); return /north/.test(r) ? CASE_RULES.north : /south/.test(r) ? CASE_RULES.south : CASE_RULES.center; }
-    function caseSuffix() { const d = document.getElementById('modalDate').value || ''; return d.length >= 10 ? '-' + d.slice(5, 7) + '-' + d.slice(8, 10) : ''; }
+    function caseSuffix() { const d = document.getElementById('modalDate').value || ''; return d.length >= 10 ? d.slice(8, 10) + '-' + d.slice(5, 7) : ''; }   // DD-MM
     function caseRule() { const rules = caseRulesFor(document.getElementById('modalRegion').value), v = document.getElementById('modalCenterCode').value; return rules.find(x => x[0] === v) || rules[0]; }
+    function localTodayISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function setupCaseBox() {
       const rules = caseRulesFor(document.getElementById('modalRegion').value), sel = document.getElementById('modalCenterCode');
       sel.innerHTML = rules.map(r => `<option value="${r[0]}">${r[0]}</option>`).join('');
@@ -3375,37 +3377,44 @@
     function buildCaseInputs() {
       const box = document.getElementById('modalCaseList'), rule = caseRule();
       const n = Math.max(0, Math.min(60, Math.floor(Number(document.getElementById('modalPatients').value) || 0)));
-      const old = Array.from(box.querySelectorAll('.case-in')).map(i => i.value), suf = caseSuffix();
+      const old = Array.from(box.querySelectorAll('.case-row')).map(r => ({ v: r.querySelector('.case-in').value, d: r.querySelector('.case-dt').value, e: r.querySelector('.case-dt').dataset.edited })), suf = caseSuffix();
       box.innerHTML = '';
       for (let i = 0; i < n; i++) {
-        const row = document.createElement('div'); row.className = 'flex items-center gap-2';
-        row.innerHTML = `<span class="w-6 text-[11px] font-bold text-slate-400 text-right">${i + 1}.</span><input type="text" inputmode="numeric" maxlength="6" placeholder="${rule[0]}" autocomplete="off" class="case-in flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold tracking-wide" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);this.classList.remove('border-rose-500','bg-rose-50')"><span class="case-suf text-xs font-bold text-slate-500 whitespace-nowrap">${suf}</span>`;
-        row.querySelector('input').value = old[i] || '';
+        const row = document.createElement('div'); row.className = 'case-row flex items-center gap-1.5';
+        row.innerHTML = `<span class="w-6 text-[11px] font-bold text-slate-400 text-right">${i + 1}.</span><input type="text" inputmode="numeric" maxlength="6" placeholder="${rule[0]}" autocomplete="off" class="case-in flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold tracking-wide" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);this.classList.remove('border-rose-500','bg-rose-50')"><span class="text-slate-400 font-bold">-</span><input type="text" inputmode="numeric" maxlength="5" placeholder="DD-MM" autocomplete="off" title="Date part (DD-MM) — you can change it" class="case-dt w-[4.6rem] bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold text-center" oninput="this.dataset.edited='1';this.value=this.value.replace(/[^\\d-]/g,'').slice(0,5);this.classList.remove('border-rose-500','bg-rose-50')">`;
+        const o = old[i];
+        row.querySelector('.case-in').value = o ? o.v : '';
+        const dt = row.querySelector('.case-dt'); dt.value = (o && o.e) ? o.d : suf; if (o && o.e) dt.dataset.edited = '1';
         box.appendChild(row);
       }
-      document.getElementById('modalCaseHint').innerText = n ? `Each case number: ${rule[1]} – ${rule[2]} + date (${suf.slice(1) || 'MM-DD'}). Repeat Samples = how many case numbers may be used twice.` : `Enter Total Patients — one case number box will appear for each patient (${rule[1]} – ${rule[2]}).`;
+      document.getElementById('modalCaseHint').innerText = n ? `Case number = 6 digits (${rule[1]} – ${rule[2]}) + date as DD-MM, e.g. ${rule[0]}-${suf || 'DD-MM'}. The date part follows the form date — you can edit it. Repeat Samples = how many case numbers may be used twice.` : `Enter Total Patients — one case number box will appear for each patient (${rule[1]} – ${rule[2]}).`;
     }
-    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-suf').forEach(e => { e.innerText = suf; }); buildCaseInputs(); }
+    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-dt').forEach(e => { if (!e.dataset.edited) e.value = suf; }); buildCaseInputs(); }
+    function normDM(t) {   // "9-12", "09-12", "0912" -> "09-12" ; '' if not a real day-month
+      const m = /^(\d{1,2})-?(\d{1,2})$/.exec(String(t || '').trim()); if (!m) return '';
+      const d = Number(m[1]), mo = Number(m[2]); if (d < 1 || d > 31 || mo < 1 || mo > 12) return '';
+      return String(d).padStart(2, '0') + '-' + String(mo).padStart(2, '0');
+    }
     function usedCaseSet() {   // case numbers already in the records this phone can see (including entries still waiting to upload)
       const set = new Set();
       (rawConsumed || []).slice(1).forEach(r => String((r && r[4]) || '').split(/[\s,;]+/).forEach(t => { if (t) set.add(t); }));
       return set;
     }
-    function markUsedCases(list) { const bad = new Set(list); document.querySelectorAll('#modalCaseList .case-in').forEach(i => { const t = i.value + caseSuffix(); if (bad.has(t)) i.classList.add('border-rose-500', 'bg-rose-50'); }); }
+    function markUsedCases(list) { const bad = new Set(list); document.querySelectorAll('#modalCaseList .case-row').forEach(r => { const i = r.querySelector('.case-in'), t = i.value + '-' + normDM(r.querySelector('.case-dt').value); if (bad.has(t)) i.classList.add('border-rose-500', 'bg-rose-50'); }); }
     function collectCases() {
-      const rule = caseRule(), suf = caseSuffix(), n = Math.floor(Number(document.getElementById('modalPatients').value) || 0), rep = Math.floor(Number(document.getElementById('modalRepeat').value) || 0);
-      const ins = Array.from(document.querySelectorAll('#modalCaseList .case-in'));
-      if (!suf) return { err: "Please select the date first." };
+      const rule = caseRule(), n = Math.floor(Number(document.getElementById('modalPatients').value) || 0), rep = Math.floor(Number(document.getElementById('modalRepeat').value) || 0);
+      const rows = Array.from(document.querySelectorAll('#modalCaseList .case-row'));
       if (n < 1) return { err: "Total Patients: enter at least 1." };
       if (rep < 0 || rep > n - 1) return { err: n === 1 ? "Repeat Samples must be 0 when there is only 1 patient." : `Repeat Samples must be between 0 and ${n - 1}.` };
       const tokens = [];
-      for (let i = 0; i < ins.length; i++) {
-        const v = ins[i].value.trim(), num = Number(v);
-        if (!/^\d{6}$/.test(v) || num < rule[1] || num > rule[2]) { ins[i].classList.add('border-rose-500', 'bg-rose-50'); ins[i].focus(); return { err: `Case number ${i + 1} must be 6 digits between ${rule[1]} and ${rule[2]}.` }; }
-        tokens.push(v + suf);
+      for (let i = 0; i < rows.length; i++) {
+        const inp = rows[i].querySelector('.case-in'), dt = rows[i].querySelector('.case-dt'), v = inp.value.trim(), num = Number(v), dm = normDM(dt.value);
+        if (!/^\d{6}$/.test(v) || num < rule[1] || num > rule[2]) { inp.classList.add('border-rose-500', 'bg-rose-50'); inp.focus(); return { err: `Case number ${i + 1} must be 6 digits between ${rule[1]} and ${rule[2]}.` }; }
+        if (!dm) { dt.classList.add('border-rose-500', 'bg-rose-50'); dt.focus(); return { err: `Case number ${i + 1}: date must be DD-MM (for example ${caseSuffix() || '10-12'}).` }; }
+        tokens.push(v + '-' + dm);
       }
       const uniq = Array.from(new Set(tokens)), dupes = tokens.length - uniq.length;
-      if (dupes > rep) { const seen = new Set(); ins.forEach((inp, i) => { if (seen.has(tokens[i])) inp.classList.add('border-rose-500', 'bg-rose-50'); seen.add(tokens[i]); }); return { err: dupes === 1 && rep === 0 ? "The same case number is entered twice. Set Repeat Samples to 1 if it is a repeat sample." : `${dupes} case number(s) repeated but Repeat Samples is ${rep}.` }; }
+      if (dupes > rep) { const seen = new Set(); rows.forEach((r, i) => { if (seen.has(tokens[i])) r.querySelector('.case-in').classList.add('border-rose-500', 'bg-rose-50'); seen.add(tokens[i]); }); return { err: dupes === 1 && rep === 0 ? "The same case number (same date) is entered twice. Set Repeat Samples to 1 if it is a repeat sample." : `${dupes} case number(s) repeated but Repeat Samples is ${rep}.` }; }
       const used = usedCaseSet(), hit = uniq.filter(t => used.has(t));
       if (hit.length) { markUsedCases(hit); return { err: "Case number already used: " + hit.join(", ") + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔" }; }
       return { tokens, n, rep, code: rule[0] };
