@@ -3361,7 +3361,7 @@
     }
 
     /* ---------- case numbers (daily consumption) ---------- */
-    const CASE_RULES = { north: [["123601", 123601, 123999]], south: [["123001", 123001, 123599]], center: [["680001", 680001, 680999], ["132701", 132701, 132999]] };
+    const CASE_RULES = { north: [["123001", 123001, 123599]], south: [["123601", 123601, 123999]], center: [["680001", 680001, 680999], ["132701", 132701, 132999]] };
     function caseRulesFor(region) { const r = String(region || '').toLowerCase(); return /north/.test(r) ? CASE_RULES.north : /south/.test(r) ? CASE_RULES.south : CASE_RULES.center; }
     function caseSuffix() { const d = document.getElementById('modalDate').value || ''; return d.length >= 10 ? d.slice(8, 10) + '-' + d.slice(5, 7) : ''; }   // DD-MM
     function caseRule() { const rules = caseRulesFor(document.getElementById('modalRegion').value), v = document.getElementById('modalCenterCode').value; return rules.find(x => x[0] === v) || rules[0]; }
