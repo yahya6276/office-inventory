@@ -320,6 +320,18 @@
           <button onclick="openThresholdModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">View Defaulters List</button>
         </div>
 
+        <!-- DAILY CONSUMPTION NOT ADDED (admin only) -->
+        <div id="consAlertBanner" class="hidden bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">📝</span>
+            <div>
+              <h4 id="consAlertTitle" class="font-black text-amber-900 text-sm">Daily Consumption pending</h4>
+              <p id="consAlertText" class="text-xs text-amber-800"></p>
+            </div>
+          </div>
+          <button onclick="openConsMissing()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">View List</button>
+        </div>
+
         <!-- TAB 1: ADMIN DASHBOARD -->
         <section id="tab-dashboard" class="hidden space-y-3">
           <div class="rounded-2xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-3 shadow-md" style="background:linear-gradient(110deg,#141e5a,#223a9a 60%,#2f5bd0)">
@@ -899,10 +911,13 @@
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Region</label><input type="text" id="modalRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
           <div class="text-xs font-black text-slate-700">🧾 Case Numbers</div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl border border-amber-300 bg-amber-50 p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2"><label class="text-[11px] font-black text-amber-800 leading-tight">🔁 Repeat Samples<br><span class="font-semibold text-amber-700">Yahan repeat case likhein (کوئی بھی کوڈ چلے گا)</span></label><input type="number" id="modalRepeat" min="0" max="60" inputmode="numeric" placeholder="0" oninput="buildRepeatInputs()" class="w-20 bg-white border border-amber-300 rounded-xl px-2 py-2 text-sm font-bold text-center"></div>
+            <div id="modalRepeatList" class="space-y-2"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Center Code</label><select id="modalCenterCode" onchange="buildCaseInputs()" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2 py-2 text-sm font-bold"></select></div>
-            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Total Patients</label><input type="number" id="modalPatients" min="1" max="60" inputmode="numeric" placeholder="0" oninput="buildCaseInputs()" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold"></div>
-            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Repeat Samples</label><input type="number" id="modalRepeat" min="0" max="60" inputmode="numeric" placeholder="0" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Total Patients</label><input type="number" id="modalPatients" min="0" max="60" inputmode="numeric" placeholder="0" oninput="buildCaseInputs()" class="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-sm font-bold"></div>
           </div>
           <div id="modalCaseList" class="space-y-2"></div>
           <p id="modalCaseHint" class="text-[11px] text-slate-500"></p>
@@ -1009,6 +1024,26 @@
         <p class="text-xs text-rose-700 font-bold">⚠️ اپ لوڈ کرنے سے پرانی رائیڈرز لسٹ مکمل طور پر اس شیٹ سے تبدیل ہو جائے گی۔</p>
         <input type="file" id="riderExcelFileInput" accept=".xlsx,.xls,.csv" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm">
         <button onclick="submitBulkRidersExcel()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition">Upload Excel To Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="consMissingModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-amber-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📝 Riders Who Did Not Add Daily Consumption</h3><button onclick="closeConsMissing()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+        <div class="flex flex-wrap items-end gap-2">
+          <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Date</label><input type="date" id="consMissDate" onchange="renderConsMissing()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><select id="consMissRegion" onchange="renderConsMissing()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></select></div>
+          <button onclick="setConsMissDay(0)" class="rchip">Today</button><button onclick="setConsMissDay(-1)" class="rchip">Yesterday</button>
+        </div>
+        <p id="consMissSummary" class="text-xs font-bold text-slate-600"></p>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Emp ID</th><th class="p-2.5">Rider Name</th><th class="p-2.5">Region</th><th class="p-2.5">Phone</th><th class="p-2.5">Last Added</th></tr></thead><tbody id="consMissBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="copyConsMissing()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📋 Copy list (for WhatsApp)</button>
+          <button onclick="exportConsMissing()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs">⬇ Export CSV</button>
+          <button id="consNotifBtn" onclick="enableConsNotif()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-xl text-xs">🔔 Enable phone alerts</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1344,7 +1379,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -3397,8 +3432,8 @@
       sel.innerHTML = rules.map(r => `<option value="${r[0]}">${r[0]}</option>`).join('');
       sel.disabled = rules.length < 2; sel.value = rules[0][0];
       document.getElementById('modalPatients').value = ''; document.getElementById('modalRepeat').value = '';
-      document.getElementById('modalCaseList').innerHTML = '';
-      buildCaseInputs();
+      document.getElementById('modalCaseList').innerHTML = ''; document.getElementById('modalRepeatList').innerHTML = '';
+      buildCaseInputs(); buildRepeatInputs();
     }
     function buildCaseInputs() {
       const box = document.getElementById('modalCaseList'), rule = caseRule();
@@ -3413,37 +3448,58 @@
         const dt = row.querySelector('.case-dt'); dt.value = (o && o.e) ? o.d : suf; if (o && o.e) dt.dataset.edited = '1';
         box.appendChild(row);
       }
-      document.getElementById('modalCaseHint').innerText = n ? `Case number = 6 digits (${rule[1]} – ${rule[2]}) + date as DD-MM, e.g. ${rule[0]}-${suf || 'DD-MM'}. The date part follows the form date — you can edit it. Repeat Samples = how many case numbers may be used twice.` : `Enter Total Patients — one case number box will appear for each patient (${rule[1]} – ${rule[2]}).`;
+      document.getElementById('modalCaseHint').innerText = n ? `Case number = 6 digits (${rule[1]} – ${rule[2]}) + date as DD-MM, e.g. ${rule[0]}-${suf || 'DD-MM'}. The date part follows the form date — you can edit it. Repeat cases go in the Repeat Samples box above (any code, no duplicate check).` : `Enter Total Patients — one case number box will appear for each new patient (${rule[1]} – ${rule[2]}). Repeat cases go in the Repeat Samples box above.`;
     }
-    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-dt').forEach(e => { if (!e.dataset.edited) e.value = suf; }); buildCaseInputs(); }
+    function buildRepeatInputs() {
+      const box = document.getElementById('modalRepeatList');
+      const n = Math.max(0, Math.min(60, Math.floor(Number(document.getElementById('modalRepeat').value) || 0)));
+      const old = Array.from(box.querySelectorAll('.case-row')).map(r => ({ v: r.querySelector('.rep-in').value, d: r.querySelector('.case-dt').value, e: r.querySelector('.case-dt').dataset.edited })), suf = caseSuffix();
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const row = document.createElement('div'); row.className = 'case-row flex items-center gap-1.5';
+        row.innerHTML = `<span class="w-6 text-[11px] font-bold text-amber-600 text-right">${i + 1}.</span><input type="text" inputmode="numeric" maxlength="6" placeholder="repeat case no." autocomplete="off" class="rep-in flex-1 min-w-0 bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold tracking-wide" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6);this.classList.remove('border-rose-500','bg-rose-50')"><span class="text-slate-400 font-bold">-</span><input type="text" inputmode="numeric" maxlength="5" placeholder="DD-MM" autocomplete="off" title="Date part (DD-MM) — you can change it" class="case-dt w-[4.6rem] bg-white border border-amber-300 rounded-xl px-2 py-2 text-sm font-bold text-center" oninput="this.dataset.edited='1';this.value=this.value.replace(/[^\\d-]/g,'').slice(0,5);this.classList.remove('border-rose-500','bg-rose-50')">`;
+        const o = old[i];
+        row.querySelector('.rep-in').value = o ? o.v : '';
+        const dt = row.querySelector('.case-dt'); dt.value = (o && o.e) ? o.d : suf; if (o && o.e) dt.dataset.edited = '1';
+        box.appendChild(row);
+      }
+    }
+    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-dt, #modalRepeatList .case-dt').forEach(e => { if (!e.dataset.edited) e.value = suf; }); buildCaseInputs(); }
     function normDM(t) {   // "9-12", "09-12", "0912" -> "09-12" ; '' if not a real day-month
       const m = /^(\d{1,2})-?(\d{1,2})$/.exec(String(t || '').trim()); if (!m) return '';
       const d = Number(m[1]), mo = Number(m[2]); if (d < 1 || d > 31 || mo < 1 || mo > 12) return '';
       return String(d).padStart(2, '0') + '-' + String(mo).padStart(2, '0');
     }
-    function usedCaseSet() {   // case numbers already in the records this phone can see (including entries still waiting to upload)
-      const set = new Set();
-      (rawConsumed || []).slice(1).forEach(r => String((r && r[4]) || '').split(/[\s,;]+/).forEach(t => { if (t) set.add(t); }));
-      return set;
+    function usedCaseMap() {   // case numbers already in the records this phone can see (including entries still waiting to upload) -> who added them
+      const m = {};
+      (rawConsumed || []).slice(1).forEach(r => String((r && r[4]) || '').split(/[\s,;]+/).forEach(t => { if (t && t.indexOf('R:') !== 0 && !m[t]) m[t] = { empId: String(r[2] || ''), empName: String(r[3] || '') }; }));
+      return m;
     }
+    function dupText(list) { return list.map(u => `${u.case} — already added by Employee ${u.empId}${u.empName ? ' (' + toTitleCase(u.empName) + ')' : ''}`).join("\n"); }
     function markUsedCases(list) { const bad = new Set(list); document.querySelectorAll('#modalCaseList .case-row').forEach(r => { const i = r.querySelector('.case-in'), t = i.value + '-' + normDM(r.querySelector('.case-dt').value); if (bad.has(t)) i.classList.add('border-rose-500', 'bg-rose-50'); }); }
     function collectCases() {
-      const rule = caseRule(), n = Math.floor(Number(document.getElementById('modalPatients').value) || 0), rep = Math.floor(Number(document.getElementById('modalRepeat').value) || 0);
-      const rows = Array.from(document.querySelectorAll('#modalCaseList .case-row'));
-      if (n < 1) return { err: "Total Patients: enter at least 1." };
-      if (rep < 0 || rep > n - 1) return { err: n === 1 ? "Repeat Samples must be 0 when there is only 1 patient." : `Repeat Samples must be between 0 and ${n - 1}.` };
-      const tokens = [];
+      const rule = caseRule();
+      const rows = Array.from(document.querySelectorAll('#modalCaseList .case-row')), repRows = Array.from(document.querySelectorAll('#modalRepeatList .case-row'));
+      if (rows.length + repRows.length < 1) return { err: "Enter Total Patients (new cases) and/or Repeat Samples — at least one case number is needed." };
+      const bad = (el, msg) => { el.classList.add('border-rose-500', 'bg-rose-50'); el.focus(); return { err: msg }; };
+      const tokens = [], repeats = [];
+      for (let i = 0; i < repRows.length; i++) {
+        const inp = repRows[i].querySelector('.rep-in'), dt = repRows[i].querySelector('.case-dt'), dm = normDM(dt.value);
+        if (!/^\d{6}$/.test(inp.value.trim())) return bad(inp, `Repeat case ${i + 1}: enter the 6-digit case number.`);
+        if (!dm) return bad(dt, `Repeat case ${i + 1}: date must be DD-MM (for example ${caseSuffix() || '10-12'}).`);
+        repeats.push(inp.value.trim() + '-' + dm);
+      }
       for (let i = 0; i < rows.length; i++) {
         const inp = rows[i].querySelector('.case-in'), dt = rows[i].querySelector('.case-dt'), v = inp.value.trim(), num = Number(v), dm = normDM(dt.value);
-        if (!/^\d{6}$/.test(v) || num < rule[1] || num > rule[2]) { inp.classList.add('border-rose-500', 'bg-rose-50'); inp.focus(); return { err: `Case number ${i + 1} must be 6 digits between ${rule[1]} and ${rule[2]}.` }; }
-        if (!dm) { dt.classList.add('border-rose-500', 'bg-rose-50'); dt.focus(); return { err: `Case number ${i + 1}: date must be DD-MM (for example ${caseSuffix() || '10-12'}).` }; }
+        if (!/^\d{6}$/.test(v) || num < rule[1] || num > rule[2]) return bad(inp, `Case number ${i + 1} must be 6 digits between ${rule[1]} and ${rule[2]}.`);
+        if (!dm) return bad(dt, `Case number ${i + 1}: date must be DD-MM (for example ${caseSuffix() || '10-12'}).`);
         tokens.push(v + '-' + dm);
       }
-      const uniq = Array.from(new Set(tokens)), dupes = tokens.length - uniq.length;
-      if (dupes > rep) { const seen = new Set(); rows.forEach((r, i) => { if (seen.has(tokens[i])) r.querySelector('.case-in').classList.add('border-rose-500', 'bg-rose-50'); seen.add(tokens[i]); }); return { err: dupes === 1 && rep === 0 ? "The same case number (same date) is entered twice. Set Repeat Samples to 1 if it is a repeat sample." : `${dupes} case number(s) repeated but Repeat Samples is ${rep}.` }; }
-      const used = usedCaseSet(), hit = uniq.filter(t => used.has(t));
-      if (hit.length) { markUsedCases(hit); return { err: "Case number already used: " + hit.join(", ") + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔" }; }
-      return { tokens, n, rep, code: rule[0] };
+      const uniq = Array.from(new Set(tokens));
+      if (uniq.length < tokens.length) { const seen = new Set(); rows.forEach((r, i) => { if (seen.has(tokens[i])) r.querySelector('.case-in').classList.add('border-rose-500', 'bg-rose-50'); seen.add(tokens[i]); }); return { err: "The same case number is entered twice. If it is a repeat sample, write it in the Repeat Samples box at the top." }; }
+      const used = usedCaseMap(), hit = uniq.filter(t => used[t]).map(t => Object.assign({ case: t }, used[t]));
+      if (hit.length) { markUsedCases(hit.map(h => h.case)); return { err: "Case number already used:\n" + dupText(hit) + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔" }; }
+      return { tokens, repeats, n: tokens.length, rep: repeats.length, code: rule[0] };
     }
 
     async function submitConsumption() {
@@ -3456,7 +3512,7 @@
       if (!date || !empId) { alert("Date And Id Required."); btn.disabled = false; return; }
       const cc = collectCases();
       if (cc.err) { alert("❌ " + cc.err); btn.disabled = false; return; }
-      const caseNumber = cc.tokens.join(", ");
+      const caseNumber = cc.tokens.concat(cc.repeats.map(t => "R:" + t)).join(", ");
 
       const items = {}; let any = false, overBal = "";
       document.querySelectorAll('.modalItemsContainer-input').forEach(inp => {
@@ -3465,14 +3521,14 @@
         if (v > 0) { any = true; const bal = Number(inp.dataset.bal) || 0; if (v > bal) overBal += `• ${toTitleCase(inp.dataset.item)}: Balance ${bal}, Used ${v}\n`; }
       });
       if (!any) { alert("Please Enter Quantity For At Least One Item."); btn.disabled = false; return; }
-      if (overBal && !confirm("⚠️ ان آئٹمز کا استعمال آپ کے بیلنس سے زیادہ ہے (بیلنس منفی ہو جائے گا):\n\n" + overBal + "\nکیا پھر بھی سبمٹ کریں؟")) { btn.disabled = false; return; }
+      if (overBal) { alert("🚫 آپ کے پاس یہ اسٹاک موجود نہیں ہے، اس لیے Consumption سبمٹ نہیں ہو سکتی:\n\n" + overBal + "\nYou do not have this stock, so you cannot consume it. Reduce the quantity (or request new stock) and try again."); btn.disabled = false; return; }
 
       try {
         if (!noNet()) {   // is any of these case numbers already used (by any rider)? ask the server before saving
-          try { const chk = await apiPost({ type: "check_cases", cases: Array.from(new Set(cc.tokens)) }, { strict: true }); if (chk && chk.used && chk.used.length) { alert("❌ Case number already used: " + chk.used.join(", ") + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔"); btn.disabled = false; markUsedCases(chk.used); return; } }
+          try { const chk = await apiPost({ type: "check_cases", cases: Array.from(new Set(cc.tokens)) }, { strict: true }); if (chk && chk.used && chk.used.length) { alert("❌ Case number already used:\n" + dupText(chk.usedBy && chk.usedBy.length ? chk.usedBy : chk.used.map(c => ({ case: c, empId: '?', empName: '' }))) + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔"); btn.disabled = false; markUsedCases(chk.used); return; } }
           catch (e2) { if (!/Could not reach|network/i.test(e2.message || '') && !/not allowed|unexpected|Unknown/i.test(e2.message || '')) { alert("❌ " + e2.message); btn.disabled = false; return; } }
         }
-        await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, cases: cc.tokens, centerCode: cc.code, patients: cc.n, repeat: cc.rep, items });
+        await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, cases: cc.tokens, repeatCases: cc.repeats, centerCode: cc.code, patients: cc.n, repeat: cc.rep, items });
         closeStaffModal();
         toast("✅ Consumption saved — sending…");
         sendQueuedNow();
@@ -3586,8 +3642,49 @@
       });
       if (hasDefaulter && localStorage.getItem('erp_role') === 'admin') banner.classList.remove('hidden');
       else banner.classList.add('hidden');
-      updateExpiryAlert();
+      updateExpiryAlert(); updateConsAlert();
     }
+    /* ---------- riders who have not added Daily Consumption ---------- */
+    function consMissingFor(date, region) {
+      const done = new Set(), last = {};
+      (rawConsumed || []).slice(1).forEach(r => { const id = String((r && r[2]) || '').trim(), d = getRowDate(r); if (!id) return; if (d === date) done.add(id); if (d && (!last[id] || d > last[id])) last[id] = d; });
+      return Object.keys(empMap).filter(id => !isInactiveEmp(id) && !done.has(id) && (!region || region === 'ALL' || (empRegionMap[id] || 'Center 1') === region))
+        .map(id => ({ id, name: empMap[id] || '', region: empRegionMap[id] || 'Center 1', phone: empPhoneMap[id] || '', last: last[id] || '' }))
+        .sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
+    }
+    function updateConsAlert() {
+      const b = document.getElementById('consAlertBanner'); if (!b) return;
+      if (localStorage.getItem('erp_role') !== 'admin' || !Object.keys(empMap).length) { b.classList.add('hidden'); return; }
+      const today = todayISO(), list = consMissingFor(today);
+      if (!list.length) { b.classList.add('hidden'); return; }
+      document.getElementById('consAlertText').innerText = `${list.length} riders ne آج (${today}) کی Daily Consumption ابھی تک add نہیں کی۔`;
+      b.classList.remove('hidden');
+      if (!window.__consToast) { window.__consToast = true; toast(`📝 ${list.length} riders: Daily Consumption pending`, 6000); }
+      try {   // phone / desktop notification once a day (only if the admin allowed it)
+        if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cons_notif_day') !== today + ':' + list.length) {
+          localStorage.setItem('cons_notif_day', today + ':' + list.length);
+          new Notification('HS ERP — Daily Consumption pending', { body: `${list.length} riders have not added today's consumption.` });
+        }
+      } catch (_e) {}
+    }
+    function openConsMissing() {
+      document.getElementById('consMissDate').value = todayISO();
+      const sel = document.getElementById('consMissRegion'); sel.innerHTML = '<option value="ALL">All regions</option>' + VALID_REGIONS.map(r => `<option value="${r}">${r}</option>`).join('');
+      const nb = document.getElementById('consNotifBtn'); if (nb) nb.classList.toggle('hidden', !('Notification' in window) || Notification.permission === 'granted');
+      document.getElementById('consMissingModal').classList.remove('hidden'); renderConsMissing();
+    }
+    function closeConsMissing() { document.getElementById('consMissingModal').classList.add('hidden'); }
+    function setConsMissDay(off) { document.getElementById('consMissDate').value = toISODate(addDays(new Date(), off)); renderConsMissing(); }
+    function consMissCurrent() { const d = document.getElementById('consMissDate').value || todayISO(), rg = document.getElementById('consMissRegion').value; return { d, rg, list: consMissingFor(d, rg) }; }
+    function renderConsMissing() {
+      const c = consMissCurrent(), total = Object.keys(empMap).filter(id => !isInactiveEmp(id) && (c.rg === 'ALL' || (empRegionMap[id] || 'Center 1') === c.rg)).length;
+      document.getElementById('consMissSummary').innerText = `${c.list.length} of ${total} riders have not added Daily Consumption on ${c.d}`;
+      document.getElementById('consMissBody').innerHTML = c.list.length ? c.list.map(r => `<tr><td class="p-2.5 font-bold">${esc(r.id)}</td><td class="p-2.5 font-semibold">${T(r.name)}</td><td class="p-2.5">${esc(r.region)}</td><td class="p-2.5 text-xs">${r.phone ? `<a class="text-sky-700 font-bold" href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : '—'}</td><td class="p-2.5 text-xs ${r.last ? '' : 'text-rose-600 font-bold'}">${r.last ? esc(r.last) : 'never'}</td></tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-emerald-700 font-bold">✅ Everyone has added consumption for this date.</td></tr>`;
+    }
+    function consMissText() { const c = consMissCurrent(); return `Daily Consumption pending — ${c.d}${c.rg !== 'ALL' ? ' (' + c.rg + ')' : ''}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})`).join('\n'); }
+    async function copyConsMissing() { try { await navigator.clipboard.writeText(consMissText()); toast('📋 List copied'); } catch (_e) { prompt('Copy this list:', consMissText()); } }
+    function exportConsMissing() { const c = consMissCurrent(); downloadCSV(["Emp ID,Rider Name,Region,Phone,Last Added"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.phone, r.last].map(csvCell).join(","))).join("\n"), `Consumption_Pending_${c.d}.csv`); }
+    async function enableConsNotif() { try { const p = await Notification.requestPermission(); document.getElementById('consNotifBtn').classList.toggle('hidden', p === 'granted'); if (p === 'granted') { toast('🔔 Alerts enabled'); updateConsAlert(); } } catch (_e) {} }
     function openThresholdModal() { document.getElementById('thresholdModal').classList.remove('hidden'); renderDefaultersList(); }
     function closeThresholdModal() { document.getElementById('thresholdModal').classList.add('hidden'); }
 
