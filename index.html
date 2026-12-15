@@ -1326,7 +1326,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8t2XM55roxZhztIJxMLvIdlXOer85Vkv1SUWpIfyVm9muQ1Svj0V3jkpUdSeAH3wJuQ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpTG3A6OxF1M5NgzbNYXncZ9nD1RWuMoLKht9RdqvRVLUCTQ5PVEjU4FyfersRQYA84Q/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1360,8 +1360,9 @@
     }
     function T(s) { return esc(toTitleCase(s)); }
     function csvCell(v) { return '"' + (v === null || v === undefined ? "" : v.toString()).replace(/"/g, '""') + '"'; }
+    const isExpHolder = c => /EXPIRY/.test(norm(c));   // the 4 "… Expiry" lines are only date holders, never real stock
     function roomExpiryFor(itemKey) {
-      const k = norm(itemKey), rows = batchRowsParsed().filter(r => norm(r.item) === k && r.d);
+      const k = norm(itemKey), rows = openBatchRows().filter(r => norm(r.item) === k && r.d);
       if (!rows.length) return null;
       const upc = rows.filter(r => r.days !== null && r.days >= 0);
       return upc.length ? upc[0] : rows[rows.length - 1];
@@ -1537,6 +1538,7 @@
             let d = await post(it, it.tok || cur);
             if (d && d.code === 'AUTH' && cur && cur !== it.tok) d = await post(it, cur);
             if (d && d.code === 'AUTH') { /* stays in the outbox */ }
+            else if (d && (d.code === 'BUSY' || /Lock timeout/i.test(d.message || ''))) { stop = true; setTimeout(() => { flushOutbox().then(n => { if (n) loadData(false); }); }, 8000); }   // server busy: keep it, try again soon
             else if (d && d.status === 'success') { sent++; doneIds.push(it.id); if (d.reqId) refs.push(d.reqId); }
             else { failed.push((d && d.message) || 'Rejected by server'); doneIds.push(it.id); }   // server refused it: drop it rather than retry forever
           } catch (_e) { stop = true; }
@@ -1608,6 +1610,10 @@
         try { d = JSON.parse(text); }
         catch (_e) { throw new Error("The server returned an unexpected response. Please check that the Apps Script deployment has 'Who has access: Anyone'."); }
         if (d && d.code === "AUTH") { handleAuthExpired(/deactivated/i.test(d.message || "") ? d.message : ""); throw new Error(d.message || "Session expired"); }
+        if (d && (d.code === "BUSY" || /Lock timeout/i.test(d.message || "")) && (opts.__try || 0) < 3) {   // server was busy, nothing was saved: try again by itself
+          await new Promise(r => setTimeout(r, 1500 * ((opts.__try || 0) + 1)));
+          return await apiPost(Object.assign({}, payload), Object.assign({}, opts, { __try: (opts.__try || 0) + 1 }));
+        }
         if (!d || d.status !== "success") throw new Error((d && d.message) || "Server Error");
         return d;
       } catch (err) {
@@ -2380,7 +2386,8 @@
       tbody.innerHTML = allCategories.map(cat => {
         const balance = Math.max(0, t.received[cat] - t.out[cat]);
         const rmin = itemRoomMin[cat] || 0;
-        const statusBadge = balance <= 0
+        const statusBadge = isExpHolder(cat) ? `<span class="bg-slate-100 text-slate-500 px-2.5 py-1 rounded-lg text-xs font-bold">Expiry tracker</span>`
+          : balance <= 0
           ? `<span class="bg-rose-100 text-rose-700 px-2.5 py-1 rounded-lg text-xs font-bold">Out Of Stock (0)</span>`
           : (rmin > 0 && balance < rmin) ? `<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold">⚠ Low (min ${rmin})</span>`
           : `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">Available</span>`;
@@ -2566,8 +2573,19 @@
           const qty = r.itemsObj[itemKey];
           const avail = demandBalanceMap[itemKey] || 0;
           const _m = riderSum[r.empId] && riderSum[r.empId].items ? riderSum[r.empId].items[itemKey] : null, inHand = _m ? (Number(_m.issued) || 0) - (Number(_m.used) || 0) : 0;
-          const hasExpiry = needsExpiryInput(itemKey);
-          const pre = hasExpiry ? roomExpiryFor(itemKey) : null, preVal = pre && pre.days !== null && pre.days >= 0 ? esc(pre.d) : '';
+          const hasExpiry = needsExpiryInput(itemKey) && !isExpHolder(itemKey);
+          const bl = hasExpiry && isOpen ? batchesWithLeft(itemKey) : [];
+          const firstOk = bl.find(b => b.days !== null && b.days >= 0);
+          const expHtml = !hasExpiry ? '' : bl.length
+            ? `<label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label>
+               <select class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900 max-w-[15rem]" data-req="${rid}" data-item="${esc(itemKey)}" onchange="this.parentElement.querySelector('.req-exp-other').classList.toggle('hidden', this.value !== '__other')">
+                 <option value="">— select batch / expiry —</option>
+                 ${bl.map(b => `<option value="${esc(b.d)}" data-left="${b.left}" data-row="${b.rowNum}" data-fp="${esc(b.cells.slice(0, 6).map(v => (v === null || v === undefined) ? '' : v).join('|'))}" ${firstOk && b === firstOk ? 'selected' : ''}>${esc(b.d)} • SIN ${esc(b.sin || '—')}${b.lot ? ' • Lot ' + esc(b.lot) : ''} • ${b.left} left${b.days !== null && b.days < 0 ? ' • EXPIRED' : ''}</option>`).join('')}
+                 <option value="__other">Other date…</option>
+               </select>
+               <button type="button" onclick="closeSelectedBatch(this)" title="Selected batch is finished: remove it from this list (history stays)" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 rounded px-2 py-1">✔ Close batch</button>
+               <input type="date" min="${toISODate(new Date())}" class="req-exp-other hidden bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">`
+            : `<span class="text-[10px] text-rose-600">No open batch in Demand Room</span><label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label><input type="date" min="${toISODate(new Date())}" class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">`;
           itemsHtml += `
             <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
               <div>
@@ -2578,7 +2596,7 @@
               </div>
               ${isOpen ? `
               <div class="flex flex-wrap items-center gap-2">
-                ${hasExpiry ? `${pre ? `<span class="text-[10px] ${pre.days !== null && pre.days < 0 ? 'text-rose-600' : 'text-slate-500'}">Demand Room: ${esc(pre.sin || 'no SIN')}${pre.lot ? ' • Lot ' + esc(pre.lot) : ''} • ${esc(pre.d)}</span>` : ''}<label class="text-[11px] text-amber-700 font-bold">Expiry 📅</label><input type="date" min="${toISODate(new Date())}" value="${preVal}" class="req-exp-input bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900" data-req="${rid}" data-item="${esc(itemKey)}">` : ``}
+                ${expHtml}
                 <label class="text-[11px] text-slate-500">Issue Qty</label>
                 <input type="number" min="0" value="${qty}" class="req-qty-input w-16 bg-white border border-slate-300 rounded px-2 py-1 text-center font-bold" data-req="${rid}" data-item="${esc(itemKey)}" data-req-qty="${qty}">
               </div>` : ``}
@@ -2660,11 +2678,17 @@
           approvedItems[item] = qty;
           if (qty !== reqQty) notes.push(`${toTitleCase(item)}: requested ${reqQty}, issued ${qty}`);
           const expEl = expInputs.find(e => e.dataset.item === item);
-          if (expEl && expEl.value.trim()) {
-            if (expEl.value < toISODate(new Date()) && !confirm(`${toTitleCase(item)} کی Expiry Date (${expEl.value}) گزر چکی ہے۔ کیا پھر بھی جاری کریں؟`)) return;
-            expiryData[item] = expEl.value.trim();
+          let expVal = expEl ? expEl.value.trim() : "";
+          if (expVal === "__other") { const oth = Array.from(document.querySelectorAll('.req-exp-other')).find(e => e.dataset.req === reqId && e.dataset.item === item); expVal = oth ? oth.value.trim() : ""; }
+          else if (expEl && expEl.tagName === 'SELECT' && expVal) {
+            const left = Number(expEl.selectedOptions[0].dataset.left);
+            if (left >= 0 && qty > left && !confirm(`${toTitleCase(item)}: اس Batch میں تقریباً ${left} باقی ہیں مگر آپ ${qty} جاری کر رہے ہیں۔ کیا پھر بھی اسی Expiry پر جاری کریں؟`)) return;
           }
-          else if (needsExpiryInput(item)) missingExpiry.push(toTitleCase(item));
+          if (expVal) {
+            if (expVal < toISODate(new Date()) && !confirm(`${toTitleCase(item)} کی Expiry Date (${expVal}) گزر چکی ہے۔ کیا پھر بھی جاری کریں؟`)) return;
+            expiryData[item] = expVal;
+          }
+          else if (needsExpiryInput(item) && !isExpHolder(item)) missingExpiry.push(toTitleCase(item));
         }
         if (Object.keys(approvedItems).length === 0) { alert("کم از کم ایک آئٹم کی مقدار 0 سے زیادہ ہونی چاہیے۔ سب آئٹمز رد کرنے ہوں تو 'Cancel All' استعمال کریں۔"); return; }
         if (missingExpiry.length && !confirm(`ان آئٹمز کی Expiry Date درج نہیں کی گئی: ${missingExpiry.join(", ")}\nکیا پھر بھی جاری کریں؟`)) return;
@@ -3349,6 +3373,8 @@
       document.querySelectorAll('.demandItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; items[inp.dataset.item] = v; if (v > 0) any = true; });
       document.querySelectorAll('.demandExp-input').forEach(inp => { if (inp.value && (items[inp.dataset.item] || 0) > 0) expiry[inp.dataset.item] = inp.value; });
       if (!any) { alert("کم از کم ایک آئٹم کی مقدار درج کریں۔"); return; }
+      const noExp = Object.keys(items).filter(k => items[k] > 0 && needsExpiryInput(k) && !isExpHolder(k) && !expiry[k]).map(toTitleCase);
+      if (noExp.length && !confirm("ان آئٹمز کی Expiry Date درج نہیں کی گئی:\n" + noExp.join(", ") + "\n\nExpiry کے بغیر یہ Stock Request کی ڈراپ ڈاؤن میں نہیں آئیں گے۔ کیا پھر بھی Save کریں؟")) return;
       showLoader("Saving Demand Stock...");
       try {
         const res = await apiPost({ type: "demand", date, addedBy, sin, lot, items, expiry });
@@ -3553,6 +3579,7 @@
       Object.values(summary).forEach(emp => {
         if (isInactiveEmp(emp.id)) return;
         fieldCategories.forEach(cat => {
+          if (isExpHolder(cat)) return;
           const bal = emp.items[cat].issued - emp.items[cat].used;
           if (bal <= (itemThresholds[cat] || 5)) hasDefaulter = true;
         });
@@ -3744,7 +3771,7 @@
 
     function expiryStats() {
       const today = todayISO(), t0 = new Date(today + "T00:00:00");
-      const rows = (rawExpiry || []).slice(1).filter(x => x && x[6]).map(x => x[6]).concat((rawBatches || []).slice(1).filter(x => x && x[4]).map(x => x[4]));
+      const rows = (rawExpiry || []).slice(1).filter(x => x && x[6]).map(x => x[6]).concat((rawBatches || []).slice(1).filter(x => x && x[4] && norm(x[7]) !== "CLOSED").map(x => x[4]));
       let expired = 0, soon = 0; const weeks = [0, 0, 0, 0, 0];
       rows.forEach(v => {
         const d = dateOnly(v); if (!d) return;
@@ -3758,14 +3785,14 @@
       let riders = 0; const summary = computeRiderSummary();
       Object.values(summary).forEach(emp => {
         if (isInactiveEmp(emp.id)) return;
-        if (fieldCategories.some(cat => (emp.items[cat].issued - emp.items[cat].used) <= (itemThresholds[cat] || 5))) riders++;
+        if (fieldCategories.some(cat => !isExpHolder(cat) && (emp.items[cat].issued - emp.items[cat].used) <= (itemThresholds[cat] || 5))) riders++;
       });
       return riders;
     }
     function outOfStockCount() {
       if (!allCategories.length) return 0;
       const t = computeDemandRoomTotals();
-      return allCategories.filter(c => Math.max(0, t.received[c] - t.out[c]) <= 0).length;
+      return allCategories.filter(c => !isExpHolder(c) && Math.max(0, t.received[c] - t.out[c]) <= 0).length;
     }
 
     function sparkSvg(vals, color) {
@@ -3850,7 +3877,7 @@
     function gotoRequests(status) { switchTab('requests'); setReqStatusFilter(status); renderRequests(); }
     function gotoExpiry(f) {
       expiryFilter = f;
-      const nb = batchRowsParsed().filter(r => r.days !== null && r.days <= 30).length, ni = expiryRowsParsed().filter(r => r.days !== null && r.days <= 30).length;
+      const nb = openBatchRows().filter(r => r.days !== null && r.days <= 30).length, ni = expiryRowsParsed().filter(r => r.days !== null && r.days <= 30).length;
       expView = (nb === 0 && ni > 0) ? "ISSUED" : "BATCH";
       switchTab('expiry');
     }
@@ -4515,12 +4542,22 @@
       return (rawBatches || []).map((x, i) => ({ x, i })).slice(1).filter(o => o.x && (o.x[2] || o.x[1])).map(o => {
         const d = dateOnly(o.x[4]);
         const days = d ? Math.round((new Date(d + "T00:00:00") - t0) / 86400000) : null;
-        return { rowNum: o.i + 1, cells: o.x, d, days, sin: (o.x[1] || "").toString(), lot: (o.x[6] || "").toString(), item: (o.x[2] || "").toString(), qty: o.x[3], by: (o.x[5] || "").toString(), logged: dateOnly(o.x[0]) };
+        return { rowNum: o.i + 1, cells: o.x, d, days, sin: (o.x[1] || "").toString(), lot: (o.x[6] || "").toString(), item: (o.x[2] || "").toString(), qty: o.x[3], by: (o.x[5] || "").toString(), logged: dateOnly(o.x[0]), closed: norm(o.x[7]) === "CLOSED", closedDate: dateOnly(o.x[8]) };
       }).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999"));
+    }
+    function openBatchRows() { return batchRowsParsed().filter(r => !r.closed); }
+    function batchesWithLeft(itemKey) {   // open batches of one item, nearest expiry first, with an estimate of what is still left (received − issued with that expiry)
+      const k = norm(itemKey), used = {};
+      (rawExpiry || []).slice(1).forEach(x => { if (x && norm(x[4]) === k && x[6]) { const d = dateOnly(x[6]); used[d] = (used[d] || 0) + (Number(x[5]) || 0); } });
+      const rows = batchRowsParsed().filter(r => norm(r.item) === k && r.d);   // all of them (closed too) so the allocation is fair
+      rows.forEach(r => { const take = Math.min(Number(r.qty) || 0, used[r.d] || 0); used[r.d] = (used[r.d] || 0) - take; r.left = (Number(r.qty) || 0) - take; });
+      return rows.filter(r => !r.closed);
     }
     function batchFiltered() {
       const q = ((document.getElementById('expSearch') || {}).value || "").toLowerCase().trim();
       return batchRowsParsed().filter(r => {
+        if (expiryFilter === "CLOSED") { if (!r.closed) return false; }
+        else if (r.closed) return false;
         if (expiryFilter === "EXPIRED" && !(r.days !== null && r.days < 0)) return false;
         if (expiryFilter === "SOON" && !(r.days !== null && r.days <= 30)) return false;
         if (expiryFilter === "90" && !(r.days !== null && r.days >= 0 && r.days <= 90)) return false;
@@ -4536,23 +4573,23 @@
     }
     function renderBatchExpiry() {
       const box = document.getElementById('expiryBox'); if (!box) return;
-      const all = batchRowsParsed();
-      const cnt = { ALL: all.length, EXPIRED: all.filter(r => r.days !== null && r.days < 0).length, SOON: all.filter(r => r.days !== null && r.days <= 30).length, "90": all.filter(r => r.days !== null && r.days >= 0 && r.days <= 90).length };
-      document.getElementById('expChips').innerHTML = [["ALL", "All"], ["EXPIRED", "Expired"], ["SOON", "Expired + ≤ 30 days"], ["90", "Next 90 days"]]
+      const every = batchRowsParsed(), all = every.filter(r => !r.closed);
+      const cnt = { ALL: all.length, EXPIRED: all.filter(r => r.days !== null && r.days < 0).length, SOON: all.filter(r => r.days !== null && r.days <= 30).length, "90": all.filter(r => r.days !== null && r.days >= 0 && r.days <= 90).length, CLOSED: every.length - all.length };
+      document.getElementById('expChips').innerHTML = [["ALL", "Open"], ["EXPIRED", "Expired"], ["SOON", "Expired + ≤ 30 days"], ["90", "Next 90 days"], ["CLOSED", "✔ Closed (history)"]]
         .map(c => `<button onclick="setExpFilter('${c[0]}')" class="rchip ${expiryFilter === c[0] ? 'on' : ''}">${c[1]} (${cnt[c[0]]})</button>`).join("");
       const list = batchFiltered();
-      document.getElementById('expCount').innerText = `• ${list.length} of ${all.length}`;
-      if (!list.length) { box.innerHTML = `<p class="text-slate-400 py-6 text-center">No batch records. (Add New Stock میں SIN اور Expiry ڈالیں)</p>`; return; }
+      document.getElementById('expCount').innerText = `• ${list.length} of ${expiryFilter === "CLOSED" ? every.length - all.length : all.length}`;
+      if (!list.length) { box.innerHTML = `<p class="text-slate-400 py-6 text-center">${expiryFilter === "CLOSED" ? "No closed batches yet." : "No open batch records. (Add New Stock میں SIN اور Expiry ڈالیں)"}</p>`; return; }
       box.innerHTML = `<table id="expiryTable" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">
         <th class="p-3 border-b">SIN No.</th><th class="p-3 border-b">Lot No.</th><th class="p-3 border-b">Item</th><th class="p-3 border-b">Qty</th><th class="p-3 border-b">Expiry Date</th><th class="p-3 border-b">Days Left</th><th class="p-3 border-b">Status</th><th class="p-3 border-b">Received</th><th class="p-3 border-b">Added By</th><th class="p-3 border-b no-export">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">` +
         list.map(r => {
-          const st = r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"];
-          const red = r.days !== null && r.days < 0;
+          const st = r.closed ? ["Closed", "bg-slate-200 text-slate-600"] : (r.d ? expStatus(r.days) : ["No expiry", "bg-slate-100 text-slate-500"]);
+          const red = !r.closed && r.days !== null && r.days < 0;
           const fp = r.cells.slice(0, 6).map(v => (v === null || v === undefined) ? "" : v).join("|");
-          return `<tr class="hover:bg-slate-50 ${red ? 'text-rose-600' : ''}"><td class="p-3 font-bold whitespace-nowrap">${esc(r.sin)}</td><td class="p-3 whitespace-nowrap">${esc(r.lot) || "—"}</td><td class="p-3 font-semibold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-3 font-bold">${esc(r.qty)}</td>
+          return `<tr class="hover:bg-slate-50 ${red ? 'text-rose-600' : ''} ${r.closed ? 'opacity-60' : ''}"><td class="p-3 font-bold whitespace-nowrap">${esc(r.sin)}</td><td class="p-3 whitespace-nowrap">${esc(r.lot) || "—"}</td><td class="p-3 font-semibold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${T(r.item)}</td><td class="p-3 font-bold">${esc(r.qty)}</td>
             <td class="p-3 font-bold whitespace-nowrap ${red ? 'text-rose-600' : ''}">${esc(r.d) || "—"}</td><td class="p-3 font-bold">${r.days === null ? "" : r.days}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td><td class="p-3 whitespace-nowrap">${esc(r.logged)}</td><td class="p-3">${T(r.by)}</td>
-            <td class="p-3 whitespace-nowrap no-export"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" data-sin="${esc(r.sin)}" data-lot="${esc(r.lot)}" onclick="openExpiryEdit(this, 'batch')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">✏️ Edit</button>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${st[1]}">${st[0]}</span></td><td class="p-3 whitespace-nowrap">${esc(r.logged)}${r.closed ? `<div class="text-[10px] text-slate-400">closed ${esc(r.closedDate)}</div>` : ''}</td><td class="p-3">${T(r.by)}</td>
+            <td class="p-3 whitespace-nowrap no-export"><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-closed="${r.closed ? '' : '1'}" onclick="closeBatch(this)" title="${r.closed ? 'Offer this batch again in requests' : 'Batch finished: stop offering it in requests (history stays)'}" class="${r.closed ? 'bg-amber-100 hover:bg-amber-200 text-amber-800' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'} font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">${r.closed ? '↩ Reopen' : '✔ Close'}</button><button data-row="${r.rowNum}" data-fp="${esc(fp)}" data-d="${esc(r.d)}" data-item="${esc(r.item)}" data-sin="${esc(r.sin)}" data-lot="${esc(r.lot)}" onclick="openExpiryEdit(this, 'batch')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1 rounded-lg text-xs transition mr-1">✏️ Edit</button>
             <button data-row="${r.rowNum}" data-fp="${esc(fp)}" onclick="deleteBatch(this)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg text-xs transition">🗑️</button></td></tr>`;
         }).join("") + `</tbody></table>`;
     }
@@ -4607,6 +4644,21 @@
       if (!confirm("یہ Expiry ریکارڈ ہمیشہ کے لیے ڈیلیٹ کریں؟")) return;
       showLoader("Deleting...");
       try { await apiPost({ type: "delete_expiry", row: Number(btn.dataset.row), fp: btn.dataset.fp }); refreshAfterWrite(); toast("🗑️ ڈیلیٹ ہو گیا"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    async function closeBatch(btn) {
+      const closing = !!btn.dataset.closed;
+      if (closing && !confirm("اس Batch کو Close کریں؟\n\nیہ Stock Request کی Expiry ڈراپ ڈاؤن سے ہٹ جائے گا، مگر ہسٹری میں محفوظ رہے گا (بعد میں Reopen ہو سکتا ہے)۔")) return;
+      showLoader(closing ? "Closing batch..." : "Reopening batch...");
+      try { await apiPost({ type: "close_batch", row: Number(btn.dataset.row), fp: btn.dataset.fp, closed: closing }); refreshAfterWrite(); toast(closing ? "✔ Batch closed — ہسٹری میں محفوظ" : "↩ Batch reopened"); }
+      catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    async function closeSelectedBatch(btn) {   // the small "Close batch" button next to the Expiry dropdown in Stock Requests
+      const sel = btn.parentElement.querySelector('select.req-exp-input'), opt = sel && sel.selectedOptions[0];
+      if (!opt || !opt.dataset.row) { alert("پہلے ڈراپ ڈاؤن سے وہ Batch منتخب کریں جو ختم ہو چکا ہے۔"); return; }
+      if (!confirm(`Batch Close کریں؟\n${opt.textContent}\n\nیہ ڈراپ ڈاؤن سے ہٹ جائے گا، ہسٹری Expiry Tracker میں رہے گی۔`)) return;
+      showLoader("Closing batch...");
+      try { await apiPost({ type: "close_batch", row: Number(opt.dataset.row), fp: opt.dataset.fp, closed: true }); refreshAfterWrite(); toast("✔ Batch closed"); }
       catch (e) { hideLoader(); alert("❌ " + e.message); }
     }
     async function deleteBatch(btn) {
