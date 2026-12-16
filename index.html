@@ -796,7 +796,7 @@
             </div>
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Daily Consumption Records</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Daily Consumption Records</h3><div class="flex gap-2"><button onclick="openConsMissing()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📝 Added / Not Added</button><button onclick="openConsHistory()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📅 Submission History</button></div>
               <button onclick="openBulkRecordModal('consumed')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></div>
             <div id="consumptionRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
           </div>
@@ -1030,20 +1030,42 @@
 
   <div id="consMissingModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
-      <div class="bg-amber-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📝 Riders Who Did Not Add Daily Consumption</h3><button onclick="closeConsMissing()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="bg-amber-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📝 Daily Consumption — Added / Not Added</h3><button onclick="closeConsMissing()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
         <div class="flex flex-wrap items-end gap-2">
           <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Date</label><input type="date" id="consMissDate" onchange="renderConsMissing()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
           <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><select id="consMissRegion" onchange="renderConsMissing()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></select></div>
           <button onclick="setConsMissDay(0)" class="rchip">Today</button><button onclick="setConsMissDay(-1)" class="rchip">Yesterday</button>
         </div>
+        <div class="flex flex-wrap gap-2" id="consViewChips">
+          <button type="button" data-v="missing" onclick="setConsView('missing')" class="rchip">❌ Not Added <span id="cvCntMissing"></span></button>
+          <button type="button" data-v="added" onclick="setConsView('added')" class="rchip">✅ Added <span id="cvCntAdded"></span></button>
+          <button type="button" data-v="all" onclick="setConsView('all')" class="rchip">All</button>
+        </div>
         <p id="consMissSummary" class="text-xs font-bold text-slate-600"></p>
-        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Emp ID</th><th class="p-2.5">Rider Name</th><th class="p-2.5">Region</th><th class="p-2.5">Phone</th><th class="p-2.5">Last Added</th></tr></thead><tbody id="consMissBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Emp ID</th><th class="p-2.5">Rider Name</th><th class="p-2.5">Region</th><th class="p-2.5">Phone</th><th class="p-2.5">Status</th><th class="p-2.5">Last Added</th></tr></thead><tbody id="consMissBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
         <div class="flex flex-wrap gap-2 pt-1">
           <button onclick="copyConsMissing()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📋 Copy list (for WhatsApp)</button>
           <button onclick="exportConsMissing()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs">⬇ Export CSV</button>
           <button id="consNotifBtn" onclick="enableConsNotif()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-xl text-xs">🔔 Enable phone alerts</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="consHistoryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-indigo-800 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📅 Daily Consumption Submission History</h3><button onclick="closeConsHistory()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+        <div class="flex flex-wrap items-end gap-2">
+          <div><label class="block text-[11px] font-bold text-slate-500 mb-1">From</label><input type="date" id="chFrom" onchange="renderConsHistory()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-[11px] font-bold text-slate-500 mb-1">To</label><input type="date" id="chTo" onchange="renderConsHistory()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Region</label><select id="chRegion" onchange="renderConsHistory()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></select></div>
+          <button onclick="setConsHistRange(7)" class="rchip">7 days</button><button onclick="setConsHistRange(30)" class="rchip">30 days</button>
+        </div>
+        <p class="text-[11px] text-slate-500">Date par click karen: us din ki Added / Not Added list khul jaye gi.</p>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Date</th><th class="p-2.5 text-center">✅ Added</th><th class="p-2.5 text-center">❌ Not Added</th><th class="p-2.5 text-center">Total</th><th class="p-2.5">Compliance</th></tr></thead><tbody id="consHistBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
+        <button onclick="exportConsHistory()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs">⬇ Export CSV</button>
       </div>
     </div>
   </div>
@@ -1379,7 +1401,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -3645,11 +3667,12 @@
       updateExpiryAlert(); updateConsAlert();
     }
     /* ---------- riders who have not added Daily Consumption ---------- */
-    function consMissingFor(date, region) {
-      const done = new Set(), last = {};
-      (rawConsumed || []).slice(1).forEach(r => { const id = String((r && r[2]) || '').trim(), d = getRowDate(r); if (!id) return; if (d === date) done.add(id); if (d && (!last[id] || d > last[id])) last[id] = d; });
-      return Object.keys(empMap).filter(id => !isInactiveEmp(id) && !done.has(id) && (!region || region === 'ALL' || (empRegionMap[id] || 'Center 1') === region))
-        .map(id => ({ id, name: empMap[id] || '', region: empRegionMap[id] || 'Center 1', phone: empPhoneMap[id] || '', last: last[id] || '' }))
+    function consMissingFor(date, region) { return consStatusFor(date, region).filter(r => !r.added); }
+    function consStatusFor(date, region) {
+      const cnt = {}, last = {};
+      (rawConsumed || []).slice(1).forEach(r => { const id = String((r && r[2]) || '').trim(), d = getRowDate(r); if (!id) return; if (d === date) cnt[id] = (cnt[id] || 0) + 1; if (d && (!last[id] || d > last[id])) last[id] = d; });
+      return Object.keys(empMap).filter(id => !isInactiveEmp(id) && (!region || region === 'ALL' || (empRegionMap[id] || 'Center 1') === region))
+        .map(id => ({ id, name: empMap[id] || '', region: empRegionMap[id] || 'Center 1', phone: empPhoneMap[id] || '', last: last[id] || '', added: !!cnt[id], entries: cnt[id] || 0 }))
         .sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
     }
     function updateConsAlert() {
@@ -3657,7 +3680,7 @@
       if (localStorage.getItem('erp_role') !== 'admin' || !Object.keys(empMap).length) { b.classList.add('hidden'); return; }
       const today = todayISO(), list = consMissingFor(today);
       if (!list.length) { b.classList.add('hidden'); return; }
-      document.getElementById('consAlertText').innerText = `${list.length} riders ne آج (${today}) کی Daily Consumption ابھی تک add نہیں کی۔`;
+      document.getElementById('consAlertText').innerText = `${list.length} riders have not added today's (${today}) Daily Consumption yet.`;
       b.classList.remove('hidden');
       if (!window.__consToast) { window.__consToast = true; toast(`📝 ${list.length} riders: Daily Consumption pending`, 6000); }
       try {   // phone / desktop notification once a day (only if the admin allowed it)
@@ -3667,23 +3690,54 @@
         }
       } catch (_e) {}
     }
-    function openConsMissing() {
-      document.getElementById('consMissDate').value = todayISO();
+    let consView = 'missing';
+    function openConsMissing(dateISO) {
+      document.getElementById('consMissDate').value = dateISO || todayISO();
       const sel = document.getElementById('consMissRegion'); sel.innerHTML = '<option value="ALL">All regions</option>' + VALID_REGIONS.map(r => `<option value="${r}">${r}</option>`).join('');
       const nb = document.getElementById('consNotifBtn'); if (nb) nb.classList.toggle('hidden', !('Notification' in window) || Notification.permission === 'granted');
+      consView = 'missing';
       document.getElementById('consMissingModal').classList.remove('hidden'); renderConsMissing();
     }
     function closeConsMissing() { document.getElementById('consMissingModal').classList.add('hidden'); }
     function setConsMissDay(off) { document.getElementById('consMissDate').value = toISODate(addDays(new Date(), off)); renderConsMissing(); }
-    function consMissCurrent() { const d = document.getElementById('consMissDate').value || todayISO(), rg = document.getElementById('consMissRegion').value; return { d, rg, list: consMissingFor(d, rg) }; }
-    function renderConsMissing() {
-      const c = consMissCurrent(), total = Object.keys(empMap).filter(id => !isInactiveEmp(id) && (c.rg === 'ALL' || (empRegionMap[id] || 'Center 1') === c.rg)).length;
-      document.getElementById('consMissSummary').innerText = `${c.list.length} of ${total} riders have not added Daily Consumption on ${c.d}`;
-      document.getElementById('consMissBody').innerHTML = c.list.length ? c.list.map(r => `<tr><td class="p-2.5 font-bold">${esc(r.id)}</td><td class="p-2.5 font-semibold">${T(r.name)}</td><td class="p-2.5">${esc(r.region)}</td><td class="p-2.5 text-xs">${r.phone ? `<a class="text-sky-700 font-bold" href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : '—'}</td><td class="p-2.5 text-xs ${r.last ? '' : 'text-rose-600 font-bold'}">${r.last ? esc(r.last) : 'never'}</td></tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-emerald-700 font-bold">✅ Everyone has added consumption for this date.</td></tr>`;
+    function setConsView(v) { consView = v; renderConsMissing(); }
+    function consMissCurrent() {
+      const d = document.getElementById('consMissDate').value || todayISO(), rg = document.getElementById('consMissRegion').value;
+      const all = consStatusFor(d, rg), list = consView === 'missing' ? all.filter(r => !r.added) : consView === 'added' ? all.filter(r => r.added) : all;
+      return { d, rg, all, list };
     }
-    function consMissText() { const c = consMissCurrent(); return `Daily Consumption pending — ${c.d}${c.rg !== 'ALL' ? ' (' + c.rg + ')' : ''}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})`).join('\n'); }
+    function renderConsMissing() {
+      const c = consMissCurrent(), nAdded = c.all.filter(r => r.added).length, nMiss = c.all.length - nAdded;
+      document.getElementById('cvCntMissing').innerText = '(' + nMiss + ')'; document.getElementById('cvCntAdded').innerText = '(' + nAdded + ')';
+      document.querySelectorAll('#consViewChips button').forEach(b => { const on = b.dataset.v === consView; b.classList.toggle('bg-slate-900', on); b.classList.toggle('text-white', on); });
+      const label = consView === 'missing' ? 'have NOT added' : consView === 'added' ? 'have added' : 'in list —';
+      document.getElementById('consMissSummary').innerText = consView === 'all' ? `${nAdded} added • ${nMiss} not added (of ${c.all.length} riders) on ${c.d}` : `${c.list.length} of ${c.all.length} riders ${label} Daily Consumption on ${c.d}`;
+      const empty = consView === 'added' ? 'Is date par kisi ne consumption add nahi ki.' : '✅ Everyone has added consumption for this date.';
+      document.getElementById('consMissBody').innerHTML = c.list.length ? c.list.map(r => `<tr><td class="p-2.5 font-bold">${esc(r.id)}</td><td class="p-2.5 font-semibold">${T(r.name)}</td><td class="p-2.5">${esc(r.region)}</td><td class="p-2.5 text-xs">${r.phone ? `<a class="text-sky-700 font-bold" href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : '—'}</td><td class="p-2.5 text-xs font-bold ${r.added ? 'text-emerald-700' : 'text-rose-600'}">${r.added ? '✅ Added (' + r.entries + ')' : '❌ Not added'}</td><td class="p-2.5 text-xs ${r.last ? '' : 'text-rose-600 font-bold'}">${r.last ? esc(r.last) : 'never'}</td></tr>`).join('') : `<tr><td colspan="6" class="p-6 text-center ${consView === 'added' ? 'text-slate-500' : 'text-emerald-700'} font-bold">${empty}</td></tr>`;
+    }
+    function consMissText() { const c = consMissCurrent(), t = consView === 'added' ? 'added' : consView === 'all' ? 'status' : 'pending'; return `Daily Consumption ${t} — ${c.d}${c.rg !== 'ALL' ? ' (' + c.rg + ')' : ''}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})${consView === 'all' ? (r.added ? ' ✅' : ' ❌') : ''}`).join('\n'); }
     async function copyConsMissing() { try { await navigator.clipboard.writeText(consMissText()); toast('📋 List copied'); } catch (_e) { prompt('Copy this list:', consMissText()); } }
-    function exportConsMissing() { const c = consMissCurrent(); downloadCSV(["Emp ID,Rider Name,Region,Phone,Last Added"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.phone, r.last].map(csvCell).join(","))).join("\n"), `Consumption_Pending_${c.d}.csv`); }
+    function exportConsMissing() { const c = consMissCurrent(); downloadCSV(["Emp ID,Rider Name,Region,Phone,Status,Entries,Last Added"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.phone, r.added ? 'Added' : 'Not Added', r.entries, r.last].map(csvCell).join(","))).join("\n"), `Consumption_${consView}_${c.d}.csv`); }
+    /* ---------- submission history (admin, Consumption tab) ---------- */
+    function openConsHistory() {
+      const sel = document.getElementById('chRegion'); sel.innerHTML = '<option value="ALL">All regions</option>' + VALID_REGIONS.map(r => `<option value="${r}">${r}</option>`).join('');
+      setConsHistRange(7); document.getElementById('consHistoryModal').classList.remove('hidden');
+    }
+    function closeConsHistory() { document.getElementById('consHistoryModal').classList.add('hidden'); }
+    function setConsHistRange(n) { document.getElementById('chTo').value = todayISO(); document.getElementById('chFrom').value = toISODate(addDays(new Date(), -(n - 1))); renderConsHistory(); }
+    function consHistRows() {
+      const from = document.getElementById('chFrom').value, to = document.getElementById('chTo').value || todayISO(), rg = document.getElementById('chRegion').value;
+      const ids = Object.keys(empMap).filter(id => !isInactiveEmp(id) && (rg === 'ALL' || (empRegionMap[id] || 'Center 1') === rg)), idSet = new Set(ids), perDay = {};
+      (rawConsumed || []).slice(1).forEach(r => { const id = String((r && r[2]) || '').trim(), d = getRowDate(r); if (!id || !d || !idSet.has(id)) return; (perDay[d] = perDay[d] || new Set()).add(id); });
+      const rows = []; let d = from ? new Date(from + 'T00:00:00') : addDays(new Date(to + 'T00:00:00'), -6), end = new Date(to + 'T00:00:00'), guard = 0;
+      for (; d <= end && guard < 400; d = addDays(d, 1), guard++) { const iso = toISODate(d), added = perDay[iso] ? perDay[iso].size : 0; rows.push({ date: iso, added, missing: ids.length - added, total: ids.length }); }
+      return rows.reverse();
+    }
+    function renderConsHistory() {
+      const rows = consHistRows();
+      document.getElementById('consHistBody').innerHTML = rows.length ? rows.map(r => { const pct = r.total ? Math.round(r.added * 100 / r.total) : 0; return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="closeConsHistory();openConsMissing('${r.date}')"><td class="p-2.5 font-bold text-sky-700">${esc(r.date)}</td><td class="p-2.5 text-center font-bold text-emerald-700">${r.added}</td><td class="p-2.5 text-center font-bold text-rose-600">${r.missing}</td><td class="p-2.5 text-center">${r.total}</td><td class="p-2.5"><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-2 ${pct >= 80 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${pct}%"></div></div><span class="text-xs font-bold w-10 text-right">${pct}%</span></div></td></tr>`; }).join('') : `<tr><td colspan="5" class="p-6 text-center text-slate-400">No dates in range.</td></tr>`;
+    }
+    function exportConsHistory() { downloadCSV(["Date,Added,Not Added,Total,Compliance %"].concat(consHistRows().map(r => [r.date, r.added, r.missing, r.total, r.total ? Math.round(r.added * 100 / r.total) : 0].map(csvCell).join(","))).join("\n"), 'Consumption_Submission_History.csv'); }
     async function enableConsNotif() { try { const p = await Notification.requestPermission(); document.getElementById('consNotifBtn').classList.toggle('hidden', p === 'granted'); if (p === 'granted') { toast('🔔 Alerts enabled'); updateConsAlert(); } } catch (_e) {} }
     function openThresholdModal() { document.getElementById('thresholdModal').classList.remove('hidden'); renderDefaultersList(); }
     function closeThresholdModal() { document.getElementById('thresholdModal').classList.add('hidden'); }
