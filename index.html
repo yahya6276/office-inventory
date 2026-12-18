@@ -283,6 +283,7 @@
         <button onclick="switchTab('categories')" id="nav-categories" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>⚙️</span> Categories & Thresholds</button>
         <button onclick="switchTab('issued')" id="nav-issued" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📦</span> Inventory Issued</button>
         <button onclick="switchTab('consumption')" id="nav-consumption" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📝</span> Daily Consumption</button>
+        <button onclick="switchTab('notices')" id="nav-notices" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📢</span> Notices &amp; Login Record</button>
         <button onclick="switchTab('expiry')" id="nav-expiry" class="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition">
           <span class="flex items-center gap-3"><span>⏳</span> Expiry Tracker</span>
           <span id="expBadge" class="hidden bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
@@ -704,6 +705,7 @@
             </div>
             <div id="reqShowingCount" class="text-xs text-slate-500 font-medium pt-1">Showing 0 Requests</div>
           </div>
+          <div id="adminLateBox"></div>
           <div id="adminBorrowBox"></div>
           <div id="requestsListContainer" class="space-y-4"></div>
         </section>
@@ -799,6 +801,29 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Daily Consumption Records</h3><div class="flex gap-2"><button onclick="openConsMissing()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📝 Added / Not Added</button><button onclick="openConsHistory()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-2 rounded-xl text-xs">📅 Submission History</button></div>
               <button onclick="openBulkRecordModal('consumed')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></div>
             <div id="consumptionRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
+          </div>
+        </section>
+
+        <!-- TAB: NOTICES -->
+        <section id="tab-notices" class="hidden space-y-3">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <h3 class="font-bold text-slate-900 text-base">📢 New Notice <span class="text-[11px] text-slate-500 font-medium">• every rider must acknowledge it before he can use the app</span></h3>
+            <input id="nTitle" maxlength="120" placeholder="Title" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none">
+            <textarea id="nMsg" rows="4" maxlength="3000" placeholder="Message for riders..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none"></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="nTarget" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"><option value="ALL">All riders</option><option>Center 1</option><option>Center 2</option><option>South 1</option><option>South 2</option><option>North 1</option><option>North 2</option></select>
+              <button onclick="publishNotice()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-sm">📢 Publish Notice</button>
+            </div>
+          </div>
+          <div id="noticeList" class="space-y-3"></div>
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <h3 class="font-bold text-slate-900 text-base">🔑 Rider Login Record <span class="text-[11px] text-slate-500 font-medium">• first login time and who has never logged in</span></h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="lrChips" class="flex flex-wrap gap-2"></div>
+              <select id="lrRegion" onchange="renderLoginRecord()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold"><option value="ALL">All regions</option><option>Center 1</option><option>Center 2</option><option>South 1</option><option>South 2</option><option>North 1</option><option>North 2</option></select>
+              <button onclick="copyLoginRecord()" class="rchip">📋 Copy</button><button onclick="exportLoginRecord()" class="rchip">⬇ CSV</button>
+            </div>
+            <div class="overflow-x-auto max-h-[460px]"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Emp ID</th><th class="p-2.5">Rider Name</th><th class="p-2.5">Region</th><th class="p-2.5">First Login</th><th class="p-2.5">Last Login</th><th class="p-2.5 text-center">Logins</th></tr></thead><tbody id="lrBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
           </div>
         </section>
 
@@ -905,7 +930,7 @@
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">📝 Daily Consumption Form</h3><button onclick="closeStaffModal()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-        <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="modalDate" onchange="updateCaseSuffix()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
+        <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="modalDate" onchange="updateCaseSuffix()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"><div id="lateNote" class="hidden mt-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-[12px] font-semibold text-amber-900">⏳ <b>Late entry.</b> You can add only <b>today's or yesterday's</b> consumption yourself. For this older date the entry will <b>NOT be added</b> — it goes to admin as a <b>Late Consumption Request</b>. Your stock stays the same until admin approves it.</div></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee Id</label><input type="text" id="modalEmpId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee Name</label><input type="text" id="modalEmpName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Region</label><input type="text" id="modalRegion" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
@@ -1050,6 +1075,26 @@
           <button id="consNotifBtn" onclick="enableConsNotif()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-xl text-xs">🔔 Enable phone alerts</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="noticeAckModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-sky-800 text-white p-5 flex justify-between items-center"><h3 id="naTitle" class="font-bold text-lg">Acknowledgements</h3><button onclick="closeNoticeAck()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-2"><div id="naChips" class="flex flex-wrap gap-2"></div>
+          <select id="naRegion" onchange="renderNoticeAck()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold"><option value="ALL">All regions</option><option>Center 1</option><option>Center 2</option><option>South 1</option><option>South 2</option><option>North 1</option><option>North 2</option></select>
+          <button onclick="copyNoticeAck()" class="rchip">📋 Copy</button><button onclick="exportNoticeAck()" class="rchip">⬇ CSV</button></div>
+        <p id="naSummary" class="text-xs font-bold text-slate-600"></p>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Emp ID</th><th class="p-2.5">Rider Name</th><th class="p-2.5">Region</th><th class="p-2.5">Status</th></tr></thead><tbody id="naBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+  <div id="noticeGate" style="z-index:300" class="hidden fixed inset-0 z-[300] bg-slate-900/85 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-amber-600 text-white p-4 flex items-center justify-between"><h3 class="font-bold text-base">📢 Important Notice</h3><span id="ngCount" class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full"></span></div>
+      <div class="p-5 space-y-3"><h4 id="ngTitle" class="font-black text-slate-900 text-lg"></h4><div id="ngMsg" class="text-sm text-slate-700 whitespace-pre-wrap break-words max-h-[45vh] overflow-y-auto"></div><p class="text-[11px] text-slate-500">You must acknowledge this notice to continue.</p>
+        <button id="ngBtn" onclick="ackNoticeNow()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">✔ I have read and understood</button></div>
     </div>
   </div>
 
@@ -1385,7 +1430,7 @@
     }
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpTG3A6OxF1M5NgzbNYXncZ9nD1RWuMoLKht9RdqvRVLUCTQ5PVEjU4FyfersRQYA84Q/exec";
 
-    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawThresholds = [];
+    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
@@ -1401,7 +1446,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -1632,22 +1677,27 @@
       if (window.__useCacheOnce) {   // first screen straight from the saved copy; fresh data follows in the background
         window.__useCacheOnce = false;
         const c0 = await IDB.get(key);
-        if (c0 && c0.data) { window.__cacheFirst = true; return JSON.parse(JSON.stringify(c0.data)); }
+        if (c0 && c0.data) { window.__cacheFirst = true; window.__fresh = false; return JSON.parse(JSON.stringify(c0.data)); }
       }
       try {
         if (noNet()) throw new TypeError('offline');
-        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
-        let res; try { res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow", signal: ctl.signal }); } finally { clearTimeout(tm); }
+        let res;
+        for (let attempt = 0; attempt < 2; attempt++) {   // a slow / dropped first try is repeated once before falling back to the saved copy
+          const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), attempt ? 45000 : 60000);
+          try { res = await fetch(SCRIPT_URL + "?token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { method: "GET", redirect: "follow", signal: ctl.signal }); break; }
+          catch (fe) { if (attempt || isOffline() || !(fe instanceof TypeError || (fe && fe.name === 'AbortError'))) throw fe; await new Promise(r => setTimeout(r, 1500)); }
+          finally { clearTimeout(tm); }
+        }
         const data = await res.json();
         if (data && data.code === "AUTH") { handleAuthExpired(/deactivated/i.test(data.message || "") ? data.message : ""); throw new Error("Session expired"); }
         if (data && data.status === "error") throw new Error(data.message || "Server error");
-        window.__offline = false; window.__stamp = data.stamp;
+        window.__offline = false; window.__fresh = true; window.__stamp = data.stamp;
         IDB.set(key, { at: Date.now(), data });
         return data;
       } catch (err) {
         if (offlineErr(err)) {
           const c = await IDB.get(key);
-          if (c && c.data) { window.__offline = true; window.__offlineAt = c.at; return JSON.parse(JSON.stringify(c.data)); }
+          if (c && c.data) { window.__offline = true; window.__fresh = false; window.__offlineAt = c.at; return JSON.parse(JSON.stringify(c.data)); }
           throw new Error("No internet and no saved data on this phone yet. Connect once to download your data.");
         }
         throw err;
@@ -2042,7 +2092,7 @@
     }
 
     /* ---------- tabs ---------- */
-    const TAB_IDS = ['dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
+    const TAB_IDS = ['notices', 'dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
     const NAV_OFF = "navi gap-3";
     const NAV_ON = "navi navi-on gap-3";
 
@@ -2069,7 +2119,7 @@
       const titles = {
         dashboard: "Admin Dashboard", demandroom: "Demand Room Management", requests: "Stock Requests Management",
         riders: "Rider Management & Logins", categories: "Category, Threshold & Max Limits",
-        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", expiry: "Expiry Tracker", item: "Item Details", riderdetail: "Rider Details"
+        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", notices: "Notices & Login Record", expiry: "Expiry Tracker", item: "Item Details", riderdetail: "Rider Details"
       };
       document.getElementById('pageTitle').innerText = titles[tab] || "HS ERP Portal";
       closeSidebarIfMobile();
@@ -2079,6 +2129,7 @@
       else if (tab === 'riders') renderRidersTable();
       else if (tab === 'categories') renderCategoriesTable();
       else if (tab === 'expiry') renderExpiryTab();
+      else if (tab === 'notices') renderNoticesTab();
       else renderRawTables();
     }
     function refreshAfterWrite() { try { hideLoader(); } catch (_e) {} loadData(false); }   // the screen is free at once; fresh data arrives a moment later
@@ -2153,6 +2204,8 @@
         rawAdminConsumed = data.adminConsumed || [];
         rawRequests = data.requests || [];
         rawBorrows = data.borrows || [];
+        rawLate = data.lateRequests || [];
+        rawNotices = data.notices || []; rawNoticeAcks = data.noticeAcks || []; rawLoginRecord = data.loginRecord || [];
         appliedPending = new Set(); try { await applyPendingToRaw(); } catch (_e) {}
         rawThresholds = data.thresholds || [];
         rawDeviceReqs = data.deviceRequests || [];
@@ -2212,7 +2265,8 @@
         checkLowStockPopup();
         renderBell();
 
-        const openCount = allRequests().filter(r => r.status === "Open").length;
+        const openCount = allRequests().filter(r => r.status === "Open").length + (localStorage.getItem('erp_role') === 'admin' ? allLate().filter(b => b.status === 'Pending').length : 0);
+        checkLateNotify();
         const reqBadge = document.getElementById('reqBadge');
         if (openCount > 0) { reqBadge.classList.remove('hidden'); reqBadge.innerText = openCount + " New"; }
         else reqBadge.classList.add('hidden');
@@ -2221,10 +2275,11 @@
 
         const role = localStorage.getItem('erp_role');
         if (role === 'admin') {
-          renderDashboard(); renderDemandRoom(); renderRequests(); renderAdminBorrows(); renderRidersTable();
-          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab(); renderDetailPages();
+          renderDashboard(); renderDemandRoom(); renderRequests(); renderAdminLate(); renderAdminBorrows(); renderRidersTable();
+          renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab(); renderDetailPages(); renderNoticesTab();
         } else if (role === 'employee') {
-          renderEmployeePortalView();
+          renderEmployeePortalView(); checkNoticeGate();
+          if (!document.getElementById('staffModal').classList.contains('hidden')) refreshModalBalances();
         }
         lastSyncAt = new Date();
         window.__loadedOnce = true;
@@ -2928,16 +2983,20 @@
 
     function computeRiderSummary() {
       const summary = {};
+      const meId = localStorage.getItem('erp_role') === 'employee' ? (localStorage.getItem('logged_id') || '') : '';
+      if (meId && !(meId in empMap)) { empMap[meId] = toTitleCase(localStorage.getItem('logged_name') || '') || ('Employee ' + meId); empRegionMap[meId] = cleanRegion(localStorage.getItem('logged_reg')); }   // the rider's own balance must never depend on the Employees list
       Object.keys(empMap).forEach(id => {
         summary[id] = { region: empRegionMap[id] || "Center 1", id, name: empMap[id] || "", items: {} };
         fieldCategories.forEach(cat => { summary[id].items[cat] = { issued: 0, used: 0 }; });
       });
+      const idByLower = {}; Object.keys(summary).forEach(id => { idByLower[id.toLowerCase()] = id; });
       const accumulate = (rows, startCol, key) => {
         if (!rows || rows.length < 2) return;
         const h = rows[0].map(norm);
         for (let i = 1; i < rows.length; i++) {
           const r = rows[i];
-          const id = r[2] ? r[2].toString().trim() : "";
+          let id = r[2] ? r[2].toString().trim() : "";
+          if (id && !summary[id]) id = idByLower[id.toLowerCase()] || id;
           if (!id || !summary[id]) continue;
           for (let c = startCol; c < h.length; c++) {
             if (summary[id].items[h[c]]) summary[id].items[h[c]][key] += Number(r[c]) || 0;
@@ -3281,7 +3340,162 @@
       } catch (e) { hideLoader(); showRecoverMsg("❌ " + e.message, false); }
     }
 
-/* ---------- borrowed emergency stock ---------- */
+/* ---------- notices (must acknowledge) + login record ---------- */
+    function parseNotices() {
+      const h = (rawNotices[0] || []).map(norm), ix = n => h.indexOf(n);
+      return rawNotices.slice(1).filter(r => r && r[ix('NOTICE ID')]).map(r => ({ id: String(r[ix('NOTICE ID')]), created: String(r[ix('CREATED')] || ''), title: String(r[ix('TITLE')] || ''), message: String(r[ix('MESSAGE')] || ''), status: String(r[ix('STATUS')] || 'Active'), target: String(r[ix('TARGET')] || 'ALL'), stopped: String(r[ix('STOPPED DATE')] || '') })).reverse();
+    }
+    function ackMap(id) { const m = {}; rawNoticeAcks.slice(1).forEach(r => { if (r && String(r[0]) === id) m[String(r[1]).trim()] = String(r[4] || ''); }); return m; }
+    function activeRiders(region) { return Object.keys(empMap).filter(id => !isInactiveEmp(id) && (!region || region === 'ALL' || (empRegionMap[id] || 'Center 1') === region)).sort((a, b) => (empRegionMap[a] || '').localeCompare(empRegionMap[b] || '') || (empMap[a] || '').localeCompare(empMap[b] || '')); }
+    function noticeAudience(n) { return activeRiders(n.target === 'ALL' || !n.target ? 'ALL' : n.target); }
+    function localStamp() { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+    /* rider side */
+    const noticeMe = () => localStorage.getItem('logged_id') || '';
+    function noticePend() { try { return JSON.parse(localStorage.getItem('notice_pend_' + noticeMe()) || '[]'); } catch (_e) { return []; } }
+    function noticeSavePend(a) { try { localStorage.setItem('notice_pend_' + noticeMe(), JSON.stringify(a)); } catch (_e) {} }
+    function noticeAckedSet() { const me = noticeMe(), s = new Set(); rawNoticeAcks.slice(1).forEach(r => { if (r && String(r[1]).trim() === me) s.add(String(r[0])); }); noticePend().forEach(p => s.add(p.id)); return s; }
+    let gateNoticeId = '';
+    function checkNoticeGate() {
+      if (localStorage.getItem('erp_role') !== 'employee') return;
+      const acked = noticeAckedSet(), list = parseNotices().filter(n => n.status === 'Active' && !acked.has(n.id)).reverse();
+      const g = document.getElementById('noticeGate');
+      if (!list.length) { gateNoticeId = ''; g.classList.add('hidden'); flushNoticeAcks(); return; }
+      const n = list[0]; gateNoticeId = n.id;
+      document.getElementById('ngTitle').innerText = n.title; document.getElementById('ngMsg').innerText = n.message;
+      document.getElementById('ngCount').innerText = list.length > 1 ? `1 of ${list.length}` : '';
+      document.getElementById('ngBtn').disabled = false; g.classList.remove('hidden');
+      try { hideLoader(); } catch (_e) {}
+    }
+    function ackNoticeNow() {
+      if (!gateNoticeId) return;
+      const a = noticePend(); if (!a.some(p => p.id === gateNoticeId)) a.push({ id: gateNoticeId, at: localStamp() });
+      noticeSavePend(a); checkNoticeGate(); flushNoticeAcks();
+    }
+    let flushingAcks = false;
+    async function flushNoticeAcks() {
+      if (flushingAcks || noNet()) return; const a = noticePend(); if (!a.length) return;
+      flushingAcks = true;
+      try {
+        for (const p of a) {
+          try { await apiPost({ type: 'notice_ack', noticeId: p.id, at: p.at }, { strict: true }); noticeSavePend(noticePend().filter(x => x.id !== p.id)); }
+          catch (e) { if (/not found/i.test(e && e.message || '')) noticeSavePend(noticePend().filter(x => x.id !== p.id)); else break; }
+        }
+      } finally { flushingAcks = false; }
+    }
+    window.addEventListener('online', () => { try { flushNoticeAcks(); } catch (_e) {} });
+    /* admin side */
+    async function publishNotice() {
+      const title = document.getElementById('nTitle').value.trim(), message = document.getElementById('nMsg').value.trim(), target = document.getElementById('nTarget').value;
+      if (!title || !message) { alert('Title and message are required.'); return; }
+      if (!confirm(`Publish this notice to ${target === 'ALL' ? 'ALL riders' : target + ' riders'}?\n\nEvery rider will have to acknowledge it before using the app.`)) return;
+      showLoader('Publishing...');
+      try { await apiPost({ type: 'notice_add', title, message, target }, { strict: true }); document.getElementById('nTitle').value = ''; document.getElementById('nMsg').value = ''; refreshAfterWrite(); toast('📢 Notice published'); }
+      catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
+    async function noticeAct(id, act) {
+      if (act === 'delete' && !confirm('Delete this notice and its acknowledgement record permanently?')) return;
+      if (act === 'stop' && !confirm('Stop this notice? Riders who have not acknowledged it will no longer be asked.')) return;
+      showLoader('Saving...');
+      try { await apiPost({ type: 'notice_action', noticeId: id, action: act }, { strict: true }); refreshAfterWrite(); }
+      catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
+    function renderNoticesTab() {
+      const box = document.getElementById('noticeList'); if (!box) return;
+      const list = parseNotices();
+      box.innerHTML = list.length ? list.map(n => {
+        const aud = noticeAudience(n), am = ackMap(n.id), done = aud.filter(id => am[id] !== undefined).length, left = aud.length - done, pct = aud.length ? Math.round(done * 100 / aud.length) : 0;
+        const act = n.status === 'Active';
+        return `<div class="bg-white p-4 rounded-2xl shadow-xs border ${act ? 'border-amber-300' : 'border-slate-200'} space-y-2"><div class="flex flex-wrap items-start justify-between gap-2"><div><div class="font-black text-slate-900">${esc(n.title)}</div><div class="text-[11px] text-slate-500">${esc(n.id)} • ${esc(n.created)} • To: ${n.target === 'ALL' ? 'All riders' : esc(n.target)}</div></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${act ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}">${act ? 'Active' : 'Stopped'}</span></div>
+          <div class="text-xs text-slate-700 whitespace-pre-wrap break-words max-h-24 overflow-y-auto">${esc(n.message)}</div>
+          <div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-2 ${pct >= 80 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${pct}%"></div></div><span class="text-xs font-bold">✅ ${done} • ❌ ${left}</span></div>
+          <div class="flex flex-wrap gap-2"><button data-id="${esc(n.id)}" onclick="openNoticeAck(this.dataset.id)" class="ibtn bg-sky-600 hover:bg-sky-700 text-white">👥 Who acknowledged</button><button data-id="${esc(n.id)}" onclick="noticeAct(this.dataset.id,'${act ? 'stop' : 'resume'}')" class="ibtn bg-slate-200 hover:bg-slate-300 text-slate-800">${act ? '⏸ Stop' : '▶ Resume'}</button><button data-id="${esc(n.id)}" onclick="noticeAct(this.dataset.id,'delete')" class="ibtn bg-rose-100 hover:bg-rose-200 text-rose-800">🗑 Delete</button></div></div>`;
+      }).join('') : '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">No notices yet.</div>';
+      renderLoginRecord();
+    }
+    let naId = '', naView = 'missing', lrView = 'never';
+    function openNoticeAck(id) { naId = id; naView = 'missing'; document.getElementById('naRegion').value = 'ALL'; document.getElementById('noticeAckModal').classList.remove('hidden'); renderNoticeAck(); }
+    function closeNoticeAck() { document.getElementById('noticeAckModal').classList.add('hidden'); }
+    function setNaView(v) { naView = v; renderNoticeAck(); }
+    function naCurrent() {
+      const n = parseNotices().find(x => x.id === naId); if (!n) return { n: null, all: [], list: [] };
+      const reg = document.getElementById('naRegion').value, am = ackMap(n.id);
+      const all = noticeAudience(n).filter(id => reg === 'ALL' || (empRegionMap[id] || 'Center 1') === reg).map(id => ({ id, name: empMap[id] || '', region: empRegionMap[id] || 'Center 1', at: am[id], done: am[id] !== undefined }));
+      return { n, all, list: naView === 'missing' ? all.filter(r => !r.done) : naView === 'done' ? all.filter(r => r.done) : all };
+    }
+    function chipRow(boxId, defs, cur, fn) { document.getElementById(boxId).innerHTML = defs.map(d => `<button type="button" onclick="${fn}('${d[0]}')" class="rchip ${cur === d[0] ? 'bg-slate-900 text-white' : ''}">${d[1]}</button>`).join(''); }
+    function renderNoticeAck() {
+      const c = naCurrent(); if (!c.n) return;
+      const nd = c.all.filter(r => r.done).length;
+      document.getElementById('naTitle').innerText = '📢 ' + c.n.title;
+      chipRow('naChips', [['missing', `❌ Not Acknowledged (${c.all.length - nd})`], ['done', `✅ Acknowledged (${nd})`], ['all', 'All']], naView, 'setNaView');
+      document.getElementById('naSummary').innerText = `${nd} of ${c.all.length} riders have acknowledged this notice.`;
+      document.getElementById('naBody').innerHTML = c.list.length ? c.list.map(r => `<tr><td class="p-2.5 font-bold">${esc(r.id)}</td><td class="p-2.5 font-semibold">${T(r.name)}</td><td class="p-2.5">${esc(r.region)}</td><td class="p-2.5 text-xs font-bold ${r.done ? 'text-emerald-700' : 'text-rose-600'}">${r.done ? '✅ ' + esc(r.at) : '❌ Not yet'}</td></tr>`).join('') : `<tr><td colspan="4" class="p-6 text-center font-bold ${naView === 'done' ? 'text-slate-500' : 'text-emerald-700'}">${naView === 'done' ? 'Nobody has acknowledged yet.' : '✅ Everyone has acknowledged.'}</td></tr>`;
+    }
+    async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('📋 List copied'); } catch (_e) { prompt('Copy this list:', t); } }
+    function copyNoticeAck() { const c = naCurrent(); copyText(`${c.n.title} — ${naView === 'done' ? 'acknowledged' : naView === 'all' ? 'status' : 'NOT acknowledged'}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})${naView === 'all' ? (r.done ? ' ✅' : ' ❌') : ''}`).join('\n')); }
+    function exportNoticeAck() { const c = naCurrent(); downloadCSV(["Emp ID,Rider Name,Region,Status,Acknowledged At"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.done ? 'Acknowledged' : 'Not acknowledged', r.at || ''].map(csvCell).join(","))).join("\n"), `Notice_${c.n.id}_${naView}.csv`); }
+    function loginRows() {
+      const m = {}; rawLoginRecord.slice(1).forEach(r => { if (r && r[0] !== '') m[String(r[0]).trim()] = { first: String(r[1] || ''), last: String(r[2] || ''), count: Number(r[3]) || 0 }; });
+      const reg = (document.getElementById('lrRegion') || {}).value || 'ALL';
+      return activeRiders(reg).map(id => Object.assign({ id, name: empMap[id] || '', region: empRegionMap[id] || 'Center 1', first: '', last: '', count: 0 }, m[id] || {}));
+    }
+    function setLrView(v) { lrView = v; renderLoginRecord(); }
+    function loginList() { const all = loginRows(); return { all, list: lrView === 'never' ? all.filter(r => !r.count) : lrView === 'in' ? all.filter(r => r.count) : all }; }
+    function renderLoginRecord() {
+      const body = document.getElementById('lrBody'); if (!body) return;
+      const c = loginList(), nIn = c.all.filter(r => r.count).length;
+      chipRow('lrChips', [['never', `❌ Never Logged In (${c.all.length - nIn})`], ['in', `✅ Logged In (${nIn})`], ['all', 'All']], lrView, 'setLrView');
+      body.innerHTML = c.list.length ? c.list.map(r => `<tr><td class="p-2.5 font-bold">${esc(r.id)}</td><td class="p-2.5 font-semibold">${T(r.name)}</td><td class="p-2.5">${esc(r.region)}</td><td class="p-2.5 text-xs ${r.count ? '' : 'text-rose-600 font-bold'}">${r.count ? esc(r.first) : 'never'}</td><td class="p-2.5 text-xs">${r.count ? esc(r.last) : '—'}</td><td class="p-2.5 text-center">${r.count || 0}</td></tr>`).join('') : `<tr><td colspan="6" class="p-6 text-center text-emerald-700 font-bold">✅ Every rider has logged in at least once.</td></tr>`;
+    }
+    function copyLoginRecord() { const c = loginList(); copyText(`Rider login — ${lrView === 'never' ? 'never logged in' : lrView === 'in' ? 'logged in' : 'all'}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})${lrView === 'all' ? (r.count ? ' ✅' : ' ❌') : ''}`).join('\n')); }
+    function exportLoginRecord() { const c = loginList(); downloadCSV(["Emp ID,Rider Name,Region,First Login,Last Login,Login Count"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.first, r.last, r.count].map(csvCell).join(","))).join("\n"), `Rider_Login_Record_${lrView}.csv`); }
+    /* ---------- late consumption requests ---------- */
+    function allLate() {
+      const h = (rawLate[0] || []).map(norm), ix = n => h.indexOf(n);
+      const I = { id: ix('LATE ID'), date: ix('DATE'), reg: ix('REGION'), eId: ix('EMP ID'), eNm: ix('EMP NAME'), cs: ix('CASE NUMBER'), st: ix('STATUS'), rm: ix('REMARKS') };
+      return rawLate.slice(1).filter(r => r && r[I.id]).map(r => {
+        const items = {}; for (let c = 10; c < h.length; c++) { const q = Number(r[c]) || 0; if (h[c] && q > 0) items[h[c]] = q; }
+        return { id: String(r[I.id]), date: dateOnly(r[I.date]), region: String(r[I.reg] || ''), eId: String(r[I.eId] || ''), eNm: toTitleCase(r[I.eNm] || ''), cases: String(r[I.cs] || ''), status: String(r[I.st] || 'Pending'), remarks: String(r[I.rm] || ''), itemsObj: items };
+      }).reverse();
+    }
+    const lateBadge = st => st === 'Approved' ? 'bg-emerald-100 text-emerald-800' : (st === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+    function lateCard(b, who) {   // who: 'admin' | 'rider'
+      const chips = Object.keys(b.itemsObj).map(k => `<span class="bg-white text-slate-700 px-2 py-0.5 rounded font-semibold border border-slate-200">${T(k)}: ${b.itemsObj[k]}</span>`).join(' ');
+      const btn = (act, label, cls) => `<button data-id="${esc(b.id)}" data-act="${act}" onclick="event.stopPropagation();lateAct(this.dataset.id,this.dataset.act)" class="ibtn ${cls}">${label}</button>`;
+      const btns = b.status !== 'Pending' ? '' : (who === 'admin' ? btn('approve', '✔ Approve & Consume', 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' ' + btn('reject', '✖ Reject', 'bg-rose-100 hover:bg-rose-200 text-rose-800') : btn('cancel', '✖ Cancel request', 'bg-slate-200 hover:bg-slate-300 text-slate-800'));
+      const who2 = who === 'admin' ? `<b>${esc(b.eNm)}</b> (${esc(b.eId)}) • ${esc(b.region)} — ` : '';
+      return `<div class="p-3 rounded-xl border ${b.status === 'Pending' ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50/60'} space-y-1.5"><div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800">${who2}consumption of <b>${esc(b.date)}</b> <span class="text-slate-400">• ${esc(b.id)}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${lateBadge(b.status)}">${esc(b.status)}</span></div><div class="text-[11px] text-slate-600 break-all">Cases: ${esc(b.cases)}</div><div class="flex flex-wrap gap-1.5 text-[11px]">${chips}</div>${b.status === 'Pending' && who === 'rider' ? '<div class="text-[11px] text-amber-800">Waiting for admin approval — your stock is unchanged until then.</div>' : ''}${b.status !== 'Pending' && b.remarks ? `<div class="text-[11px] text-slate-500">${esc(b.remarks)}</div>` : ''}<div class="flex gap-2">${btns}</div></div>`;
+    }
+    async function lateAct(id, act) {
+      const b = allLate().find(x => x.id === id); if (!b) return;
+      const list = Object.keys(b.itemsObj).map(k => toTitleCase(k) + ': ' + b.itemsObj[k]).join(', ');
+      if (act === 'approve' && !confirm(`Approve late consumption?\n\n${b.eNm} (${b.eId}) • ${b.date}\n${list}\n\nIt will be ADDED to Daily Consumption and DEDUCTED from the rider's stock.`)) return;
+      if (act === 'reject' && !confirm('Reject this late consumption request?')) return;
+      if (act === 'cancel' && !confirm('Cancel your late request?')) return;
+      showLoader("Saving...");
+      try {
+        await apiPost({ type: "late_action", lateId: id, action: act }, { strict: true });
+        refreshAfterWrite();
+        toast(act === 'approve' ? "✅ Approved — consumption added" : act === 'reject' ? "Rejected" : "Cancelled");
+      } catch (e) { hideLoader(); alert("❌ " + e.message); }
+    }
+    function renderAdminLate() {
+      const box = document.getElementById('adminLateBox'); if (!box) return;
+      const list = allLate();
+      if (!list.length) { box.innerHTML = ''; return; }
+      const pend = list.filter(b => b.status === 'Pending').length;
+      box.innerHTML = `<details class="cardx mb-3" ${pend ? 'open' : ''}><summary class="cursor-pointer select-none list-none flex items-center justify-between gap-2"><h3 class="ch">⏳ Late Consumption Requests <span class="text-[11px] text-slate-500 font-medium">• older than yesterday</span> ${pend ? `<span class="ml-1 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">${pend} pending</span>` : ''}</h3><span class="text-xs font-bold text-slate-500">▾ ${list.length}</span></summary>
+        <div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => lateCard(b, 'admin')).join('')}</div></details>`;
+    }
+    function checkLateNotify() {   // rider: tell him when admin has decided a late request
+      if (localStorage.getItem('erp_role') !== 'employee') return;
+      const me = localStorage.getItem('logged_id') || '', key = 'late_seen_' + me;
+      let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || '{}'); } catch (_e) {}
+      const first = !Object.keys(seen).length && !localStorage.getItem(key + '_init');
+      allLate().forEach(b => { if (b.status === 'Pending') return; if (!seen[b.id] && !first) toast(b.status === 'Approved' ? `✅ Your late consumption (${b.date}) was approved` : `Your late consumption (${b.date}) was ${b.status.toLowerCase()}`, 6000); seen[b.id] = b.status; });
+      try { localStorage.setItem(key, JSON.stringify(seen)); localStorage.setItem(key + '_init', '1'); } catch (_e) {}
+    }
+    /* ---------- borrowed emergency stock ---------- */
     function allBorrows() {
       const h = (rawBorrows[0] || []).map(norm), ix = n => h.indexOf(n);
       const I = { id: ix('BORROW ID'), date: ix('DATE'), bId: ix('BORROWER ID'), bNm: ix('BORROWER NAME'), lId: ix('LENDER ID'), lNm: ix('LENDER NAME'), st: ix('STATUS'), rm: ix('REMARKS') };
@@ -3385,17 +3599,23 @@
       document.getElementById('modalEmpName').value = toTitleCase(localStorage.getItem('logged_name'));
       document.getElementById('modalRegion').value = cleanRegion(localStorage.getItem('logged_reg'));
       document.getElementById('modalDate').value = localTodayISO();
+      updateLateMode();
       setupCaseBox();
-      const summary = computeRiderSummary();
-      const mine = summary[empId];
+      refreshModalBalances();
+      document.getElementById('staffModal').classList.remove('hidden');
+      if (!dataIsFresh() && !noNet()) loadData(false);   // opened on a saved copy: fetch the real numbers right now
+    }
+    function dataIsFresh() { return window.__fresh === true && !window.__offline; }
+    function refreshModalBalances() {
+      const empId = localStorage.getItem('logged_id'), mine = computeRiderSummary()[empId];
       document.querySelectorAll('.modalItemsContainer-input').forEach(inp => {
         const bal = mine && mine.items[inp.dataset.item] ? (mine.items[inp.dataset.item].issued - mine.items[inp.dataset.item].used) : 0;
         inp.dataset.bal = bal;
         const span = inp.parentElement.querySelector('.bal-span');
         if (span) { span.innerText = `(Bal: ${bal})`; span.className = "bal-span text-[10px] " + (bal > 0 ? "text-emerald-600" : "text-rose-600"); }
       });
-      document.getElementById('staffModal').classList.remove('hidden');
     }
+    async function waitSync(ms) { const t0 = Date.now(); while (isSyncing && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 200)); }
     function closeStaffModal() { document.getElementById('staffModal').classList.add('hidden'); }
 
     function openRequestModal() {
@@ -3486,7 +3706,15 @@
         box.appendChild(row);
       }
     }
-    function updateCaseSuffix() { const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-dt, #modalRepeatList .case-dt').forEach(e => { if (!e.dataset.edited) e.value = suf; }); buildCaseInputs(); }
+    function yesterdayISO() { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function isLateDate(d) { return !!d && d < yesterdayISO(); }
+    function updateLateMode() {
+      const el = document.getElementById('modalDate'), late = isLateDate(el.value), n = document.getElementById('lateNote'), b = document.getElementById('modalSubBtn');
+      el.max = localTodayISO();
+      if (n) n.classList.toggle('hidden', !late);
+      if (b) { b.innerText = late ? '⏳ Send Late Request To Admin' : 'Submit Consumption'; b.classList.toggle('bg-amber-600', late); b.classList.toggle('hover:bg-amber-700', late); b.classList.toggle('bg-emerald-600', !late); b.classList.toggle('hover:bg-emerald-700', !late); }
+    }
+    function updateCaseSuffix() { updateLateMode(); const suf = caseSuffix(); document.querySelectorAll('#modalCaseList .case-dt, #modalRepeatList .case-dt').forEach(e => { if (!e.dataset.edited) e.value = suf; }); buildCaseInputs(); }
     function normDM(t) {   // "9-12", "09-12", "0912" -> "09-12" ; '' if not a real day-month
       const m = /^(\d{1,2})-?(\d{1,2})$/.exec(String(t || '').trim()); if (!m) return '';
       const d = Number(m[1]), mo = Number(m[2]); if (d < 1 || d > 31 || mo < 1 || mo > 12) return '';
@@ -3543,12 +3771,33 @@
         if (v > 0) { any = true; const bal = Number(inp.dataset.bal) || 0; if (v > bal) overBal += `• ${toTitleCase(inp.dataset.item)}: Balance ${bal}, Used ${v}\n`; }
       });
       if (!any) { alert("Please Enter Quantity For At Least One Item."); btn.disabled = false; return; }
-      if (overBal) { alert("🚫 آپ کے پاس یہ اسٹاک موجود نہیں ہے، اس لیے Consumption سبمٹ نہیں ہو سکتی:\n\n" + overBal + "\nYou do not have this stock, so you cannot consume it. Reduce the quantity (or request new stock) and try again."); btn.disabled = false; return; }
+      const late = isLateDate(date);
+      if (date > localTodayISO()) { alert("Future date is not allowed."); btn.disabled = false; return; }
+      if (overBal && !late && !dataIsFresh() && !noNet()) {   // the numbers on screen may be an old saved copy: get the real ones before refusing
+        showLoader("Checking your stock...");
+        try { await waitSync(8000); await loadData(false); await waitSync(15000); } catch (_e) {}
+        hideLoader(); refreshModalBalances();
+        overBal = ""; document.querySelectorAll('.modalItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0, bal = Number(inp.dataset.bal) || 0; if (v > bal) overBal += `• ${toTitleCase(inp.dataset.item)}: Balance ${bal}, Used ${v}\n`; });
+      }
+      if (overBal && !late && !dataIsFresh()) overBal = "";   // still no live data: the server checks the stock itself, so do not block on an old copy
+      if (overBal && !late) { alert("🚫 آپ کے پاس یہ اسٹاک موجود نہیں ہے، اس لیے Consumption سبمٹ نہیں ہو سکتی:\n\n" + overBal + "\nYou do not have this stock, so you cannot consume it. Reduce the quantity (or request new stock) and try again."); btn.disabled = false; return; }
 
+      if (late) {
+        if (noNet()) { alert("A late request needs internet, because it goes to the admin. Please try again when you are online."); btn.disabled = false; return; }
+        if (!confirm(`⏳ ${date} is older than yesterday.\n\nThis consumption will NOT be added now. It will be sent to admin as a Late Consumption Request, and your stock stays the same until admin approves it.\n\nSend request?`)) { btn.disabled = false; return; }
+      }
       try {
         if (!noNet()) {   // is any of these case numbers already used (by any rider)? ask the server before saving
           try { const chk = await apiPost({ type: "check_cases", cases: Array.from(new Set(cc.tokens)) }, { strict: true }); if (chk && chk.used && chk.used.length) { alert("❌ Case number already used:\n" + dupText(chk.usedBy && chk.usedBy.length ? chk.usedBy : chk.used.map(c => ({ case: c, empId: '?', empName: '' }))) + "\n\nیہ کیس نمبر پہلے استعمال ہو چکا ہے۔"); btn.disabled = false; markUsedCases(chk.used); return; } }
           catch (e2) { if (!/Could not reach|network/i.test(e2.message || '') && !/not allowed|unexpected|Unknown/i.test(e2.message || '')) { alert("❌ " + e2.message); btn.disabled = false; return; } }
+        }
+        if (late) {
+          showLoader("Sending late request...");
+          const lr = await apiPost({ type: "late_request", date, region, empId, empName, cases: cc.tokens, repeatCases: cc.repeats, centerCode: cc.code, items: Object.fromEntries(Object.entries(items).filter(e => e[1] > 0)) }, { strict: true });
+          closeStaffModal(); document.querySelectorAll('.modalItemsContainer-input').forEach(inp => { inp.value = 0; });
+          refreshAfterWrite();
+          alert(`⏳ Late request sent to admin.\nRef: ${lr.lateId || ''}\n\nYour stock will change only after admin approves it. You can see the status in My Requests.`);
+          btn.disabled = false; return;
         }
         await submitQueued({ type: "consumption", date, region, empId, empName, caseNumber, cases: cc.tokens, repeatCases: cc.repeats, centerCode: cc.code, patients: cc.n, repeat: cc.rep, items });
         closeStaffModal();
@@ -5526,7 +5775,8 @@
         const open = R.reqs.filter(r => !R.closedF(r)).reverse();
         const closed = R.reqs.filter(R.closedF).reverse().sort((a, b) => (R.seen.includes(a.reqId) ? 1 : 0) - (R.seen.includes(b.reqId) ? 1 : 0));
         const meB = localStorage.getItem('logged_id') || '', bl = allBorrows().sort((a, b) => ((b.status === 'Pending' && b.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) - ((a.status === 'Pending' && a.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) || ((b.status === 'Pending') ? 1 : 0) - ((a.status === 'Pending') ? 1 : 0)).slice(0, 12);
-        body.innerHTML = (bl.length ? `<div class="text-[11px] font-black text-rose-700 tracking-wide">🆘 EMERGENCY STOCK (BORROWED)</div>` + bl.map(b => empBorrowCard(b, meB)).join("") + `<div class="text-[11px] font-black text-slate-500 tracking-wide pt-1">STOCK REQUESTS</div>` : '') + (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
+        const ll = allLate().slice(0, 12);
+        body.innerHTML = (ll.length ? `<div class="text-[11px] font-black text-amber-700 tracking-wide">⏳ LATE CONSUMPTION REQUESTS</div>` + ll.map(b => lateCard(b, 'rider')).join("") : '') + (bl.length ? `<div class="text-[11px] font-black text-rose-700 tracking-wide">🆘 EMERGENCY STOCK (BORROWED)</div>` + bl.map(b => empBorrowCard(b, meB)).join("") + `<div class="text-[11px] font-black text-slate-500 tracking-wide pt-1">STOCK REQUESTS</div>` : '') + (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
           (R.reqs.length ? open.concat(closed).map(r => empReqCard(r, R.seen, R.closedF)).join("") : `<p class="text-sm text-slate-400 py-6 text-center">You have not made any stock request yet.<br>Tap “Request New Stock” above.</p>`);
       } else if (empSheet === 'taken' || empSheet === 'used') {
         const S = empStats(), tk = empSheet === 'taken';
@@ -5534,7 +5784,7 @@
         body.innerHTML = chips + `<p class="text-xs text-slate-500 font-semibold">${tk ? 'Total taken' : 'Total used'} in ${empRangeLabel()}: <b style="color:${tk ? '#4f46e5' : '#d97706'}">${tk ? S.takenTot : S.usedTot}</b> • most first</p>` + empRankHtml(S.ib, tk ? 'i' : 'c', tk ? '#4f46e5' : '#d97706');
       } else if (empSheet === 'bal') {
         const S = empStats(); t.innerText = "📦 Current Stock Balance";
-        body.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Item</th><th class="p-2.5 text-center">Issued</th><th class="p-2.5 text-center">Used</th><th class="p-2.5 text-center">Balance</th></tr></thead><tbody class="divide-y divide-slate-100 text-sm">` +
+        body.innerHTML = (dataIsFresh() ? '' : `<div class="mb-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[12px] font-semibold text-amber-900">⚠️ This is a saved copy${window.__offlineAt ? ' from ' + new Date(window.__offlineAt).toLocaleString() : ''}. Live numbers could not be loaded yet — pull down to refresh.</div>`) + `<table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500 border-b"><th class="p-2.5">Item</th><th class="p-2.5 text-center">Issued</th><th class="p-2.5 text-center">Used</th><th class="p-2.5 text-center">Balance</th></tr></thead><tbody class="divide-y divide-slate-100 text-sm">` +
           S.bal.map(r => `<tr><td class="p-2.5 font-bold text-slate-700">${T(r.cat)}</td><td class="p-2.5 text-center text-sky-600 font-semibold">${r.issued}</td><td class="p-2.5 text-center text-amber-600 font-semibold">${r.used}</td><td class="p-2.5 text-center font-bold ${r.bal < 0 ? 'text-rose-600' : 'text-slate-900'}">${r.bal}</td></tr>`).join("") + `</tbody></table><p class="text-[11px] text-slate-400">All-time totals.</p>`;
       }
     }
