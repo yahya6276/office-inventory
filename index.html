@@ -707,6 +707,7 @@
           </div>
           <div id="adminLateBox"></div>
           <div id="adminBorrowBox"></div>
+          <div id="adminCenterBox"></div>
           <div id="requestsListContainer" class="space-y-4"></div>
         </section>
 
@@ -971,19 +972,42 @@
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-rose-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">🆘 Borrowed Emergency Stock</h3><button onclick="closeBorrowModal()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-        <p class="text-xs text-slate-600 bg-rose-50 border border-rose-200 rounded-xl p-3">Use this when you took stock from another rider in an emergency. They get a notification; when they approve, the items are <b>deducted from their stock</b> and <b>added to yours</b>.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="brwModeRider" onclick="setBorrowMode('rider')" class="brw-mode py-2.5 rounded-xl text-sm font-bold border-2">👤 From Rider</button>
+          <button type="button" id="brwModeCenter" onclick="setBorrowMode('center')" class="brw-mode py-2.5 rounded-xl text-sm font-bold border-2">🏢 From Collection Center</button>
+        </div>
+        <p id="brwIntroRider" class="text-xs text-slate-600 bg-rose-50 border border-rose-200 rounded-xl p-3">Use this when you took stock from another rider in an emergency. They get a notification; when they approve, the items are <b>deducted from their stock</b> and <b>added to yours</b>.</p>
+        <p id="brwIntroCenter" class="hidden text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl p-3">Use this when you took stock from a collection center. The items are <b>added to your balance at once</b> and stay <b>your responsibility</b> until you tap <b>“Return to Center”</b> — then they are taken out of your balance again.</p>
         <div><label class="block text-xs font-bold text-slate-500 mb-1">Date</label><input type="date" id="borrowDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm"></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs font-bold text-slate-500 mb-1">Your Employee Id</label><input type="text" id="borrowMyId" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></div>
           <div><label class="block text-xs font-bold text-slate-500 mb-1">Your Name</label><input type="text" id="borrowMyName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm"></div>
         </div>
-        <div class="rounded-xl border-2 border-rose-200 p-3 space-y-3">
+        <div id="brwRiderBox" class="rounded-xl border-2 border-rose-200 p-3 space-y-3">
           <div class="text-xs font-black text-rose-700">BORROWED FROM</div>
           <div><label class="block text-xs font-bold text-slate-500 mb-1">Employee ID <span id="borrowFromStatus" class="ml-1 text-[11px] font-bold"></span></label><input type="text" id="borrowFromId" inputmode="numeric" autocomplete="off" oninput="borrowLookup()" placeholder="Type the lender's employee ID" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
           <div><label class="block text-xs font-bold text-slate-500 mb-1">Name</label><input type="text" id="borrowFromName" readonly placeholder="Appears automatically" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold"></div>
         </div>
+        <div id="brwCenterBox" class="hidden rounded-xl border-2 border-sky-200 p-3 space-y-3">
+          <div class="text-xs font-black text-sky-700">BORROWED FROM COLLECTION CENTER</div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Center Name</label><input type="text" id="brwCenterName" autocomplete="off" placeholder="e.g. Gulberg Collection Center" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Center Employee Name</label><input type="text" id="brwCenterStaff" autocomplete="off" placeholder="Who gave you the stock" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-500 mb-1">Center Employee ID</label><input type="text" id="brwCenterStaffId" autocomplete="off" placeholder="Their employee ID" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold"></div>
+        </div>
         <div><label class="block text-xs font-bold text-slate-500 mb-2">Stock Taken Details</label><div id="borrowItemsContainer" class="grid grid-cols-2 gap-3"></div></div>
         <button id="borrowSubBtn" onclick="submitBorrow()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Send Borrow Request</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="centerReturnModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-sky-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">↩ Return to Collection Center</h3><button onclick="closeCenterReturn()" class="text-white font-bold px-2 py-1">✕</button></div>
+      <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div id="crInfo" class="text-xs text-slate-700 bg-sky-50 border border-sky-200 rounded-xl p-3"></div>
+        <div><label class="block text-xs font-bold text-slate-500 mb-2">Quantity returned (only what is still owed)</label><div id="crItems" class="grid grid-cols-2 gap-3"></div></div>
+        <div><label class="block text-xs font-bold text-slate-500 mb-1">Remarks (optional)</label><input type="text" id="crRemarks" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm"></div>
+        <button id="crSubBtn" onclick="submitCenterReturn()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">Confirm Return</button>
       </div>
     </div>
   </div>
@@ -1428,9 +1452,9 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpTG3A6OxF1M5NgzbNYXncZ9nD1RWuMoLKht9RdqvRVLUCTQ5PVEjU4FyfersRQYA84Q/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw6q2CrLEXzqnsnCROugLoRj6_8AvlI1PRq4ogWb3BgCdtbaR2dyvi0dgAZhNKMrH9S/exec";
 
-    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
+    let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawCenterBorrows = [], rawCenterReturns = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
     let empMap = {}, empRegionMap = {}, empPassMap = {}, itemThresholds = {}, itemMaxLimits = {};
     let demandBalanceMap = {};
@@ -1446,7 +1470,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
+    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -2204,6 +2228,7 @@
         rawAdminConsumed = data.adminConsumed || [];
         rawRequests = data.requests || [];
         rawBorrows = data.borrows || [];
+        rawCenterBorrows = data.centerBorrows || []; rawCenterReturns = data.centerReturns || [];
         rawLate = data.lateRequests || [];
         rawNotices = data.notices || []; rawNoticeAcks = data.noticeAcks || []; rawLoginRecord = data.loginRecord || [];
         appliedPending = new Set(); try { await applyPendingToRaw(); } catch (_e) {}
@@ -2275,7 +2300,7 @@
 
         const role = localStorage.getItem('erp_role');
         if (role === 'admin') {
-          renderDashboard(); renderDemandRoom(); renderRequests(); renderAdminLate(); renderAdminBorrows(); renderRidersTable();
+          renderDashboard(); renderDemandRoom(); renderRequests(); renderAdminLate(); renderAdminBorrows(); renderAdminCenter(); renderRidersTable();
           renderCategoriesTable(); renderRawTables(); checkThresholdAlerts(); renderExpiryTab(); renderDetailPages(); renderNoticesTab();
         } else if (role === 'employee') {
           renderEmployeePortalView(); checkNoticeGate();
@@ -3549,6 +3574,7 @@
       if (deviceStatus === 'pending') { alert("یہ رجسٹرڈ ڈیوائس نہیں ہے۔ یہ آپشن صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کی منظوری کا انتظار کریں۔"); return; }
       if (noNet()) { alert("This needs internet, because the other rider must be notified. Please try again when you are online."); return; }
       document.getElementById('borrowDate').value = todayISO();
+      setBorrowMode('rider');
       document.getElementById('borrowMyId').value = localStorage.getItem('logged_id');
       document.getElementById('borrowMyName').value = toTitleCase(localStorage.getItem('logged_name'));
       document.getElementById('borrowModal').classList.remove('hidden');
@@ -3570,6 +3596,7 @@
     }
     function closeBorrowModal() { document.getElementById('borrowModal').classList.add('hidden'); }
     async function submitBorrow() {
+      if (brwMode === 'center') return submitCenterBorrow();
       const btn = document.getElementById('borrowSubBtn'); btn.disabled = true;
       const date = document.getElementById('borrowDate').value, empId = document.getElementById('borrowMyId').value;
       const lenderId = document.getElementById('borrowFromId').value.trim(), lenderName = toTitleCase(document.getElementById('borrowFromName').value.trim());
@@ -3588,6 +3615,134 @@
         alert(`✅ Sent to ${res.lenderName || lenderName} (${res.lenderId || lenderId}).\nRef: ${res.borrowId}\n\nWhen they approve, the stock moves automatically.`);
       } catch (err) { hideLoader(); alert("❌ " + err.message); }
       btn.disabled = false;
+    }
+
+
+    /* ---------- borrow from a collection center ---------- */
+    let brwMode = 'rider', crState = null, cbFilter = 'open';
+    function setBorrowMode(m) {
+      brwMode = m === 'center' ? 'center' : 'rider';
+      const c = brwMode === 'center';
+      document.getElementById('brwRiderBox').classList.toggle('hidden', c);
+      document.getElementById('brwCenterBox').classList.toggle('hidden', !c);
+      document.getElementById('brwIntroRider').classList.toggle('hidden', c);
+      document.getElementById('brwIntroCenter').classList.toggle('hidden', !c);
+      document.getElementById('borrowSubBtn').innerText = c ? 'Add Stock From Center' : 'Send Borrow Request';
+      document.getElementById('borrowSubBtn').className = 'w-full text-white font-bold py-3 px-4 rounded-xl text-sm transition ' + (c ? 'bg-sky-600 hover:bg-sky-700' : 'bg-rose-600 hover:bg-rose-700');
+      const on = 'background:#0f172a;color:#fff;border-color:#0f172a', off = 'background:#fff;color:#475569;border-color:#e2e8f0';
+      document.getElementById('brwModeRider').style.cssText = c ? off : on;
+      document.getElementById('brwModeCenter').style.cssText = c ? on : off;
+    }
+    async function submitCenterBorrow() {
+      const btn = document.getElementById('borrowSubBtn'); btn.disabled = true;
+      const centerName = document.getElementById('brwCenterName').value.trim(), staffName = toTitleCase(document.getElementById('brwCenterStaff').value.trim()), staffId = document.getElementById('brwCenterStaffId').value.trim();
+      if (!centerName || !staffName || !staffId) { alert("Please fill the Center Name, the Center Employee Name and the Center Employee ID."); btn.disabled = false; return; }
+      const items = {}; let n = 0;
+      document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0; if (v > 0 && !inp.disabled) { items[inp.dataset.item] = v; n++; } });
+      if (!n) { alert("Please enter quantity for at least one item."); btn.disabled = false; return; }
+      const list = Object.keys(items).map(k => toTitleCase(k) + ': ' + items[k]).join('\n');
+      if (!confirm(`Add this stock from ${centerName}?\n\n${list}\n\nIt is added to your balance now and stays your responsibility until you return it to the center.`)) { btn.disabled = false; return; }
+      showLoader("Saving...");
+      try {
+        const res = await apiPost({ type: "center_borrow", clientId: 'cb' + Date.now() + Math.random().toString(36).slice(2, 7), date: todayISO(), centerName, staffName, staffId, items }, { strict: true });
+        closeBorrowModal();
+        document.querySelectorAll('.borrowItemsContainer-input').forEach(inp => { inp.value = 0; });
+        ['brwCenterName', 'brwCenterStaff', 'brwCenterStaffId'].forEach(id => { document.getElementById(id).value = ''; });
+        refreshAfterWrite();
+        alert(`✅ Added to your balance.\nRef: ${res.borrowId}\n\nWhen you give it back to the center, open “My Requests” and tap “Return to Center”.`);
+      } catch (err) { hideLoader(); alert("❌ " + err.message); }
+      btn.disabled = false;
+    }
+    function allCenterBorrows() {
+      const h = (rawCenterBorrows[0] || []).map(norm), ix = n => h.indexOf(n);
+      const I = { id: ix('BORROW ID'), date: ix('DATE'), reg: ix('REGION'), rId: ix('RIDER ID'), rNm: ix('RIDER NAME'), cn: ix('CENTER NAME'), sNm: ix('CENTER STAFF NAME'), sId: ix('CENTER STAFF ID'), cl: ix('CLOSED DATE') };
+      const rh = (rawCenterReturns[0] || []).map(norm), rix = n => rh.indexOf(n);
+      const RI = { id: rix('RETURN ID'), date: rix('DATE'), bid: rix('BORROW ID'), rm: rix('REMARKS') };
+      const rets = {};
+      rawCenterReturns.slice(1).filter(r => r && r[RI.id]).forEach(r => {
+        const items = {}; for (let c = 7; c < rh.length; c++) { const q = Number(r[c]) || 0; if (rh[c] && q > 0) items[rh[c]] = q; }
+        (rets[String(r[RI.bid])] = rets[String(r[RI.bid])] || []).push({ id: String(r[RI.id]), date: dateOnly(r[RI.date]), remarks: String(r[RI.rm] || ''), itemsObj: items });
+      });
+      return rawCenterBorrows.slice(1).filter(r => r && r[I.id]).map(r => {
+        const items = {}; for (let c = 11; c < h.length; c++) { const q = Number(r[c]) || 0; if (h[c] && q > 0) items[h[c]] = q; }
+        const returns = rets[String(r[I.id])] || [], back = {}, owed = {};
+        returns.forEach(x => Object.keys(x.itemsObj).forEach(k => { back[k] = (back[k] || 0) + x.itemsObj[k]; }));
+        Object.keys(items).forEach(k => { const o = items[k] - (back[k] || 0); if (o > 0) owed[k] = o; });
+        const owedTot = Object.keys(owed).reduce((a, k) => a + owed[k], 0), backTot = Object.keys(back).reduce((a, k) => a + back[k], 0);
+        return { id: String(r[I.id]), date: dateOnly(r[I.date]), region: String(r[I.reg] || ''), rId: String(r[I.rId] || ''), rNm: toTitleCase(r[I.rNm] || ''), center: String(r[I.cn] || ''), staffNm: toTitleCase(r[I.sNm] || ''), staffId: String(r[I.sId] || ''), closed: r[I.cl] ? dateOnly(r[I.cl]) : '',
+          itemsObj: items, back, owed, owedTot, returns, status: owedTot === 0 ? 'Returned' : (backTot > 0 ? 'Partially Returned' : 'Open') };
+      }).reverse();
+    }
+    const cbBadge = st => st === 'Returned' ? 'bg-emerald-100 text-emerald-800' : (st === 'Partially Returned' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800');
+    function cbCard(b, who) {   // who: 'rider' | 'admin'
+      const chips = Object.keys(b.itemsObj).map(k => { const o = b.owed[k] || 0; return `<span class="px-2 py-0.5 rounded font-semibold border ${o ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">${T(k)}: ${o ? `<b>${o}</b> owed <span class="opacity-60">of ${b.itemsObj[k]}</span>` : `${b.itemsObj[k]} ✔ returned`}</span>`; }).join(" ");
+      const hist = b.returns.length ? `<div class="text-[11px] text-slate-500 space-y-0.5">${b.returns.map(x => `↩ <b>${esc(x.date)}</b> — ${Object.keys(x.itemsObj).map(k => T(k) + ' ' + x.itemsObj[k]).join(', ')}${x.remarks ? ' <span class="text-slate-400">(' + esc(x.remarks) + ')</span>' : ''}`).join('<br>')}</div>` : '';
+      const head = who === 'admin' ? `<b>${esc(b.rNm)}</b> (${esc(b.rId)}) ← 🏢 <b>${esc(b.center)}</b> • ${esc(b.staffNm)} (${esc(b.staffId)})` : `🏢 From <b>${esc(b.center)}</b> • ${esc(b.staffNm)} (${esc(b.staffId)})`;
+      const btn = b.owedTot ? `<button data-id="${esc(b.id)}" onclick="event.stopPropagation();openCenterReturn(this.dataset.id,${who === 'admin'})" class="ibtn bg-sky-600 hover:bg-sky-700 text-white">↩ ${who === 'admin' ? 'Record return' : 'Return to Center'}</button>` : '';
+      return `<div class="p-3 rounded-xl border ${b.owedTot && who === 'rider' ? 'border-sky-400 bg-sky-50/60' : 'border-slate-200 bg-slate-50/60'} space-y-1.5">
+        <div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800">${head} <span class="text-slate-400">• ${esc(b.date)}${who === 'admin' ? ' • ' + esc(b.id) : ''}${b.closed ? ' • returned ' + esc(b.closed) : ''}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${cbBadge(b.status)}">${esc(b.status)}</span></div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">${chips}</div>${hist}
+        ${btn ? `<div class="flex gap-2">${btn}</div>` : ''}</div>`;
+    }
+    function empCenterCards() {
+      const me = (localStorage.getItem('logged_id') || '').toLowerCase();
+      const list = allCenterBorrows().filter(b => b.rId.toLowerCase() === me).sort((a, b) => (b.owedTot ? 1 : 0) - (a.owedTot ? 1 : 0)).slice(0, 12);
+      return list.length ? `<div class="text-[11px] font-black text-sky-700 tracking-wide">🏢 BORROWED FROM COLLECTION CENTER</div>` + list.map(b => cbCard(b, 'rider')).join("") : '';
+    }
+    function openCenterReturn(id, asAdmin) {
+      const b = allCenterBorrows().find(x => x.id === id); if (!b || !b.owedTot) return;
+      if (!asAdmin) {
+        if (deviceStatus === 'pending') { alert("یہ رجسٹرڈ ڈیوائس نہیں ہے۔ یہ آپشن صرف رجسٹرڈ ڈیوائس سے ممکن ہے۔ ایڈمن کی منظوری کا انتظار کریں۔"); return; }
+        if (noNet()) { alert("Returning stock needs internet. Please try again when you are online."); return; }
+      }
+      const mine = asAdmin ? null : (computeRiderSummary()[localStorage.getItem('logged_id')] || { items: {} });
+      crState = { id, asAdmin: !!asAdmin };
+      document.getElementById('crInfo').innerHTML = `Returning to <b>${esc(b.center)}</b> (${esc(b.staffNm)}, ${esc(b.staffId)}) — borrowed on ${esc(b.date)}.${asAdmin ? `<br>Rider: <b>${esc(b.rNm)}</b> (${esc(b.rId)})` : ''}<br><span class="text-slate-500">The quantity you return is taken out of ${asAdmin ? "the rider's" : 'your'} balance.</span>`;
+      document.getElementById('crRemarks').value = '';
+      document.getElementById('crItems').innerHTML = Object.keys(b.owed).map(k => {
+        const d = mine && mine.items[k] ? mine.items[k] : { issued: 0, used: 0 }, have = d.issued - d.used;
+        const def = asAdmin ? b.owed[k] : Math.max(0, Math.min(b.owed[k], have));
+        return `<div class="bg-slate-50 p-2 rounded-xl border border-slate-200"><label class="block text-xs font-bold text-slate-700 mb-1">${T(k)}</label><div class="text-[10px] text-slate-500 mb-1">Owed: <b>${b.owed[k]}</b>${asAdmin ? '' : ` • In your balance: <b class="${have < b.owed[k] ? 'text-rose-600' : 'text-emerald-600'}">${have}</b>`}</div><input type="number" min="0" max="${b.owed[k]}" value="${def}" onfocus="this.select()" class="cr-input w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-slate-900 focus:outline-none" data-item="${esc(k)}" data-owed="${b.owed[k]}" data-have="${asAdmin ? '' : have}"></div>`;
+      }).join("");
+      document.getElementById('centerReturnModal').classList.remove('hidden');
+    }
+    function closeCenterReturn() { document.getElementById('centerReturnModal').classList.add('hidden'); crState = null; }
+    async function submitCenterReturn() {
+      if (!crState) return;
+      const btn = document.getElementById('crSubBtn'); btn.disabled = true;
+      const items = {}; let bad = '';
+      document.querySelectorAll('.cr-input').forEach(inp => {
+        const v = Number(inp.value) || 0; if (v <= 0) return;
+        const owed = Number(inp.dataset.owed), have = inp.dataset.have === '' ? Infinity : Number(inp.dataset.have);
+        if (v > owed) bad = `${toTitleCase(inp.dataset.item)}: only ${owed} is owed.`;
+        else if (v > have) bad = `${toTitleCase(inp.dataset.item)}: you have only ${have} in your balance, so you cannot return ${v}.`;
+        items[inp.dataset.item] = v;
+      });
+      if (bad) { alert(bad); btn.disabled = false; return; }
+      if (!Object.keys(items).length) { alert("Enter the quantity you are returning for at least one item."); btn.disabled = false; return; }
+      showLoader("Saving return...");
+      try {
+        const res = await apiPost({ type: "center_return", clientId: 'cr' + Date.now() + Math.random().toString(36).slice(2, 7), borrowId: crState.id, items, remarks: document.getElementById('crRemarks').value.trim() }, { strict: true });
+        closeCenterReturn(); refreshAfterWrite();
+        toast(res.fullyReturned ? "✅ Fully returned — borrow closed" : "✅ Return saved — some stock is still owed", 4500);
+      } catch (err) { hideLoader(); alert("❌ " + err.message); }
+      btn.disabled = false;
+    }
+    function setCbFilter(f) { cbFilter = f; renderAdminCenter(); }
+    function renderAdminCenter() {
+      const box = document.getElementById('adminCenterBox'); if (!box) return;
+      const all = allCenterBorrows();
+      if (!all.length) { box.innerHTML = ''; return; }
+      const open = all.filter(b => b.owedTot).length, list = all.filter(b => cbFilter === 'all' ? true : cbFilter === 'open' ? b.owedTot : !b.owedTot);
+      const chip = (k, l) => `<button onclick="event.stopPropagation();setCbFilter('${k}')" class="rchip ${cbFilter === k ? 'on' : ''}">${l}</button>`;
+      box.innerHTML = `<details class="cardx mb-3" ${open ? 'open' : ''}><summary class="cursor-pointer select-none list-none flex items-center justify-between gap-2"><h3 class="ch">🏢 Collection Center Borrows <span class="text-[11px] text-slate-500 font-medium">• center to rider</span> ${open ? `<span class="ml-1 bg-sky-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">${open} not returned</span>` : ''}</h3><span class="text-xs font-bold text-slate-500">▾ ${all.length}</span></summary>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5">${chip('open', 'Not Returned (' + open + ')')}${chip('done', 'Returned (' + (all.length - open) + ')')}${chip('all', 'All (' + all.length + ')')}<button onclick="event.stopPropagation();exportCenterBorrows()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700 ml-auto">⬇ CSV</button></div>
+        <div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.length ? list.map(b => cbCard(b, 'admin')).join("") : '<p class="text-sm text-slate-400 py-4 text-center">Nothing here.</p>'}</div></details>`;
+    }
+    function exportCenterBorrows() {
+      const rows = ["Borrow ID,Date,Region,Rider ID,Rider Name,Center,Center Employee,Center Employee ID,Item,Borrowed,Returned,Still Owed,Status,Last Return"];
+      allCenterBorrows().slice().reverse().forEach(b => Object.keys(b.itemsObj).forEach(k => rows.push([b.id, b.date, b.region, b.rId, b.rNm, b.center, b.staffNm, b.staffId, toTitleCase(k), b.itemsObj[k], b.back[k] || 0, b.owed[k] || 0, b.status, b.returns.length ? b.returns[b.returns.length - 1].date : ''].map(csvCell).join(","))));
+      downloadCSV(rows.join("\n"), "center_borrows_" + todayISO() + ".csv");
     }
 
     /* ---------- employee modals ---------- */
@@ -5776,7 +5931,7 @@
         const closed = R.reqs.filter(R.closedF).reverse().sort((a, b) => (R.seen.includes(a.reqId) ? 1 : 0) - (R.seen.includes(b.reqId) ? 1 : 0));
         const meB = localStorage.getItem('logged_id') || '', bl = allBorrows().sort((a, b) => ((b.status === 'Pending' && b.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) - ((a.status === 'Pending' && a.lId.toLowerCase() === meB.toLowerCase()) ? 1 : 0) || ((b.status === 'Pending') ? 1 : 0) - ((a.status === 'Pending') ? 1 : 0)).slice(0, 12);
         const ll = allLate().slice(0, 12);
-        body.innerHTML = (ll.length ? `<div class="text-[11px] font-black text-amber-700 tracking-wide">⏳ LATE CONSUMPTION REQUESTS</div>` + ll.map(b => lateCard(b, 'rider')).join("") : '') + (bl.length ? `<div class="text-[11px] font-black text-rose-700 tracking-wide">🆘 EMERGENCY STOCK (BORROWED)</div>` + bl.map(b => empBorrowCard(b, meB)).join("") + `<div class="text-[11px] font-black text-slate-500 tracking-wide pt-1">STOCK REQUESTS</div>` : '') + (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
+        body.innerHTML = empCenterCards() + (ll.length ? `<div class="text-[11px] font-black text-amber-700 tracking-wide">⏳ LATE CONSUMPTION REQUESTS</div>` + ll.map(b => lateCard(b, 'rider')).join("") : '') + (bl.length ? `<div class="text-[11px] font-black text-rose-700 tracking-wide">🆘 EMERGENCY STOCK (BORROWED)</div>` + bl.map(b => empBorrowCard(b, meB)).join("") + `<div class="text-[11px] font-black text-slate-500 tracking-wide pt-1">STOCK REQUESTS</div>` : '') + (R.unseen ? `<div class="flex justify-end"><button onclick="dismissEmpNotifications()" class="ibtn bg-slate-100 hover:bg-slate-200 text-slate-700">✔ Mark all ${R.unseen} as read</button></div>` : '') +
           (R.reqs.length ? open.concat(closed).map(r => empReqCard(r, R.seen, R.closedF)).join("") : `<p class="text-sm text-slate-400 py-6 text-center">You have not made any stock request yet.<br>Tap “Request New Stock” above.</p>`);
       } else if (empSheet === 'taken' || empSheet === 'used') {
         const S = empStats(), tk = empSheet === 'taken';
@@ -5795,13 +5950,14 @@
       const box = document.getElementById('empTiles'); if (!box) return;
       const R = empReqState(), S = empStats();
       const meId = localStorage.getItem('logged_id') || '';
+      const cbOpen = allCenterBorrows().filter(b => b.owedTot && b.rId.toLowerCase() === meId.toLowerCase()).length;
       const brw = allBorrows(), needMe = brw.filter(b => b.status === 'Pending' && b.lId.toLowerCase() === meId.toLowerCase()).length;
       { const sig = meId + ':' + brw.filter(b => b.status === 'Pending' && b.lId.toLowerCase() === meId.toLowerCase()).map(b => b.id).join(','); let seen = ''; try { seen = sessionStorage.getItem('brw_alert') || ''; } catch (_e) {} if (needMe && sig !== seen) { try { sessionStorage.setItem('brw_alert', sig); } catch (_e) {} setTimeout(() => toast('🆘 ' + needMe + ' emergency stock request' + (needMe > 1 ? 's' : '') + ' waiting for your approval — open “My Requests”', 6000), 400); } }
       const topT = S.ib.slice().sort((a, b) => b.i - a.i)[0], topU = S.ib.slice().sort((a, b) => b.c - a.c)[0];
       const neg = S.bal.filter(r => r.bal < 0).length, totBal = S.bal.reduce((a, r) => a + r.bal, 0);
       const tile = (k, color, icon, val, label, sub) => `<button onclick="openEmpSheet('${k}')" class="ktile text-left w-full block" style="border-left:4px solid ${color}"><div class="flex items-center justify-between"><div class="text-3xl font-black leading-none" style="color:${color}">${val}</div><span class="text-2xl">${icon}</span></div><div class="text-sm font-bold text-slate-800 mt-1.5">${label}</div><div class="text-[11px] text-slate-500">${sub}</div><div class="text-[11px] font-bold mt-1" style="color:${color}">Tap for details ›</div></button>`;
       box.innerHTML =
-        tile('req', (R.unseen || needMe) ? '#e11d48' : (R.open ? '#d97706' : '#15803d'), '📑', R.open + needMe, 'My Requests (open)', (needMe ? `<b class="text-rose-600">🆘 ${needMe} need your approval</b> • ` : '') + (R.unseen ? `<b class="text-rose-600">${R.unseen} new reply</b> • ` : '') + R.reqs.length + ' total') +
+        tile('req', (R.unseen || needMe || cbOpen) ? '#e11d48' : (R.open ? '#d97706' : '#15803d'), '📑', R.open + needMe + cbOpen, 'My Requests (open)', (cbOpen ? `<b class="text-sky-700">🏢 ${cbOpen} to return to center</b> • ` : '') + (needMe ? `<b class="text-rose-600">🆘 ${needMe} need your approval</b> • ` : '') + (R.unseen ? `<b class="text-rose-600">${R.unseen} new reply</b> • ` : '') + R.reqs.length + ' total') +
         tile('taken', '#4f46e5', '📥', S.takenTot, 'Taken (issued) • ' + empRangeLabel(), topT && topT.i ? 'Most: <b>' + esc(toTitleCase(topT.k)) + '</b> (' + topT.i + ')' : 'No data') +
         tile('used', '#d97706', '📤', S.usedTot, 'Used (consumed) • ' + empRangeLabel(), topU && topU.c ? 'Most: <b>' + esc(toTitleCase(topU.k)) + '</b> (' + topU.c + ')' : 'No data') +
         tile('bal', neg ? '#e11d48' : '#15803d', '📦', totBal, 'Current Stock Balance', S.bal.length + ' items' + (neg ? ` • <b class="text-rose-600">${neg} negative</b>` : ' • all OK'));
