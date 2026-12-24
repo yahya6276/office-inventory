@@ -98,6 +98,8 @@
     /* controls */
     input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=tel], select, textarea { border-radius:10px !important; background:rgba(118,118,128,.1) !important; border-color:transparent !important; }
     input:focus, select:focus, textarea:focus { outline:2px solid rgba(0,122,255,.55) !important; outline-offset:0; background:#fff !important; }
+    /* Daily Consumption form: every box gets a clear black border (focus colour above is unchanged) */
+    #staffModal input:not([type=checkbox]):not([type=radio]), #staffModal select, #staffModal textarea { border:2px solid #000 !important; }
     .ibtn, .qa { border-radius:10px; }
     .rchip { background:rgba(118,118,128,.12); color:#3c3c43; border-radius:9px; }
     .rchip.on { background:var(--ios-blue); color:#fff; }
@@ -2762,7 +2764,7 @@
           <div class="bg-white px-3 py-2 rounded-xl shadow-xs border ${isOpen ? 'border-red-200 border-l-4 border-l-red-500' : 'border-slate-200'}">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="font-black text-slate-900 text-sm">${rid}</span>
+                ${isOpen ? bulkChk('stock', r.reqId) : ''}<span class="font-black text-slate-900 text-sm">${rid}</span>
                 <span class="text-slate-700 font-bold">${T(r.empName)} (${esc(r.empId)})</span>
                 <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold">${esc(r.region)}</span>
                 <span class="text-slate-500">📅 ${esc(r.date)}</span>
@@ -2782,8 +2784,9 @@
       const oc = cards.filter(c => c.isOpen), cc = cards.filter(c => !c.isOpen);
       const closedOpen = reqClosedOpen || currentReqStatusFilter === 'Resolved' || currentReqStatusFilter === 'Cancelled';
       container.innerHTML =
-        (oc.length ? `<div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-600"></span><h3 class="font-black text-sm text-red-700">Pending / Open (${oc.length})</h3></div><div class="space-y-2">${oc.map(c => c.html).join("")}</div>` : '') +
+        (oc.length ? `<div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-600"></span><h3 class="font-black text-sm text-red-700">Pending / Open (${oc.length})</h3></div>${bulkBar('stock', 'Approve & Issue Selected', 'Cancel Selected')}<div class="space-y-2">${oc.map(c => c.html).join("")}</div>` : '') +
         (cc.length ? `<details class="mt-2 group" ${closedOpen ? 'open' : ''} ontoggle="reqClosedOpen=this.open"><summary class="cursor-pointer select-none list-none flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"><span class="font-black text-sm text-emerald-800">✅ Resolved / Cancelled (${cc.length})</span><span class="text-xs font-bold text-emerald-700">▾ Show / hide</span></summary><div class="space-y-2 mt-2">${cc.map(c => c.html).join("")}</div></details>` : '');
+      bulkSync('stock');
     }
 
     function expiryLinesForReq(reqId) {
@@ -3510,7 +3513,8 @@
       if (!list.length) { box.innerHTML = ''; return; }
       const pend = list.filter(b => b.status === 'Pending').length;
       box.innerHTML = `<details class="cardx mb-3" ${pend ? 'open' : ''}><summary class="cursor-pointer select-none list-none flex items-center justify-between gap-2"><h3 class="ch">⏳ Late Consumption Requests <span class="text-[11px] text-slate-500 font-medium">• older than yesterday</span> ${pend ? `<span class="ml-1 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">${pend} pending</span>` : ''}</h3><span class="text-xs font-bold text-slate-500">▾ ${list.length}</span></summary>
-        <div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => lateCard(b, 'admin')).join('')}</div></details>`;
+        ${pend ? bulkBar('late', 'Approve Selected', 'Reject Selected') : ''}<div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => b.status === 'Pending' ? bulkWrap('late', b.id, lateCard(b, 'admin')) : lateCard(b, 'admin')).join('')}</div></details>`;
+      bulkSync('late');
     }
     function checkLateNotify() {   // rider: tell him when admin has decided a late request
       if (localStorage.getItem('erp_role') !== 'employee') return;
@@ -3520,6 +3524,107 @@
       allLate().forEach(b => { if (b.status === 'Pending') return; if (!seen[b.id] && !first) toast(b.status === 'Approved' ? `✅ Your late consumption (${b.date}) was approved` : `Your late consumption (${b.date}) was ${b.status.toLowerCase()}`, 6000); seen[b.id] = b.status; });
       try { localStorage.setItem(key, JSON.stringify(seen)); localStorage.setItem(key + '_init', '1'); } catch (_e) {}
     }
+
+    /* ---------- select several requests and approve / cancel them in one go ---------- */
+    const bulkSel = { stock: new Set(), late: new Set(), brw: new Set(), dev: new Set() };
+    const bulkChk = (kind, id) => `<input type="checkbox" class="bulk-chk w-[18px] h-[18px] shrink-0 accent-emerald-600 cursor-pointer" data-kind="${kind}" data-id="${esc(id)}" ${bulkSel[kind].has(String(id)) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="bulkToggle(this)">`;
+    const bulkWrap = (kind, id, html) => `<div class="flex items-start gap-2"><div class="pt-3">${bulkChk(kind, id)}</div><div class="flex-1 min-w-0">${html}</div></div>`;
+    const bulkWrapIf = (c, kind, id, html) => c ? bulkWrap(kind, id, html) : html;
+    const bulkBar = (kind, okLabel, noLabel) => `<div class="bulkbar flex flex-wrap items-center gap-2 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 my-2 text-xs" data-kind="${kind}">
+      <label class="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer"><input type="checkbox" class="bulk-all w-[18px] h-[18px] accent-emerald-600" onchange="bulkAll('${kind}',this.checked)"> Select all pending</label>
+      <span class="bulk-count text-slate-500 font-semibold">0 selected</span>
+      <span class="ml-auto flex flex-wrap gap-2"><button class="bulk-ok ibtn bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40" onclick="bulkRun('${kind}','approve')" disabled>✅ ${okLabel}</button><button class="bulk-no ibtn bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-40" onclick="bulkRun('${kind}','reject')" disabled>✖ ${noLabel}</button></span></div>`;
+    function bulkSync(kind) {
+      const boxes = Array.from(document.querySelectorAll(`.bulk-chk[data-kind="${kind}"]`)), have = new Set(boxes.map(b => b.dataset.id));
+      Array.from(bulkSel[kind]).forEach(id => { if (!have.has(id)) bulkSel[kind].delete(id); });
+      const n = bulkSel[kind].size;
+      document.querySelectorAll(`.bulkbar[data-kind="${kind}"]`).forEach(bar => {
+        bar.querySelector('.bulk-count').innerText = n + ' of ' + boxes.length + ' selected';
+        bar.querySelectorAll('.bulk-ok,.bulk-no').forEach(b => { b.disabled = !n; });
+        const all = bar.querySelector('.bulk-all'); if (all) all.checked = boxes.length > 0 && n === boxes.length;
+      });
+    }
+    function bulkToggle(el) { const k = el.dataset.kind, id = el.dataset.id; if (el.checked) bulkSel[k].add(id); else bulkSel[k].delete(id); bulkSync(k); }
+    function bulkAll(kind, on) {
+      document.querySelectorAll(`.bulk-chk[data-kind="${kind}"]`).forEach(b => { b.checked = on; if (on) bulkSel[kind].add(b.dataset.id); else bulkSel[kind].delete(b.dataset.id); });
+      bulkSync(kind);
+    }
+    // what the admin has set on a stock-request card (Issue Qty + Expiry) — same rules as a single approval, but without a popup per item
+    function gatherBulkApproval(reqId) {
+      const approvedItems = {}, expiryData = {}, notes = [], skipped = [], warns = [];
+      const qtyInputs = Array.from(document.querySelectorAll('.req-qty-input')).filter(i => i.dataset.req === reqId);
+      const expInputs = Array.from(document.querySelectorAll('.req-exp-input')).filter(i => i.dataset.req === reqId);
+      for (const inp of qtyInputs) {
+        const item = inp.dataset.item, qty = Number(inp.value) || 0, reqQty = Number(inp.dataset.reqQty) || 0;
+        if (qty <= 0) { skipped.push(toTitleCase(item)); continue; }
+        approvedItems[item] = qty;
+        if (qty !== reqQty) notes.push(`${toTitleCase(item)}: requested ${reqQty}, issued ${qty}`);
+        const expEl = expInputs.find(e => e.dataset.item === item);
+        let expVal = expEl ? expEl.value.trim() : "";
+        if (expVal === "__other") { const oth = Array.from(document.querySelectorAll('.req-exp-other')).find(e => e.dataset.req === reqId && e.dataset.item === item); expVal = oth ? oth.value.trim() : ""; }
+        if (expVal) {
+          if (expVal < toISODate(new Date())) warns.push(`${reqId}: ${toTitleCase(item)} expiry ${expVal} has already passed`);
+          expiryData[item] = expVal;
+        } else if (needsExpiryInput(item) && !isExpHolder(item)) warns.push(`${reqId}: ${toTitleCase(item)} has no expiry date`);
+      }
+      if (skipped.length) notes.push("Not issued: " + skipped.join(", "));
+      if (!Object.keys(approvedItems).length) return { err: 'every Issue Qty is 0' };
+      return { approvedItems, expiryData, remarks: notes.join("; "), warns };
+    }
+    async function bulkRun(kind, act) {
+      const sel = bulkSel[kind]; if (!sel.size) return;
+      const adminName = toTitleCase(localStorage.getItem('logged_name') || "Admin");
+      const jobs = [], skippedMsgs = [];
+      let confirmText = "";
+      if (kind === 'stock') {
+        const reqs = allRequests().filter(r => sel.has(r.reqId) && r.status === 'Open');
+        if (!reqs.length) { alert("Nothing selected is still open."); bulkSync(kind); return; }
+        if (act === 'approve') {
+          const need = {}, warns = [];
+          reqs.forEach(r => {
+            const g = gatherBulkApproval(r.reqId);
+            if (g.err) { skippedMsgs.push(`${r.reqId}: not sent (${g.err}). Use Cancel for it.`); return; }
+            Object.keys(g.approvedItems).forEach(k => { need[k] = (need[k] || 0) + g.approvedItems[k]; });
+            g.warns.forEach(w => warns.push(w));
+            jobs.push({ label: `${r.reqId} (${toTitleCase(r.empName)})`, payload: { type: "process_request", reqId: r.reqId, action: "approve_all", approvedItems: g.approvedItems, expiryData: g.expiryData, cancelledRemarks: g.remarks, handler: adminName } });
+          });
+          const short = Object.keys(need).filter(k => need[k] > (demandBalanceMap[k] || 0)).map(k => `${toTitleCase(k)} (needed ${need[k]}, Demand Room has ${demandBalanceMap[k] || 0})`);
+          confirmText = `Approve & issue ${jobs.length} stock request(s)?\n\nEach request is issued exactly as its card shows (Issue Qty and Expiry).` +
+            (short.length ? `\n\n⚠️ Not enough Demand Room stock for:\n• ${short.join('\n• ')}\nThe last requests may fail; they stay Open.` : '') +
+            (warns.length ? `\n\n⚠️ Check:\n• ${warns.slice(0, 12).join('\n• ')}${warns.length > 12 ? '\n• +' + (warns.length - 12) + ' more' : ''}` : '') +
+            (skippedMsgs.length ? `\n\nSkipped:\n• ${skippedMsgs.join('\n• ')}` : '');
+        } else {
+          const reason = prompt(`Cancel ${reqs.length} request(s).\nEnter the reason / note for the riders:`);
+          if (reason === null) return;
+          const rem = toTitleCase(reason) || "Cancelled By Admin";
+          reqs.forEach(r => jobs.push({ label: `${r.reqId} (${toTitleCase(r.empName)})`, payload: { type: "process_request", reqId: r.reqId, action: "cancel_all", approvedItems: {}, expiryData: {}, cancelledRemarks: rem, handler: adminName } }));
+          confirmText = `Cancel ${jobs.length} stock request(s)?`;
+        }
+      } else if (kind === 'late') {
+        const list = allLate().filter(b => sel.has(b.id) && b.status === 'Pending');
+        list.forEach(b => jobs.push({ label: `${b.eNm} (${b.eId}) • ${b.date}`, payload: { type: "late_action", lateId: b.id, action: act === 'approve' ? 'approve' : 'reject' } }));
+        confirmText = act === 'approve' ? `Approve ${jobs.length} late consumption request(s)?\n\nEach one is ADDED to Daily Consumption and DEDUCTED from that rider's stock. The normal checks still apply; a request that fails stays Pending.` : `Reject ${jobs.length} late consumption request(s)?`;
+      } else if (kind === 'brw') {
+        const list = allBorrows().filter(b => sel.has(b.id) && b.status === 'Pending');
+        list.forEach(b => jobs.push({ label: `${b.bNm} ← ${b.lNm}`, payload: { type: "borrow_action", borrowId: b.id, action: act === 'approve' ? 'approve' : 'reject' } }));
+        confirmText = act === 'approve' ? `Approve ${jobs.length} borrow request(s)?\n\nEach one is DEDUCTED from the lender's stock and ADDED to the borrower's stock.` : `Reject ${jobs.length} borrow request(s)?`;
+      } else if (kind === 'dev') {
+        Array.from(sel).forEach(id => jobs.push({ label: id, payload: { type: "device_decision", empId: id, decision: act === 'approve' ? 'approve' : 'reject' } }));
+        confirmText = act === 'approve' ? `Approve the new device of ${jobs.length} rider(s)? Their old devices will be removed.` : `Reject the new device request of ${jobs.length} rider(s)?`;
+      }
+      if (!jobs.length) { alert(skippedMsgs.join("\n") || "Nothing to do."); return; }
+      if (!confirm(confirmText)) return;
+      const ok = [], bad = [];
+      for (let i = 0; i < jobs.length; i++) {
+        showLoader(`Processing ${i + 1} of ${jobs.length}...`);
+        try { await apiPost(jobs[i].payload, { strict: true }); ok.push(jobs[i]); }
+        catch (e) { bad.push(`${jobs[i].label} — ${e.message}`); if (e && e.code === 'AUTH') break; }
+      }
+      ok.forEach(j => sel.delete(String(j.payload.reqId || j.payload.lateId || j.payload.borrowId || j.payload.empId)));
+      refreshAfterWrite();
+      alert(`✅ Done: ${ok.length} of ${jobs.length}` + (bad.length ? `\n\n❌ Not done (still pending):\n• ${bad.slice(0, 10).join('\n• ')}${bad.length > 10 ? '\n• +' + (bad.length - 10) + ' more' : ''}` : '') + (skippedMsgs.length && act !== 'approve' ? '' : (skippedMsgs.length ? `\n\nSkipped:\n• ${skippedMsgs.join('\n• ')}` : '')));
+    }
+
     /* ---------- borrowed emergency stock ---------- */
     function allBorrows() {
       const h = (rawBorrows[0] || []).map(norm), ix = n => h.indexOf(n);
@@ -3567,7 +3672,8 @@
       if (!list.length) { box.innerHTML = ''; return; }
       const pend = list.filter(b => b.status === 'Pending').length;
       box.innerHTML = `<details class="cardx mb-3" ${pend ? 'open' : ''}><summary class="cursor-pointer select-none list-none flex items-center justify-between gap-2"><h3 class="ch">🆘 Borrowed Emergency Stock <span class="text-[11px] text-slate-500 font-medium">• rider to rider</span> ${pend ? `<span class="ml-1 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">${pend} pending</span>` : ''}</h3><span class="text-xs font-bold text-slate-500">▾ ${list.length}</span></summary>
-        <div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5"><div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800"><b>${esc(b.bNm)}</b> (${esc(b.bId)}) ← <b>${esc(b.lNm)}</b> (${esc(b.lId)}) <span class="text-slate-400">• ${esc(b.date)} • ${esc(b.id)}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${brwBadge(b.status)}">${esc(b.status)}</span></div><div class="flex flex-wrap gap-1.5 text-[11px]">${brwChips(b)}</div><div class="flex gap-2">${brwBtns(b, 'admin')}</div></div>`).join("")}</div></details>`;
+        ${pend ? bulkBar('brw', 'Approve Selected', 'Reject Selected') : ''}<div class="mt-2 space-y-2 max-h-[420px] overflow-y-auto">${list.map(b => bulkWrapIf(b.status === 'Pending', 'brw', b.id, `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5"><div class="flex items-start justify-between gap-2"><div class="text-xs text-slate-800"><b>${esc(b.bNm)}</b> (${esc(b.bId)}) ← <b>${esc(b.lNm)}</b> (${esc(b.lId)}) <span class="text-slate-400">• ${esc(b.date)} • ${esc(b.id)}</span></div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${brwBadge(b.status)}">${esc(b.status)}</span></div><div class="flex flex-wrap gap-1.5 text-[11px]">${brwChips(b)}</div><div class="flex gap-2">${brwBtns(b, 'admin')}</div></div>`)).join("")}</div></details>`;
+      bulkSync('brw');
     }
     function openBorrowModal() {
       if (localStorage.getItem('erp_role') !== 'employee') return;
@@ -4011,12 +4117,12 @@
       const badge = document.getElementById('devBadge');
       const pending = (rawDeviceReqs || []).slice(1).filter(r => r && (r[5] || "").toString().trim() === "Pending");
       if (badge) { if (pending.length) { badge.classList.remove('hidden'); badge.innerText = pending.length; } else badge.classList.add('hidden'); }
-      if (!pending.length) { card.classList.add('hidden'); return; }
+      if (!pending.length) { card.classList.add('hidden'); document.getElementById('deviceReqList').innerHTML = ''; bulkSel.dev.clear(); return; }
       card.classList.remove('hidden');
       document.getElementById('deviceReqCount').innerText = pending.length;
       document.getElementById('deviceReqList').innerHTML = pending.map(r => {
         const id = (r[1] || "").toString().trim();
-        return `
+        return bulkWrap('dev', id, `
           <div class="bg-white border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
             <div class="text-xs space-y-0.5">
               <div class="font-bold text-slate-900">${T(r[2])} <span class="text-slate-500 font-semibold">(${esc(id)})</span> <span class="text-slate-400 font-normal">• ${esc(r[0])}</span></div>
@@ -4026,8 +4132,10 @@
               <button data-id="${esc(id)}" onclick="decideDevice(this.dataset.id, 'approve')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✅ Approve (پرانی ڈیوائس ہٹے گی)</button>
               <button data-id="${esc(id)}" onclick="decideDevice(this.dataset.id, 'reject')" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1.5 rounded-lg text-xs transition">✖ Reject</button>
             </div>
-          </div>`;
+          </div>`);
       }).join("");
+      document.getElementById('deviceReqList').insertAdjacentHTML('afterbegin', bulkBar('dev', 'Approve Selected', 'Reject Selected'));
+      bulkSync('dev');
     }
 
     async function decideDevice(empId, decision) {
