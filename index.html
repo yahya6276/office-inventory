@@ -140,14 +140,16 @@
     #tabbar { display:none; }
     #ptr { position:fixed; top:calc(var(--hh) + 6px); left:50%; transform:translate(-50%,-70px); z-index:60; background:#fff; border:.5px solid var(--ios-sep); border-radius:999px; padding:.35rem .9rem; font-size:.75rem; font-weight:700; color:#3c3c43; box-shadow:0 4px 14px rgba(0,0,0,.12); transition:transform .2s; pointer-events:none; }
     #ptr.show { transform:translate(-50%,0); }
+    #scrollTopBtn { bottom:92px !important; right:20px !important; z-index:49 !important; }
     @media (max-width:1023px) {
+      #chatFab { bottom:calc(var(--tbh) + 14px) !important; }
+      #scrollTopBtn { bottom:calc(var(--tbh) + 84px) !important; }
       #tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:48; height:var(--tbh); padding-bottom:env(safe-area-inset-bottom); background:rgba(249,249,251,.86); -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px); border-top:.5px solid var(--ios-sep); }
       #tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:10px; font-weight:600; color:#8e8e93; position:relative; background:none; }
       #tabbar button.on { color:var(--ios-blue); }
       #tabbar svg { width:25px; height:25px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
       #tabbar .tb-badge { position:absolute; top:3px; left:calc(50% + 6px); background:var(--ios-red); color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; border-radius:9px; display:flex; align-items:center; justify-content:center; padding:0 4px; }
       #contentScrollArea { padding-bottom:var(--tbh); }
-      #scrollTopBtn { bottom:calc(var(--tbh) + 12px) !important; right:14px !important; }
       #pageTitle { font-size:1.6rem !important; }
       main { padding-left:.65rem !important; padding-right:.65rem !important; }
     }
@@ -1116,6 +1118,27 @@
       </div>
     </div>
   </div>
+  <!-- ===== Chat (rider to rider) ===== -->
+  <button id="chatFab" onclick="chatOpen()" title="Chat" class="hidden fixed right-4 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-2xl shadow-xl flex items-center justify-center" style="position:fixed;right:16px;width:56px;height:56px;z-index:49;bottom:20px;border:3px solid #fff">💬<span id="chatFabBadge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-black flex items-center justify-center">0</span></button>
+  <div id="chatPanel" class="hidden fixed inset-0 z-[75] bg-slate-900/50 flex justify-center" style="z-index:75">
+    <div class="w-full max-w-lg h-full bg-white flex flex-col shadow-2xl">
+      <div class="bg-emerald-700 text-white px-3 py-3 flex items-center gap-2 shrink-0">
+        <button id="chatBack" onclick="chatBack()" class="hidden text-xl font-bold px-2" title="Back">←</button>
+        <div class="flex-1 min-w-0"><div id="chatTitle" class="font-black text-base truncate">Chats</div><div id="chatSub" class="text-[11px] text-emerald-100 truncate"></div></div>
+        <button id="chatAdminBtn" onclick="chatToggleEnabled()" class="hidden text-[11px] font-bold bg-white/20 hover:bg-white/30 rounded-lg px-2.5 py-1.5"></button>
+        <button onclick="chatClose()" class="text-lg font-bold px-2" title="Close">✕</button>
+      </div>
+      <div id="chatBody" class="flex-1 overflow-y-auto" style="background:#efeae2"></div>
+      <div id="chatFoot" class="shrink-0 border-t border-slate-200 bg-slate-50 p-2 hidden">
+        <div id="chatNote" class="hidden text-center text-xs font-semibold text-rose-700 py-2"></div>
+        <div id="chatComposer" class="flex items-end gap-2">
+          <textarea id="chatInput" rows="1" maxlength="500" placeholder="Type a message" class="flex-1 resize-none bg-white border-2 border-slate-300 rounded-2xl px-3 py-2 text-sm max-h-32" onkeydown="chatKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+          <button id="chatSendBtn" onclick="chatSend()" class="shrink-0 w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-bold flex items-center justify-center">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="noticeGate" style="z-index:300" class="hidden fixed inset-0 z-[300] bg-slate-900/85 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-amber-600 text-white p-4 flex items-center justify-between"><h3 class="font-bold text-base">📢 Important Notice</h3><span id="ngCount" class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full"></span></div>
@@ -1454,7 +1477,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw6q2CrLEXzqnsnCROugLoRj6_8AvlI1PRq4ogWb3BgCdtbaR2dyvi0dgAZhNKMrH9S/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPFGlSncyaiHtWKWlvrahaNY9YXHf02PTqvTs8xfqyFL91rrQejVerOxV7KWuqJOqXuw/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawCenterBorrows = [], rawCenterReturns = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1472,7 +1495,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
+    const MODAL_IDS = ['chatPanel','settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -2166,6 +2189,7 @@
         const d = await r.json();
         if (!d || d.status !== 'success') return;
         if (d.stamp === undefined) { window.__noPing = true; return; }   // older backend without the quick check
+        if (d.chatStamp !== undefined && chat.loaded && String(d.chatStamp) !== chat.stamp) chatFetch(false);
         if (String(d.stamp) !== String(window.__stamp) || (lastSyncAt && Date.now() - lastSyncAt > 120000)) loadData(false);
       } catch (_e) {}
     }
@@ -2231,6 +2255,7 @@
         rawRequests = data.requests || [];
         rawBorrows = data.borrows || [];
         rawCenterBorrows = data.centerBorrows || []; rawCenterReturns = data.centerReturns || [];
+        try { chatEnsure(); } catch (_e) {}
         rawLate = data.lateRequests || [];
         rawNotices = data.notices || []; rawNoticeAcks = data.noticeAcks || []; rawLoginRecord = data.loginRecord || [];
         appliedPending = new Set(); try { await applyPendingToRaw(); } catch (_e) {}
@@ -3623,6 +3648,182 @@
       ok.forEach(j => sel.delete(String(j.payload.reqId || j.payload.lateId || j.payload.borrowId || j.payload.empId)));
       refreshAfterWrite();
       alert(`✅ Done: ${ok.length} of ${jobs.length}` + (bad.length ? `\n\n❌ Not done (still pending):\n• ${bad.slice(0, 10).join('\n• ')}${bad.length > 10 ? '\n• +' + (bad.length - 10) + ' more' : ''}` : '') + (skippedMsgs.length && act !== 'approve' ? '' : (skippedMsgs.length ? `\n\nSkipped:\n• ${skippedMsgs.join('\n• ')}` : '')));
+    }
+
+
+    /* ---------- chat (rider to rider + All Riders group; admin can watch / remove / switch off) ---------- */
+    const chat = { msgs: [], ids: new Set(), last: 0, contacts: [], enabled: true, cur: null, view: 'list', loaded: false, stamp: null, timer: null, busy: false, q: '', pend: [] };
+    const chatMe = () => String(localStorage.getItem('logged_id') || '').toLowerCase();
+    const chatIsAdmin = () => localStorage.getItem('erp_role') === 'admin';
+    const chatDmKey = (a, b) => { const x = [String(a).toLowerCase(), String(b).toLowerCase()].sort(); return 'DM:' + x[0] + '|' + x[1]; };
+    const chatSeenKey = () => 'chat_seen_' + chatMe();
+    function chatSeen() { try { return JSON.parse(localStorage.getItem(chatSeenKey()) || '{}'); } catch (_e) { return {}; } }
+    function chatMarkSeen(key) {
+      const top = chat.msgs.filter(m => m.chat === key).reduce((a, m) => Math.max(a, m.id), 0); if (!top) return;
+      const s = chatSeen(); if ((s[key] || 0) >= top) return; s[key] = top; try { localStorage.setItem(chatSeenKey(), JSON.stringify(s)); } catch (_e) {}
+      chatBadge();
+    }
+    function chatUnread(key) {
+      const seen = chatSeen()[key] || 0, me = chatMe();
+      return chat.msgs.filter(m => m.chat === key && m.id > seen && String(m.fid).toLowerCase() !== me && !m.del).length;
+    }
+    function chatTotalUnread() {
+      const keys = new Set(chat.msgs.map(m => m.chat)); let n = 0;
+      keys.forEach(k => { if (chatIsAdmin() && k !== 'ALL') return; n += chatUnread(k); });
+      return n;
+    }
+    function chatBadge() {
+      const b = document.getElementById('chatFabBadge'); if (!b) return;
+      const n = chatTotalUnread(); b.innerText = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n);
+    }
+    function chatEnsure() {   // called after every data load: show the button, load the chat once
+      const fab = document.getElementById('chatFab'); if (!fab || !getToken()) return;
+      fab.classList.remove('hidden');
+      if (!chat.loaded && !chat.busy) chatFetch(true);
+    }
+    async function chatFetch(full) {
+      if (chat.busy || noNet() || !getToken()) return;
+      chat.busy = true;
+      try {
+        const r = await fetch(SCRIPT_URL + "?chat=1&since=" + chat.last + (full ? "&full=1" : "") + "&token=" + encodeURIComponent(getToken()) + "&t=" + Date.now(), { redirect: "follow" });
+        const d = await r.json();
+        if (!d || d.status !== 'success') { if (d && d.code === 'AUTH') handleAuthExpired(d.message); return; }
+        const first = !chat.loaded, fresh = [];
+        (d.msgs || []).forEach(m => { const i = chat.msgs.findIndex(x => x.id === m.id); if (i >= 0) chat.msgs[i] = m; else { chat.msgs.push(m); chat.ids.add(m.id); if (!first) fresh.push(m); } });
+        chat.msgs.sort((a, b) => a.id - b.id);
+        chat.last = Math.max(chat.last, Number(d.last) || 0); chat.enabled = d.enabled !== false; chat.stamp = String(d.stamp);
+        if (d.contacts) chat.contacts = d.contacts;
+        chat.loaded = true;
+        if (first && localStorage.getItem(chatSeenKey()) === null) {   // first time on this phone: old messages are not "unread"
+          const sn = {}; chat.msgs.forEach(m => { sn[m.chat] = Math.max(sn[m.chat] || 0, m.id); }); try { localStorage.setItem(chatSeenKey(), JSON.stringify(sn)); } catch (_e) {}
+        }
+        const me = chatMe(), inc = fresh.filter(m => String(m.fid).toLowerCase() !== me && !m.del && !(chatIsAdmin() && m.chat !== 'ALL'));
+        const open = !document.getElementById('chatPanel').classList.contains('hidden');
+        if (open) { chatRender(); if (chat.view === 'conv') chatMarkSeen(chat.cur); }
+        else if (inc.length) { const m = inc[inc.length - 1]; toast('💬 ' + toTitleCase(m.fn) + (m.chat === 'ALL' ? ' (All Riders)' : '') + ': ' + String(m.text).slice(0, 60), 4500); }
+        chatBadge();
+        const ed = document.getElementById('chatAdminBtn'); if (ed) chatHeader();
+      } catch (_e) {} finally { chat.busy = false; }
+    }
+    function chatOpen() {
+      if (!chat.loaded) chatFetch(true);
+      document.getElementById('chatPanel').classList.remove('hidden');
+      chat.view = 'list'; chat.cur = null; chat.q = ''; chatRender();
+      clearInterval(chat.timer); chat.timer = setInterval(() => { if (!document.hidden) chatFetch(false); }, 5000);
+      chatFetch(false);
+    }
+    function chatClose() { document.getElementById('chatPanel').classList.add('hidden'); clearInterval(chat.timer); chat.timer = null; chatBadge(); }
+    function chatBack() { if (chat.view === 'conv' || chat.view === 'pick') { chat.view = 'list'; chat.cur = null; chat.q = ''; chatRender(); } else chatClose(); }
+    function chatOpenConv(key) { chat.view = 'conv'; chat.cur = key; chatRender(true); chatMarkSeen(key); setTimeout(() => { const i = document.getElementById('chatInput'); if (i && !chatIsAdmin() || (i && key === 'ALL')) i.focus(); }, 50); }
+    function chatPick() { chat.view = 'pick'; chat.q = ''; chatRender(); }
+    function chatNameOf(id) {
+      const lid = String(id).toLowerCase(), c = chat.contacts.find(x => String(x[0]).toLowerCase() === lid);
+      if (c) return toTitleCase(c[1]);
+      const m = chat.msgs.find(x => String(x.fid).toLowerCase() === lid); return m ? toTitleCase(m.fn) : String(id);
+    }
+    function chatTitleOf(key) {
+      if (key === 'ALL') return '📣 All Riders';
+      const ids = key.slice(3).split('|'), me = chatMe();
+      if (chatIsAdmin()) return ids.map(chatNameOf).join(' ↔ ');
+      return chatNameOf(ids.find(i => i !== me) || ids[0]);
+    }
+    function chatHeader() {
+      const t = document.getElementById('chatTitle'), sub = document.getElementById('chatSub'), back = document.getElementById('chatBack'), ab = document.getElementById('chatAdminBtn');
+      if (chat.view === 'list') { t.innerText = 'Chats'; sub.innerText = chatIsAdmin() ? 'Admin view — you can see all conversations' : 'Talk to other riders'; }
+      else if (chat.view === 'pick') { t.innerText = 'New chat'; sub.innerText = 'Choose a rider'; }
+      else { t.innerText = chatTitleOf(chat.cur); sub.innerText = chat.cur === 'ALL' ? 'Everyone can read this group' : (chatIsAdmin() ? 'Private chat (admin view)' : 'Private chat'); }
+      back.classList.toggle('hidden', chat.view === 'list');
+      ab.classList.toggle('hidden', !chatIsAdmin()); ab.innerText = chat.enabled ? 'Chat: ON — tap to switch off' : 'Chat: OFF — tap to switch on';
+    }
+    async function chatToggleEnabled() {
+      const on = !chat.enabled;
+      if (!confirm(on ? 'Switch chat ON for all riders?' : 'Switch chat OFF? Riders can still read, but cannot send messages.')) return;
+      try { await apiPost({ type: 'chat_admin', action: 'set_enabled', enabled: on }, { strict: true }); chat.enabled = on; chatRender(); toast(on ? 'Chat is ON' : 'Chat is OFF'); } catch (e) { alert('❌ ' + e.message); }
+    }
+    const chatFmtTime = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    function chatDayLabel(t) {
+      const d = new Date(t), n = new Date(), y = new Date(Date.now() - 86400000), same = (a, b) => a.toDateString() === b.toDateString();
+      return same(d, n) ? 'Today' : same(d, y) ? 'Yesterday' : d.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    const chatColors = ['#b45309', '#0369a1', '#7c3aed', '#be123c', '#047857', '#a16207', '#9d174d', '#1d4ed8'];
+    const chatColor = id => { let h = 0; String(id).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return chatColors[h % chatColors.length]; };
+    function chatConvList() {
+      const map = {};
+      chat.msgs.forEach(m => { map[m.chat] = m; });
+      const keys = Object.keys(map).filter(k => k !== 'ALL').sort((a, b) => map[b].id - map[a].id);
+      return ['ALL'].concat(keys).map(k => ({ key: k, last: map[k] || null, unread: (chatIsAdmin() && k !== 'ALL') ? 0 : chatUnread(k) }));
+    }
+    function chatRender(toBottom) {
+      const body = document.getElementById('chatBody'), foot = document.getElementById('chatFoot');
+      chatHeader();
+      if (!chat.loaded) { body.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Loading…</div>'; foot.classList.add('hidden'); return; }
+      if (chat.view === 'list') {
+        foot.classList.add('hidden');
+        const rows = chatConvList().map(c => {
+          const l = c.last, txt = l ? (l.del ? '🚫 Message removed' : String(l.text).slice(0, 60)) : (c.key === 'ALL' ? 'Say hello to everyone' : ''),
+            who = l && c.key === 'ALL' ? (String(l.fid).toLowerCase() === chatMe() ? 'You: ' : toTitleCase(l.fn).split(' ')[0] + ': ') : (l && String(l.fid).toLowerCase() === chatMe() ? 'You: ' : '');
+          return `<button onclick="chatOpenConv(this.dataset.k)" data-k="${esc(c.key)}" class="w-full text-left flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-100 hover:bg-slate-50">
+            <div class="w-11 h-11 rounded-full ${c.key === 'ALL' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'} flex items-center justify-center font-black shrink-0">${c.key === 'ALL' ? '📣' : esc(chatTitleOf(c.key).trim().charAt(0).toUpperCase())}</div>
+            <div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><span class="font-bold text-slate-900 text-sm truncate">${esc(chatTitleOf(c.key))}</span><span class="text-[11px] ${c.unread ? 'text-emerald-600 font-bold' : 'text-slate-400'} shrink-0">${l ? chatFmtTime(l.t) : ''}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-xs text-slate-500 truncate">${esc(who + txt)}</span>${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">${c.unread}</span>` : ''}</div></div></button>`;
+        }).join('');
+        body.innerHTML = `<div class="bg-white">${chatIsAdmin() ? '' : `<button onclick="chatPick()" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-slate-100 hover:bg-slate-50"><div class="w-11 h-11 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xl font-black">＋</div><span class="font-bold text-emerald-700 text-sm">New chat</span></button>`}${rows}</div>
+          <p class="text-center text-[11px] text-slate-500 px-6 py-4">Messages are text only. The admin can read all chats and remove a message.</p>`;
+        return;
+      }
+      if (chat.view === 'pick') {
+        foot.classList.add('hidden');
+        const q = chat.q.toLowerCase(), list = chat.contacts.filter(c => !q || (String(c[1]) + ' ' + c[0] + ' ' + c[2]).toLowerCase().includes(q)).sort((a, b) => String(a[1]).localeCompare(String(b[1]))).slice(0, 80);
+        const keep = document.getElementById('chatSearch') ? document.getElementById('chatSearch').value : chat.q;
+        body.innerHTML = `<div class="bg-white p-2 border-b border-slate-200 sticky top-0"><input id="chatSearch" type="text" autocomplete="off" placeholder="Search name, ID or region…" value="${esc(keep)}" oninput="chat.q=this.value;chatPickList()" class="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2 text-sm"></div><div id="chatPickList" class="bg-white"></div>`;
+        chatPickList(); return;
+      }
+      // conversation
+      const key = chat.cur, canType = !chatIsAdmin() || key === 'ALL';
+      const msgs = chat.msgs.filter(m => m.chat === key).concat(chat.pend.filter(m => m.chat === key));
+      let html = '', day = '', me = chatMe();
+      msgs.forEach(m => {
+        const d = chatDayLabel(m.t); if (d !== day) { day = d; html += `<div class="text-center my-2"><span class="bg-white/90 text-slate-600 text-[11px] font-bold rounded-lg px-3 py-1 shadow-xs">${esc(d)}</span></div>`; }
+        const mine = String(m.fid).toLowerCase() === me, adminKey = chatIsAdmin();
+        const nameLine = (!mine && (key === 'ALL' || adminKey)) ? `<div class="text-[11px] font-black" style="color:${chatColor(m.fid)}">${esc(toTitleCase(m.fn))}${String(m.fid).toLowerCase() === 'admin' ? ' • Admin' : ' <span class="font-semibold opacity-60">(' + esc(m.fid) + ')</span>'}</div>` : '';
+        const txt = m.del ? (adminKey && m.text ? `<span class="italic text-slate-400 line-through">${esc(m.text)}</span> <span class="italic text-rose-500 text-[11px]">removed</span>` : '<span class="italic text-slate-400">🚫 This message was removed by the admin</span>') : esc(m.text).replace(/\n/g, '<br>');
+        html += `<div class="flex ${mine ? 'justify-end' : 'justify-start'} px-3 my-1"><div class="max-w-[82%] rounded-2xl px-3 py-1.5 shadow-xs ${mine ? 'rounded-tr-sm' : 'rounded-tl-sm'}" style="background:${mine ? '#d9fdd3' : '#fff'}">${nameLine}<div class="text-sm text-slate-900 break-words">${txt}</div>
+          <div class="flex items-center justify-end gap-2 text-[10px] text-slate-400 mt-0.5">${adminKey && !m.del && !m.pending ? `<button onclick="chatDelete(${m.id})" class="text-rose-500 font-bold">🗑 remove</button>` : ''}<span>${m.pending ? '🕓' : chatFmtTime(m.t)}</span></div></div></div>`;
+      });
+      if (!msgs.length) html = '<div class="text-center text-sm text-slate-500 py-10 px-6">No messages yet.<br>' + (canType ? 'Write the first message below.' : '') + '</div>';
+      const nearBottom = toBottom || body.scrollHeight - body.scrollTop - body.clientHeight < 140;
+      body.innerHTML = `<div class="py-2">${html}</div>`;
+      if (nearBottom) body.scrollTop = body.scrollHeight;
+      foot.classList.remove('hidden');
+      const note = document.getElementById('chatNote'), comp = document.getElementById('chatComposer');
+      const blocked = !canType ? 'Admin can only write in the All Riders group.' : (!chat.enabled ? 'Chat is switched off by the admin.' : (noNet() ? 'Chat needs internet.' : ''));
+      note.innerText = blocked; note.classList.toggle('hidden', !blocked); comp.classList.toggle('hidden', !!blocked);
+    }
+    function chatPickList() {
+      const el = document.getElementById('chatPickList'); if (!el) return;
+      const q = chat.q.toLowerCase(), list = chat.contacts.filter(c => !q || (String(c[1]) + ' ' + c[0] + ' ' + c[2]).toLowerCase().includes(q)).sort((a, b) => String(a[1]).localeCompare(String(b[1]))).slice(0, 80);
+      el.innerHTML = list.length ? list.map(c => `<button data-id="${esc(c[0])}" onclick="chatOpenConv(chatDmKey(chatMe(), this.dataset.id))" class="w-full text-left flex items-center gap-3 px-4 py-2.5 border-b border-slate-100 hover:bg-slate-50"><div class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-black shrink-0">${esc(toTitleCase(c[1]).charAt(0))}</div><div class="min-w-0"><div class="font-bold text-sm text-slate-900 truncate">${esc(toTitleCase(c[1]))}</div><div class="text-[11px] text-slate-500">ID ${esc(c[0])} • ${esc(c[2])}</div></div></button>`).join('') : '<p class="text-center text-sm text-slate-400 py-8">No rider found.</p>';
+    }
+    function chatKey(e) { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|Android/i.test(navigator.userAgent)) { e.preventDefault(); chatSend(); } }
+    async function chatSend() {
+      const inp = document.getElementById('chatInput'), text = inp.value.trim(), key = chat.cur; if (!text || !key) return;
+      if (noNet()) { alert('Chat needs internet.'); return; }
+      const to = key === 'ALL' ? 'ALL' : key.slice(3).split('|').find(i => i !== chatMe());
+      const p = { id: 'p' + Date.now(), t: Date.now(), chat: key, fid: localStorage.getItem('logged_id'), fn: localStorage.getItem('logged_name') || 'Me', text, pending: true };
+      chat.pend.push(p); inp.value = ''; inp.style.height = 'auto'; chatRender(true);
+      try {
+        await apiPost({ type: 'chat_send', to, text, clientId: 'ch' + Date.now() + Math.random().toString(36).slice(2, 7) }, { strict: true });
+        chat.pend = chat.pend.filter(x => x !== p); await chatFetchNow(); chatRender(true);
+      } catch (e) {
+        chat.pend = chat.pend.filter(x => x !== p); inp.value = text; chatRender(true);
+        if (e && /switched off/i.test(e.message || '')) chat.enabled = false;
+        alert('❌ Not sent: ' + (e.message || 'error'));
+      }
+    }
+    async function chatFetchNow() { let n = 0; while (chat.busy && n++ < 20) await new Promise(r => setTimeout(r, 100)); await chatFetch(false); }
+    async function chatDelete(id) {
+      if (!confirm('Remove this message for everyone?')) return;
+      try { await apiPost({ type: 'chat_admin', action: 'delete', row: id }, { strict: true }); const m = chat.msgs.find(x => x.id === id); if (m) m.del = true; chatRender(); toast('Message removed'); } catch (e) { alert('❌ ' + e.message); }
     }
 
     /* ---------- borrowed emergency stock ---------- */
