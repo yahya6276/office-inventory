@@ -82,6 +82,13 @@
     .hit:hover { fill: rgba(79,70,229,.09); }
     .live-dot { animation: livepulse 1.6s ease-in-out infinite; }
     @keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+    /* click-to-sort table headings */
+    th.sortable-th { cursor:pointer; user-select:none; -webkit-user-select:none; }
+    th.sortable-th:hover { background:#e0f2fe !important; }
+    th.sortable-th:not([data-sortdir])::after { content:" \2195"; opacity:.35; font-size:.85em; }
+    th.sortable-th[data-sortdir="asc"]::after { content:" \25B2"; color:#0369a1; font-size:.8em; }
+    th.sortable-th[data-sortdir="desc"]::after { content:" \25BC"; color:#0369a1; font-size:.8em; }
   </style>
   <style id="iosTheme">
     /* ===== iOS look & feel (system fonts, grouped cards, translucent bars, sheets, tab bar) ===== */
@@ -288,6 +295,7 @@
         <button onclick="switchTab('issued')" id="nav-issued" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📦</span> Inventory Issued</button>
         <button onclick="switchTab('consumption')" id="nav-consumption" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📝</span> Daily Consumption</button>
         <button onclick="switchTab('notices')" id="nav-notices" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>📢</span> Notices &amp; Login Record</button>
+        <button onclick="switchTab('subadmins')" id="nav-subadmins" class="hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition"><span>🔐</span> Sub-Admins</button>
         <button onclick="switchTab('expiry')" id="nav-expiry" class="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white text-slate-300 font-medium transition">
           <span class="flex items-center gap-3"><span>⏳</span> Expiry Tracker</span>
           <span id="expBadge" class="hidden bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
@@ -525,6 +533,7 @@
               <button onclick="openDemandModal()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">➕ Add New Stock</button>
               <button onclick="openBulkDemandModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">📥 Bulk Import / Rename Item</button>
               <button onclick="openAdminConsumptionModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">📤 Office Consumption</button>
+              <button onclick="openExactStock()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">✏ Set Exact Stock</button>
               <button onclick="exportDemandRoomCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-xs">📥 Export Ledger</button>
             </div>
           </div>
@@ -532,7 +541,7 @@
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-end gap-3">
               <div class="flex-1 min-w-[220px]"><label class="block text-xs font-bold text-slate-600 mb-1">🔖 SIN No. سے ڈیمانڈ نکالیں</label>
-                <input type="text" id="sinSearch" list="sinList" onkeyup="renderSinPanel()" onchange="renderSinPanel()" placeholder="Type a SIN No. or pick from the list..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"><datalist id="sinList"></datalist></div>
+                <select id="sinSearch" onchange="renderSinPanel()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none"><option value="">— All SIN numbers —</option></select></div>
               <button onclick="clearFilters(['sinSearch'], renderSinPanel)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition">✖ Clear Filter</button>
               <button onclick="exportSinCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs transition">📥 Export</button>
             </div>
@@ -709,10 +718,10 @@
             </div>
             <div id="reqShowingCount" class="text-xs text-slate-500 font-medium pt-1">Showing 0 Requests</div>
           </div>
+          <div id="requestsListContainer" class="space-y-4"></div>
           <div id="adminLateBox"></div>
           <div id="adminBorrowBox"></div>
           <div id="adminCenterBox"></div>
-          <div id="requestsListContainer" class="space-y-4"></div>
         </section>
 
         <!-- EMPLOYEE VIEW -->
@@ -810,6 +819,23 @@
         </section>
 
         <!-- TAB: NOTICES -->
+        <section id="tab-subadmins" class="hidden space-y-3">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+            <h3 class="font-bold text-slate-900 text-base">🔐 Sub-Admins <span class="text-[11px] text-slate-500 font-medium">• extra admin logins; you choose which sections each one can use</span></h3>
+            <p class="text-xs text-slate-500">A sub-admin logs in on the normal login page with his ID and password. He sees and uses only the sections you tick. He can never create sub-admins, change the admin password / 2-step settings, or use the rider chat. Changes apply within seconds.</p>
+            <div class="grid sm:grid-cols-3 gap-2">
+              <input id="saId" maxlength="30" placeholder="Login ID (e.g. ahmed1)" autocomplete="off" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none">
+              <input id="saName" maxlength="60" placeholder="Full name" autocomplete="off" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none">
+              <input id="saPass" type="text" maxlength="60" placeholder="Password (min 6)" autocomplete="new-password" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none">
+            </div>
+            <div><div class="text-xs font-black text-slate-600 mb-1.5">Allowed sections <button type="button" onclick="saTabsAll(true)" class="ml-2 text-sky-700 underline font-bold">All</button> <button type="button" onclick="saTabsAll(false)" class="ml-1 text-sky-700 underline font-bold">None</button></div><div id="saTabs" class="grid sm:grid-cols-2 gap-1.5"></div></div>
+            <label class="flex items-center gap-2 text-sm font-semibold text-slate-700"><input id="saActive" type="checkbox" checked> Login is active</label>
+            <div class="flex flex-wrap gap-2"><button id="saSaveBtn" onclick="saveSubAdmin()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2 rounded-xl text-sm">💾 Save Sub-Admin</button><button onclick="resetSubForm()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm">✖ Clear</button></div>
+            <p id="saEditNote" class="hidden text-[11px] text-amber-700 font-bold"></p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-2"><h3 class="font-bold text-slate-900 text-base">Existing Sub-Admins</h3><div id="saList" class="space-y-2"><p class="text-xs text-slate-400">Loading…</p></div></div>
+        </section>
+
         <section id="tab-notices" class="hidden space-y-3">
           <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 space-y-3">
             <h3 class="font-bold text-slate-900 text-base">📢 New Notice <span class="text-[11px] text-slate-500 font-medium">• every rider must acknowledge it before he can use the app</span></h3>
@@ -913,6 +939,19 @@
           <textarea id="bulkDemandText" rows="5" placeholder="Aerobic, 200&#10;Anaerobic, 150&#10;Peads, 100" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm focus:outline-none"></textarea>
           <button onclick="submitBulkDemandImport()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">Import Bulk Stock To Sheet</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="exactStockModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-emerald-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">✏ Set Exact Demand Room Stock</h3><button onclick="closeExactStock()" class="text-white font-bold text-xl">✕</button></div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-600 leading-relaxed">Type the exact figure in <b>Total Received</b> <u>or</u> in <b>Remaining Balance</b>; the other one updates by itself (Remaining = Received − Issued / Consumed, and Issued / Consumed stays as it is). Only the rows you change are saved. The difference is written in the Demand sheet as a <b>"Stock Adjustment"</b> row, so the history is kept.</p>
+        <input id="exSearch" oninput="exFilter()" placeholder="Search item…" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+        <div class="overflow-auto max-h-[52vh] border border-slate-200 rounded-xl"><table class="w-full text-sm no-sort"><thead class="bg-slate-50 text-xs font-bold text-slate-500 sticky top-0"><tr><th class="p-2.5 text-left">Item</th><th class="p-2.5 text-center">Total Received</th><th class="p-2.5 text-center">Issued / Consumed</th><th class="p-2.5 text-center">Remaining Balance</th></tr></thead><tbody id="exBody"></tbody></table></div>
+        <p id="exSummary" class="text-xs font-bold text-slate-600"></p>
+        <button id="exSaveBtn" onclick="saveExactStock()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">💾 Save Exact Stock</button>
       </div>
     </div>
   </div>
@@ -1477,7 +1516,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPFGlSncyaiHtWKWlvrahaNY9YXHf02PTqvTs8xfqyFL91rrQejVerOxV7KWuqJOqXuw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRf7cInnWt65KNAD2xZi3A1tu2U0fsEKwMls4KEuHw7FmDMdThzqJGTl2wcMHzRPLM2w/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawCenterBorrows = [], rawCenterReturns = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1495,7 +1534,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['chatPanel','settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
+    const MODAL_IDS = ['exactStockModal','chatPanel','settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -1586,7 +1625,7 @@
       };
     })();
     const QUEUEABLE = ['consumption', 'request'];   // rider entries that may be made offline; everything else needs internet
-    function ownerId() { try { return (localStorage.getItem('erp_role') || '') + ':' + (localStorage.getItem('logged_id') || 'admin'); } catch (_e) { return ''; } }
+    function ownerId() { try { return (localStorage.getItem('erp_role') || '') + ':' + (localStorage.getItem('erp_sub') === '1' ? 'sub-' + (localStorage.getItem('erp_subid') || '') : (localStorage.getItem('logged_id') || 'admin')); } catch (_e) { return ''; } }
     function cacheKey() { return 'data:' + ownerId(); }
     const isOffline = () => navigator.onLine === false;
     const isOfflineSession = () => getToken() === 'offline';          // rider signed in without internet (saved password check)
@@ -1917,6 +1956,7 @@
         : [['home', 'Home', 'home', "window.scrollTo({top:0,behavior:'smooth'})"], ['consume', 'Consume', 'pen', "openStaffModal()"], ['request', 'Request', 'plus', "openRequestModal()"], ['profile', 'Profile', 'user', "openProfile()"]];
       tb.innerHTML = items.map(i => `<button data-tb="${i[0]}" onclick="${i[3]}" class="${i[0] === 'dashboard' || i[0] === 'home' ? 'on' : ''}">${TB_ICONS[i[2]]}<span>${i[1]}</span>${i[0] === 'requests' ? '<b id="tbReqBadge" class="tb-badge" style="display:none"></b>' : ''}</button>`).join("");
       updateTabBar(admin ? 'dashboard' : 'home');
+      try { applyPerms(); } catch (_e) {}
     }
     function updateTabBar(tab) {
       document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tb === tab || (b.dataset.tb === 'more' && !['dashboard', 'requests', 'demandroom', 'riders'].includes(tab))));
@@ -1954,11 +1994,12 @@
       const nm = toTitleCase(localStorage.getItem('logged_name') || (admin ? 'Admin' : ''));
       const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
       set('profName', nm.split(' ')[0] || 'User'); set('profFull', nm || 'User'); set('profInit', (nm || 'U').trim().charAt(0).toUpperCase());
-      set('profRole', admin ? 'Administrator • Home Sampling' : 'Rider • ID ' + (localStorage.getItem('logged_id') || ''));
+      set('profRole', admin ? (localStorage.getItem('erp_sub') === '1' ? 'Sub-Admin • Home Sampling' : 'Administrator • Home Sampling') : 'Rider • ID ' + (localStorage.getItem('logged_id') || ''));
       document.body.classList.toggle('emp-mode', !admin);
       const pp = document.getElementById('profPwd'); if (pp) pp.classList.toggle('hidden', admin);
       const bw = document.getElementById('bellWrap'); if (bw) bw.classList.toggle('hidden', !admin);
       const g = document.getElementById('greetName'); if (g) g.innerText = 'Welcome, ' + (nm || 'Admin');
+      try { applyPerms(); } catch (_e) {}
       if (window.innerWidth >= 1024) openSidebar();
     }
     function renderBell() {
@@ -2022,8 +2063,10 @@
       if (result.mustChange) localStorage.setItem('erp_must', '1'); else localStorage.removeItem('erp_must');
       if (result.role === 'admin') {
         localStorage.setItem('logged_id', 'Admin');
-        localStorage.setItem('logged_name', 'Administrator');
+        localStorage.setItem('logged_name', result.sub ? (result.name || 'Sub-Admin') : 'Administrator');
         localStorage.removeItem('logged_reg');
+        if (result.sub) { localStorage.setItem('erp_sub', '1'); localStorage.setItem('erp_subid', result.id || ''); localStorage.setItem('erp_tabs', (result.tabs || []).join(',')); }
+        else ['erp_sub', 'erp_subid', 'erp_tabs'].forEach(k => localStorage.removeItem(k));
       } else {
         localStorage.setItem('logged_id', result.id);
         localStorage.setItem('logged_name', toTitleCase(result.name));
@@ -2107,7 +2150,7 @@
         const t = getToken();
         if (t && t !== 'offline' && !keep && !isOffline()) fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "logout", token: t }), keepalive: true }).catch(() => {});
       } catch (_e) {}
-      ['erp_role', 'erp_token', 'erp_must', 'logged_id', 'logged_name', 'logged_reg'].forEach(k => localStorage.removeItem(k));
+      ['erp_role', 'erp_token', 'erp_must', 'logged_id', 'logged_name', 'logged_reg', 'erp_sub', 'erp_subid', 'erp_tabs'].forEach(k => localStorage.removeItem(k));
       try { sessionStorage.removeItem('low_ack'); } catch (_e) {}
       setTimeout(() => location.reload(), 150);
     }
@@ -2141,7 +2184,7 @@
     }
 
     /* ---------- tabs ---------- */
-    const TAB_IDS = ['notices', 'dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
+    const TAB_IDS = ['subadmins', 'notices', 'dashboard', 'demandroom', 'requests', 'riders', 'categories', 'issued', 'consumption', 'expiry'];
     const NAV_OFF = "navi gap-3";
     const NAV_ON = "navi navi-on gap-3";
 
@@ -2153,6 +2196,7 @@
     }
     function showTab(tab) {
       if (localStorage.getItem('erp_role') !== 'admin') return;
+      if (!canTab(tab)) { toast('🔒 You do not have access to this section. Ask the main admin.'); return; }
       hideAllTabs();
       { const pb = document.getElementById('sbPwdBtn'); if (pb) pb.classList.add('hidden'); }
       detBack = tab;
@@ -2165,10 +2209,11 @@
       updateTabBar(tab);
       const nav = document.getElementById(`nav-${tab}`);
       if (nav) nav.className = (tab === 'requests' || tab === 'expiry') ? NAV_ON.replace("gap-3", "justify-between") : NAV_ON;
+      applyPerms();   // the lines above reset every menu button's class: hide the ones this login may not use again
       const titles = {
         dashboard: "Admin Dashboard", demandroom: "Demand Room Management", requests: "Stock Requests Management",
         riders: "Rider Management & Logins", categories: "Category, Threshold & Max Limits",
-        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", notices: "Notices & Login Record", expiry: "Expiry Tracker", item: "Item Details", riderdetail: "Rider Details"
+        issued: "Office Inventory Issued Records", consumption: "Daily Consumption Records", notices: "Notices & Login Record", subadmins: "Sub-Admins & Rights", expiry: "Expiry Tracker", item: "Item Details", riderdetail: "Rider Details"
       };
       document.getElementById('pageTitle').innerText = titles[tab] || "HS ERP Portal";
       closeSidebarIfMobile();
@@ -2179,6 +2224,7 @@
       else if (tab === 'categories') renderCategoriesTable();
       else if (tab === 'expiry') renderExpiryTab();
       else if (tab === 'notices') renderNoticesTab();
+      else if (tab === 'subadmins') renderSubAdmins();
       else renderRawTables();
     }
     function refreshAfterWrite() { try { hideLoader(); } catch (_e) {} loadData(false); }   // the screen is free at once; fresh data arrives a moment later
@@ -2257,6 +2303,7 @@
         rawCenterBorrows = data.centerBorrows || []; rawCenterReturns = data.centerReturns || [];
         try { chatEnsure(); } catch (_e) {}
         rawLate = data.lateRequests || [];
+        try { if (data.perm && isAdminRole()) { if (data.perm.sub) { localStorage.setItem('erp_sub', '1'); localStorage.setItem('erp_tabs', (data.perm.tabs || []).join(',')); } else ['erp_sub', 'erp_subid', 'erp_tabs'].forEach(k => localStorage.removeItem(k)); applyPerms(); if (typeof detBack === 'string' && !canTab(detBack)) showTab('dashboard'); } } catch (_e) {}
         rawNotices = data.notices || []; rawNoticeAcks = data.noticeAcks || []; rawLoginRecord = data.loginRecord || [];
         appliedPending = new Set(); try { await applyPendingToRaw(); } catch (_e) {}
         rawThresholds = data.thresholds || [];
@@ -2457,9 +2504,14 @@
     function renderSinPanel() {
       const box = document.getElementById('sinPanel'); if (!box) return;
       const g = sinGroups();
-      const dl = document.getElementById('sinList'); if (dl) dl.innerHTML = Object.keys(g).map(k => `<option value="${esc(k)}">`).join("");
-      const q = ((document.getElementById('sinSearch') || {}).value || "").trim().toLowerCase();
-      const keys = Object.keys(g).filter(k => !q || k.toLowerCase().includes(q)).sort((a, b) => (g[b][0].logged || "").localeCompare(g[a][0].logged || ""));
+      const selEl = document.getElementById('sinSearch'), prev = selEl ? selEl.value : "";
+      const allKeys = Object.keys(g).sort((a, b) => (g[b][0].logged || "").localeCompare(g[a][0].logged || ""));
+      if (selEl) {   // dropdown of every SIN (newest first), keeps the one that is picked
+        selEl.innerHTML = `<option value="">— All SIN numbers (${allKeys.length}) —</option>` + allKeys.map(k => `<option value="${esc(k)}">${esc(k)} • ${esc(g[k][0].logged || '')} • ${g[k].length} item${g[k].length > 1 ? 's' : ''}</option>`).join("");
+        selEl.value = allKeys.includes(prev) ? prev : "";
+      }
+      const q = selEl ? selEl.value.toLowerCase() : "";
+      const keys = Object.keys(g).filter(k => !q || k.toLowerCase() === q).sort((a, b) => (g[b][0].logged || "").localeCompare(g[a][0].logged || ""));
       if (!keys.length) { box.innerHTML = `<p class="text-slate-400 text-sm py-4 text-center">${q ? "اس SIN No. کا کوئی ریکارڈ نہیں ملا۔" : "ابھی کوئی SIN ریکارڈ نہیں۔ Add New Stock میں SIN No. لکھ کر اسٹاک ڈالیں۔"}</p>`; return; }
       if (!q) {
         box.innerHTML = `<table class="w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-50 text-slate-500 font-bold border-b"><th class="p-2">SIN No.</th><th class="p-2">Date</th><th class="p-2 text-center">Items</th><th class="p-2 text-center">Total Qty</th><th class="p-2"></th></tr></thead><tbody class="divide-y divide-slate-100">` +
@@ -2474,7 +2526,7 @@
     function exportSinCSV() {
       const q = ((document.getElementById('sinSearch') || {}).value || "").trim().toLowerCase();
       const rows = [["SIN No.", "Lot No.", "Date", "Item", "Qty", "Expiry Date", "Status"]];
-      batchRowsParsed().filter(r => !q || (r.sin || "(No SIN)").toLowerCase().includes(q)).forEach(r => rows.push([r.sin, r.lot, r.logged, toTitleCase(r.item), r.qty, r.d, r.d ? expStatus(r.days)[0] : "No expiry"]));
+      batchRowsParsed().filter(r => !q || (r.sin || "(No SIN)").toLowerCase() === q).forEach(r => rows.push([r.sin, r.lot, r.logged, toTitleCase(r.item), r.qty, r.d, r.d ? expStatus(r.days)[0] : "No expiry"]));
       downloadCSV(rows.map(r => r.map(csvCell).join(",")).join("\n"), "SIN_Report.csv");
     }
     // ---------- multi-select region dropdown ----------
@@ -2558,9 +2610,9 @@
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="p-4 font-bold ${isEnabled(cat) ? 'text-slate-800' : 'text-slate-400 line-through'}"><button data-k="${esc(cat)}" onclick="openItemDetail(this.dataset.k)" title="Open item details & graphs" class="text-left hover:text-sky-700 hover:underline">${T(cat)} <span class="text-sky-500 text-xs">↗</span></button></td>
-            <td class="p-4 text-center font-bold text-sky-600">${t.received[cat]}</td>
+            <td class="p-4 text-center font-bold text-sky-600" data-sort="${t.received[cat]}"><button data-k="${esc(cat)}" onclick="openExactStock(this.dataset.k)" title="Click to enter the exact figure" class="hover:bg-sky-50 rounded-lg px-2.5 py-0.5 border border-dashed border-sky-300">${t.received[cat]} <span class="text-[10px]">✏</span></button></td>
             <td class="p-4 text-center font-semibold text-amber-600">${t.out[cat]}</td>
-            <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : (rmin > 0 && balance < rmin) ? 'text-amber-600' : 'text-emerald-700'}">${balance}</td>
+            <td class="p-4 text-center font-extrabold ${balance === 0 ? 'text-rose-600' : (rmin > 0 && balance < rmin) ? 'text-amber-600' : 'text-emerald-700'}" data-sort="${balance}"><button data-k="${esc(cat)}" onclick="openExactStock(this.dataset.k)" title="Click to enter the exact figure" class="hover:bg-emerald-50 rounded-lg px-2.5 py-0.5 border border-dashed border-emerald-300">${balance} <span class="text-[10px]">✏</span></button></td>
             <td class="p-4 text-center"><input type="number" min="0" value="${rmin}" data-cat="${esc(cat)}" onchange="setRoomMin(this)" title="Alert when the balance falls below this" class="w-20 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-sm text-rose-600"></td>
             <td class="p-4 text-center">${statusBadge}</td>
             <td class="p-4 text-center">${enableBtn(cat)}</td>
@@ -2570,6 +2622,45 @@
       renderSinPanel();
     }
 
+    /* ---------- exact Demand Room figures ---------- */
+    let exRows = [];
+    function openExactStock(focusCat) {
+      const t = computeDemandRoomTotals();
+      exRows = allCategories.filter(c => !isExpHolder(c)).map(c => ({ k: c, rec: Number(t.received[c]) || 0, out: Number(t.out[c]) || 0 }));
+      document.getElementById('exSearch').value = '';
+      document.getElementById('exBody').innerHTML = exRows.map((r, i) => `<tr class="border-t border-slate-100" data-i="${i}" data-name="${esc(r.k.toLowerCase())}"><td class="p-2 font-bold text-slate-800">${T(r.k)}</td>
+        <td class="p-2 text-center"><input type="number" min="0" step="1" id="exRec${i}" value="${r.rec}" data-orig="${r.rec}" oninput="exEdit(${i},'rec')" class="w-24 text-center border-2 border-slate-400 rounded-lg px-1 py-1 font-bold text-sky-700"></td>
+        <td class="p-2 text-center font-semibold text-amber-600">${r.out}</td>
+        <td class="p-2 text-center"><input type="number" min="0" step="1" id="exRem${i}" value="${Math.max(0, r.rec - r.out)}" oninput="exEdit(${i},'rem')" class="w-24 text-center border-2 border-slate-400 rounded-lg px-1 py-1 font-bold text-emerald-700"></td></tr>`).join('');
+      document.getElementById('exactStockModal').classList.remove('hidden'); exRefresh();
+      if (focusCat) { const i = exRows.findIndex(r => r.k === focusCat); const el = document.getElementById('exRec' + i); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); el.select(); } }
+    }
+    function closeExactStock() { document.getElementById('exactStockModal').classList.add('hidden'); }
+    function exEdit(i, from) {   // Received and Remaining always agree: Remaining = Received - Issued/Consumed
+      const r = exRows[i], rec = document.getElementById('exRec' + i), rem = document.getElementById('exRem' + i);
+      if (from === 'rec') { const v = Number(rec.value); rem.value = rec.value === '' || !isFinite(v) ? '' : v - r.out; }
+      else { const v = Number(rem.value); rec.value = rem.value === '' || !isFinite(v) ? '' : v + r.out; }
+      exRefresh();
+    }
+    function exChanged() { return exRows.map((r, i) => ({ r, i, v: document.getElementById('exRec' + i).value })).filter(x => x.v !== '' && Number(x.v) !== x.r.rec); }
+    function exRefresh() {
+      const ch = exChanged(), bad = ch.filter(x => Number(x.v) < x.r.out || Number(x.v) < 0 || !Number.isInteger(Number(x.v)) && false);
+      exRows.forEach((r, i) => { const el = document.getElementById('exRec' + i), rm = document.getElementById('exRem' + i); const b = el.value !== '' && Number(el.value) < r.out; el.style.borderColor = b ? '#e11d48' : ''; rm.style.borderColor = b ? '#e11d48' : ''; el.parentElement.parentElement.style.background = (el.value !== '' && Number(el.value) !== r.rec) ? '#ecfdf5' : ''; });
+      document.getElementById('exSummary').innerText = ch.length ? `${ch.length} item(s) changed.` + (bad.length ? ' ⚠ Remaining cannot be below 0 (red rows).' : '') : 'No change yet.';
+    }
+    function exFilter() { const q = document.getElementById('exSearch').value.trim().toLowerCase(); document.querySelectorAll('#exBody tr').forEach(tr => { tr.style.display = !q || tr.dataset.name.includes(q) ? '' : 'none'; }); }
+    async function saveExactStock() {
+      const ch = exChanged(); if (!ch.length) { alert('Nothing was changed.'); return; }
+      const bad = ch.filter(x => Number(x.v) < x.r.out || Number(x.v) < 0);
+      if (bad.length) { alert('Remaining balance cannot be below 0 for:\n• ' + bad.map(x => toTitleCase(x.r.k)).join('\n• ')); return; }
+      if (noNet()) { alert('Internet is needed to save exact stock.'); return; }
+      const lines = ch.map(x => `${toTitleCase(x.r.k)}: received ${x.r.rec} → ${x.v}  (remaining ${Math.max(0, x.r.rec - x.r.out)} → ${Number(x.v) - x.r.out})`);
+      if (!confirm(`Save these exact figures?\n\n${lines.slice(0, 25).join('\n')}${lines.length > 25 ? '\n… +' + (lines.length - 25) + ' more' : ''}\n\nA "Stock Adjustment" row will be added to the Demand sheet.`)) return;
+      const items = {}, expectOut = {}; ch.forEach(x => { items[x.r.k] = Number(x.v); expectOut[x.r.k] = x.r.out; });
+      showLoader('Saving exact stock...');
+      try { const res = await apiPost({ type: 'demand_adjust', items, expectOut, addedBy: toTitleCase(localStorage.getItem('logged_name') || 'Admin') }, { strict: true }); closeExactStock(); refreshAfterWrite(); toast('✅ Exact stock saved (' + (res.changed || 0) + ' item(s))'); }
+      catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
     function openBulkDemandModal() { document.getElementById('bulkDemandModal').classList.remove('hidden'); }
     function closeBulkDemandModal() { document.getElementById('bulkDemandModal').classList.add('hidden'); }
 
@@ -3502,6 +3593,46 @@
     }
     function copyLoginRecord() { const c = loginList(); copyText(`Rider login — ${lrView === 'never' ? 'never logged in' : lrView === 'in' ? 'logged in' : 'all'}\n` + c.list.map((r, i) => `${i + 1}. ${r.id} - ${toTitleCase(r.name)} (${r.region})${lrView === 'all' ? (r.count ? ' ✅' : ' ❌') : ''}`).join('\n')); }
     function exportLoginRecord() { const c = loginList(); downloadCSV(["Emp ID,Rider Name,Region,First Login,Last Login,Login Count"].concat(c.list.map(r => [r.id, toTitleCase(r.name), r.region, r.first, r.last, r.count].map(csvCell).join(","))).join("\n"), `Rider_Login_Record_${lrView}.csv`); }
+    /* ---------- sub-admin management (main admin only) ---------- */
+    let subList = [], saEditing = '';
+    function saTabsHtml(sel) { return SUB_TAB_LIST.map(t => `<label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-700"><input type="checkbox" class="sa-tab" value="${t[0]}" ${sel.includes(t[0]) ? 'checked' : ''}> ${t[1]}</label>`).join(''); }
+    function saTabsAll(v) { document.querySelectorAll('.sa-tab').forEach(c => { c.checked = v; }); }
+    function resetSubForm() {
+      saEditing = ''; ['saId', 'saName', 'saPass'].forEach(i => { document.getElementById(i).value = ''; }); document.getElementById('saId').disabled = false;
+      document.getElementById('saActive').checked = true; document.getElementById('saTabs').innerHTML = saTabsHtml([]); document.getElementById('saEditNote').classList.add('hidden'); document.getElementById('saPass').placeholder = 'Password (min 6)';
+    }
+    async function renderSubAdmins() {
+      if (isSubAdmin()) return;
+      const box = document.getElementById('saList'); if (!box) return;
+      if (!saEditing) document.getElementById('saTabs').innerHTML = saTabsHtml([]);
+      if (noNet()) { box.innerHTML = '<p class="text-xs text-rose-600 font-bold">Internet is needed to manage sub-admins.</p>'; return; }
+      try { const r = await apiPost({ type: 'subadmin_list' }, { strict: true }); subList = r.subadmins || []; }
+      catch (e) { box.innerHTML = `<p class="text-xs text-rose-600 font-bold">${esc(e.message)}</p>`; return; }
+      box.innerHTML = subList.length ? subList.map(x => `<div class="p-3 rounded-xl border ${x.active ? 'border-slate-200 bg-slate-50/60' : 'border-rose-200 bg-rose-50/50'} flex flex-wrap items-start justify-between gap-2"><div class="text-sm"><b>${esc(x.name)}</b> <span class="text-slate-500">• ID ${esc(x.id)}</span> ${x.active ? '' : '<span class="ml-1 bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">LOGIN OFF</span>'}<div class="text-xs text-slate-600 mt-1">${x.tabs.length ? x.tabs.map(t => esc((SUB_TAB_LIST.find(y => y[0] === t) || [t, t])[1])).join(' • ') : '<i>No sections allowed (dashboard only)</i>'}</div></div><div class="flex gap-1.5"><button data-id="${esc(x.id)}" onclick="editSubAdmin(this.dataset.id)" class="ibtn bg-sky-100 hover:bg-sky-200 text-sky-800">✏ Edit</button><button data-id="${esc(x.id)}" onclick="deleteSubAdmin(this.dataset.id)" class="ibtn bg-rose-100 hover:bg-rose-200 text-rose-800">🗑 Delete</button></div></div>`).join('') : '<p class="text-xs text-slate-400">No sub-admins yet.</p>';
+    }
+    function editSubAdmin(id) {
+      const x = subList.find(y => y.id === id); if (!x) return; saEditing = id;
+      document.getElementById('saId').value = x.id; document.getElementById('saName').value = x.name; document.getElementById('saPass').value = ''; document.getElementById('saPass').placeholder = 'New password (leave empty to keep the old one)';
+      document.getElementById('saActive').checked = x.active; document.getElementById('saTabs').innerHTML = saTabsHtml(x.tabs);
+      const n = document.getElementById('saEditNote'); n.innerText = '✏ Editing ' + x.name + '. Change what you need and press Save.'; n.classList.remove('hidden');
+      document.getElementById('saId').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    async function saveSubAdmin() {
+      const id = document.getElementById('saId').value.trim(), name = document.getElementById('saName').value.trim(), pw = document.getElementById('saPass').value.trim();
+      const tabs = Array.from(document.querySelectorAll('.sa-tab')).filter(c => c.checked).map(c => c.value), active = document.getElementById('saActive').checked;
+      if (!id || !name) { alert('Login ID and name are required.'); return; }
+      if (!saEditing && pw.length < 6) { alert('Password must be at least 6 characters.'); return; }
+      if (!tabs.length && !confirm('No section is ticked. This sub-admin will see only the dashboard. Save anyway?')) return;
+      showLoader('Saving...');
+      try { await apiPost({ type: 'subadmin_save', isNew: !saEditing, originalId: saEditing || undefined, id, name, password: pw, tabs, active }, { strict: true }); hideLoader(); toast('✅ Sub-admin saved'); resetSubForm(); renderSubAdmins(); }
+      catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
+    async function deleteSubAdmin(id) {
+      if (!confirm('Delete this sub-admin login? He will be logged out at once.')) return;
+      showLoader('Deleting...');
+      try { await apiPost({ type: 'subadmin_delete', id }, { strict: true }); hideLoader(); toast('Sub-admin deleted'); if (saEditing === id) resetSubForm(); renderSubAdmins(); }
+      catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
     /* ---------- late consumption requests ---------- */
     function allLate() {
       const h = (rawLate[0] || []).map(norm), ix = n => h.indexOf(n);
@@ -3512,8 +3643,14 @@
       }).reverse();
     }
     const lateBadge = st => st === 'Approved' ? 'bg-emerald-100 text-emerald-800' : (st === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+    const lateEdits = {};   // quantities the admin typed in a pending late request survive the 10 s auto refresh
     function lateCard(b, who) {   // who: 'admin' | 'rider'
-      const chips = Object.keys(b.itemsObj).map(k => `<span class="bg-white text-slate-700 px-2 py-0.5 rounded font-semibold border border-slate-200">${T(k)}: ${b.itemsObj[k]}</span>`).join(' ');
+      let chips = Object.keys(b.itemsObj).map(k => `<span class="bg-white text-slate-700 px-2 py-0.5 rounded font-semibold border border-slate-200">${T(k)}: ${b.itemsObj[k]}</span>`).join(' ');
+      if (who === 'admin' && b.status === 'Pending') {   // admin can change the quantities; items the rider does not hold are left out on approve
+        const sm = computeRiderSummary(), rs = sm[b.eId] || sm[Object.keys(sm).find(x => x.toLowerCase() === b.eId.toLowerCase())] || { items: {} };
+        chips = Object.keys(b.itemsObj).map(k => { const it = rs.items[k] || { issued: 0, used: 0 }, have = Math.max(0, it.issued - it.used), low = b.itemsObj[k] > have;
+          return `<label class="inline-flex items-center gap-1.5 bg-white px-2 py-1 rounded-lg border ${low ? 'border-rose-400' : 'border-slate-200'} font-semibold text-slate-700">${T(k)}<input type="number" min="0" step="1" value="${(lateEdits[b.id] && lateEdits[b.id][k] !== undefined) ? esc(lateEdits[b.id][k]) : b.itemsObj[k]}" data-late-edit="${esc(b.id)}" data-item="${esc(k)}" data-asked="${b.itemsObj[k]}" oninput="(lateEdits[this.dataset.lateEdit] = lateEdits[this.dataset.lateEdit] || {})[this.dataset.item] = this.value" class="w-14 text-center border border-slate-400 rounded px-1 py-0.5 text-sm font-bold" onclick="event.stopPropagation()"><span class="text-[10px] ${low ? 'text-rose-600 font-black' : 'text-slate-400'}">${low ? '⚠ rider has ' + have : 'has ' + have}</span></label>`; }).join(' ');
+      }
       const btn = (act, label, cls) => `<button data-id="${esc(b.id)}" data-act="${act}" onclick="event.stopPropagation();lateAct(this.dataset.id,this.dataset.act)" class="ibtn ${cls}">${label}</button>`;
       const btns = b.status !== 'Pending' ? '' : (who === 'admin' ? btn('approve', '✔ Approve & Consume', 'bg-emerald-600 hover:bg-emerald-700 text-white') + ' ' + btn('reject', '✖ Reject', 'bg-rose-100 hover:bg-rose-200 text-rose-800') : btn('cancel', '✖ Cancel request', 'bg-slate-200 hover:bg-slate-300 text-slate-800'));
       const who2 = who === 'admin' ? `<b>${esc(b.eNm)}</b> (${esc(b.eId)}) • ${esc(b.region)} — ` : '';
@@ -3521,13 +3658,23 @@
     }
     async function lateAct(id, act) {
       const b = allLate().find(x => x.id === id); if (!b) return;
-      const list = Object.keys(b.itemsObj).map(k => toTitleCase(k) + ': ' + b.itemsObj[k]).join(', ');
-      if (act === 'approve' && !confirm(`Approve late consumption?\n\n${b.eNm} (${b.eId}) • ${b.date}\n${list}\n\nIt will be ADDED to Daily Consumption and DEDUCTED from the rider's stock.`)) return;
+      let edited = null, notOk = [];
+      if (act === 'approve') {
+        edited = {}; document.querySelectorAll('input[data-late-edit]').forEach(inp => { if (inp.dataset.lateEdit === id) edited[inp.dataset.item] = Math.max(0, Math.floor(Number(inp.value) || 0)); });
+        if (!Object.keys(edited).length) edited = null;
+        else {
+          const sm = computeRiderSummary(), rs = sm[b.eId] || sm[Object.keys(sm).find(x => x.toLowerCase() === b.eId.toLowerCase())] || { items: {} };
+          Object.keys(edited).forEach(k => { const it = rs.items[k] || { issued: 0, used: 0 }, have = Math.max(0, it.issued - it.used); if (edited[k] > have) notOk.push(`${toTitleCase(k)} (asked ${edited[k]}, rider has ${have})`); });
+          if (!Object.keys(edited).some(k => edited[k] > 0)) { alert('All quantities are 0. Use Reject instead.'); return; }
+        }
+      }
+      const list = Object.keys(edited || b.itemsObj).map(k => toTitleCase(k) + ': ' + (edited || b.itemsObj)[k]).join(', ');
+      if (act === 'approve' && !confirm(`Approve late consumption?\n\n${b.eNm} (${b.eId}) • ${b.date}\n${list}\n\nIt will be ADDED to Daily Consumption and DEDUCTED from the rider's stock.` + (notOk.length ? `\n\n⚠️ NOT approved (rider does not hold it):\n• ${notOk.join('\n• ')}\nThe other items are approved.` : ''))) return;
       if (act === 'reject' && !confirm('Reject this late consumption request?')) return;
       if (act === 'cancel' && !confirm('Cancel your late request?')) return;
       showLoader("Saving...");
       try {
-        await apiPost({ type: "late_action", lateId: id, action: act }, { strict: true });
+        await apiPost(edited ? { type: "late_action", lateId: id, action: act, items: edited } : { type: "late_action", lateId: id, action: act }, { strict: true });
         refreshAfterWrite();
         toast(act === 'approve' ? "✅ Approved — consumption added" : act === 'reject' ? "Rejected" : "Cancelled");
       } catch (e) { hideLoader(); alert("❌ " + e.message); }
@@ -3628,7 +3775,7 @@
       } else if (kind === 'late') {
         const list = allLate().filter(b => sel.has(b.id) && b.status === 'Pending');
         list.forEach(b => jobs.push({ label: `${b.eNm} (${b.eId}) • ${b.date}`, payload: { type: "late_action", lateId: b.id, action: act === 'approve' ? 'approve' : 'reject' } }));
-        confirmText = act === 'approve' ? `Approve ${jobs.length} late consumption request(s)?\n\nEach one is ADDED to Daily Consumption and DEDUCTED from that rider's stock. The normal checks still apply; a request that fails stays Pending.` : `Reject ${jobs.length} late consumption request(s)?`;
+        confirmText = act === 'approve' ? `Approve ${jobs.length} late consumption request(s)?\n\nEach one is ADDED to Daily Consumption and DEDUCTED from that rider's stock. The normal checks still apply. An item the rider does not hold is left out (the rest is approved); if nothing can be approved the request stays Pending.` : `Reject ${jobs.length} late consumption request(s)?`;
       } else if (kind === 'brw') {
         const list = allBorrows().filter(b => sel.has(b.id) && b.status === 'Pending');
         list.forEach(b => jobs.push({ label: `${b.bNm} ← ${b.lNm}`, payload: { type: "borrow_action", borrowId: b.id, action: act === 'approve' ? 'approve' : 'reject' } }));
@@ -3677,7 +3824,7 @@
       const n = chatTotalUnread(); b.innerText = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n);
     }
     function chatEnsure() {   // called after every data load: show the button, load the chat once
-      const fab = document.getElementById('chatFab'); if (!fab || !getToken()) return;
+      const fab = document.getElementById('chatFab'); if (!fab || !getToken() || isSubAdmin()) return;
       fab.classList.remove('hidden');
       if (!chat.loaded && !chat.busy) chatFetch(true);
     }
@@ -4235,14 +4382,14 @@
       if (!any) { alert("Please Enter Quantity For At Least One Item."); btn.disabled = false; return; }
       const late = isLateDate(date);
       if (date > localTodayISO()) { alert("Future date is not allowed."); btn.disabled = false; return; }
-      if (overBal && !late && !dataIsFresh() && !noNet()) {   // the numbers on screen may be an old saved copy: get the real ones before refusing
+      if (overBal && !dataIsFresh() && !noNet()) {   // the numbers on screen may be an old saved copy: get the real ones before refusing
         showLoader("Checking your stock...");
         try { await waitSync(8000); await loadData(false); await waitSync(15000); } catch (_e) {}
         hideLoader(); refreshModalBalances();
         overBal = ""; document.querySelectorAll('.modalItemsContainer-input').forEach(inp => { const v = Number(inp.value) || 0, bal = Number(inp.dataset.bal) || 0; if (v > bal) overBal += `• ${toTitleCase(inp.dataset.item)}: Balance ${bal}, Used ${v}\n`; });
       }
-      if (overBal && !late && !dataIsFresh()) overBal = "";   // still no live data: the server checks the stock itself, so do not block on an old copy
-      if (overBal && !late) { alert("🚫 آپ کے پاس یہ اسٹاک موجود نہیں ہے، اس لیے Consumption سبمٹ نہیں ہو سکتی:\n\n" + overBal + "\nYou do not have this stock, so you cannot consume it. Reduce the quantity (or request new stock) and try again."); btn.disabled = false; return; }
+      if (overBal && !dataIsFresh()) overBal = "";   // still no live data: the server checks the stock itself, so do not block on an old copy
+      if (overBal) { alert("🚫 آپ کے پاس یہ اسٹاک موجود نہیں ہے، اس لیے Consumption سبمٹ نہیں ہو سکتی:\n\n" + overBal + "\nYou do not have this stock, so you cannot consume it. Reduce the quantity (or request new stock) and try again."); btn.disabled = false; return; }
 
       if (late) {
         if (noNet()) { alert("A late request needs internet, because it goes to the admin. Please try again when you are online."); btn.disabled = false; return; }
@@ -5691,11 +5838,23 @@
     let adminSet = { hasEmail: false, maskedEmail: "", login2fa: false, settings2fa: false };
     function setMsg(text, okFlag) { boxMsg('settingsMsg', text, okFlag); }
     function isAdminRole() { return localStorage.getItem('erp_role') === 'admin'; }
+    /* ---------- sub-admins: tab rights ---------- */
+    const SUB_TAB_LIST = [['demandroom', '📦 Demand Room'], ['requests', '📑 Stock Requests (+ late, borrow)'], ['riders', '🚴 Riders & Logins'], ['categories', '🏷 Categories & Limits'], ['issued', '🧾 Issued Records'], ['consumption', '🩺 Consumption Records'], ['notices', '📢 Notices & Login Record'], ['expiry', '⏳ Expiry Tracker']];
+    function isSubAdmin() { return isAdminRole() && localStorage.getItem('erp_sub') === '1'; }
+    function subTabs() { return (localStorage.getItem('erp_tabs') || '').split(',').filter(Boolean); }
+    function canTab(t) { if (!isSubAdmin()) return true; if (t === 'dashboard' || t === 'item' || t === 'riderdetail') return true; if (t === 'subadmins') return false; return subTabs().includes(t); }
+    function applyPerms() {
+      if (!isAdminRole()) return;
+      TAB_IDS.forEach(t => { const n = document.getElementById('nav-' + t); if (n) n.classList.toggle('hidden', !canTab(t)); });
+      document.querySelectorAll('#tabbar button[data-tb]').forEach(b => { if (['requests', 'demandroom', 'riders'].includes(b.dataset.tb)) b.style.display = canTab(b.dataset.tb) ? '' : 'none'; });
+      const fab = document.getElementById('chatFab'); if (fab && isSubAdmin()) fab.classList.add('hidden');
+    }
 
     function openProfile() { return openSettingsModal('profile'); }
     async function openSettingsModal(mode) {
       mode = mode === 'profile' ? 'profile' : 'full';
       closeSidebarIfMobile();
+      if (mode === 'full' && isSubAdmin()) { alert('A sub-admin password can only be changed by the main admin (Sub-Admins tab).'); return; }
       document.getElementById('settingsMsg').classList.add('hidden');
       ['setOtp', 'setNewPass', 'setConfirmPass', 'setAdminOld', 'setAdminNew', 'setAdminConfirm', 'setAuthOtp', 'setEmail'].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById('setOtpBox').classList.add('hidden');
@@ -6327,6 +6486,94 @@
       });
       downloadCSV(csv.join("\n"), "Demand_Room_Ledger.csv");
     }
+  </script>
+
+  <script>
+  /* ---------- click-to-sort for every table heading ----------
+     Works on the rows that are on screen. 1st click = A→Z / small→big / old→new, 2nd = reverse, 3rd = back to the original order.
+     The choice is remembered per table, so it also survives the 10-second auto refresh that redraws the table. */
+  (function () {
+    const SKIP_TXT = /^(|#|sr\.?|s\.?no\.?|select|action|actions|edit|delete|view|tick|✓|☐)$/i;
+    const state = {};          // table key -> { col: heading text, dir: 'asc'|'desc' }
+    let busy = false, queued = false, obs = null;
+    const keyOf = t => { let a = t.parentElement; while (a && !a.id && a !== document.body) a = a.parentElement; const base = (t.id || (a && a.id) || 'page'); const sib = a ? Array.from(a.querySelectorAll('table')) : []; return base + '#' + (t.id ? 0 : Math.max(0, sib.indexOf(t))); };
+    function cols(table) {      // heading cells of the LAST header row with their column index
+      const hr = table.tHead && table.tHead.rows.length ? table.tHead.rows[table.tHead.rows.length - 1] : null; if (!hr) return [];
+      const out = []; let c = 0;
+      Array.from(hr.cells).forEach(th => { const span = th.colSpan || 1; if (span === 1 && th.tagName === 'TH') out.push({ th, idx: c }); c += span; });
+      return out;
+    }
+    const total = hr => Array.from(hr.cells).reduce((n, c) => n + (c.colSpan || 1), 0);
+    function decorate(table) {
+      if (!table.tHead || !table.tBodies.length || table.classList.contains('no-sort')) return;
+      cols(table).forEach(({ th }) => {
+        if (th.classList.contains('sortable-th') || th.hasAttribute('onclick') || th.querySelector('input,select,button')) return;
+        const t = th.textContent.replace(/\s+/g, ' ').trim(); if (SKIP_TXT.test(t)) return;
+        th.classList.add('sortable-th'); th.title = 'Click to sort';
+      });
+    }
+    const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    function parse(txt) {
+      const t = String(txt).replace(/\s+/g, ' ').trim();
+      if (!t || /^[—–-]+$/.test(t) || /^n\/?a$/i.test(t)) return { e: true };
+      let m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(t); if (m) return { d: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) };
+      m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/.exec(t); if (m) return { d: Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) };
+      m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/.exec(t); if (m && MONTHS[m[2].toLowerCase()] !== undefined) return { d: Date.UTC(+m[3], MONTHS[m[2].toLowerCase()], +m[1]) };
+      const n = t.replace(/[,%]/g, ''); if (/^[-+]?\d*\.?\d+$/.test(n)) return { n: parseFloat(n) };
+      return { s: t };
+    }
+    function cmp(a, b) {
+      if (a.e || b.e) return 0;
+      if (a.n !== undefined && b.n !== undefined) return a.n - b.n;
+      if (a.d !== undefined && b.d !== undefined) return a.d - b.d;
+      const sa = a.s !== undefined ? a.s : String(a.n !== undefined ? a.n : new Date(a.d).toISOString()), sb = b.s !== undefined ? b.s : String(b.n !== undefined ? b.n : new Date(b.d).toISOString());
+      return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+    }
+    function apply(table, st) {
+      const tb = table.tBodies[0]; if (!tb) return;
+      const hr = table.tHead.rows[table.tHead.rows.length - 1], n = total(hr), cs = cols(table), cc = cs.find(x => x.th.textContent.replace(/\s+/g, ' ').trim() === st.col);
+      cols(table).forEach(x => x.th.removeAttribute('data-sortdir'));
+      const rows = Array.from(tb.rows); if (!rows.length) return;
+      // a row whose width differs from the heading (a detail / message row) travels with the row above it
+      const groups = []; rows.forEach(r => { const w = total(r); if (w === n || !groups.length) groups.push({ main: r, rest: [], o: +(r.dataset.o1 || 0) }); else groups[groups.length - 1].rest.push(r); });
+      groups.forEach((g, i) => { if (g.main.dataset.o1 === undefined) g.main.dataset.o1 = String(i + 1 + Math.random() * 0); });
+      groups.forEach(g => { g.o = +g.main.dataset.o1; });
+      if (!st.dir) { groups.sort((a, b) => a.o - b.o); }
+      else {
+        if (!cc) return;
+        const dir = st.dir === 'desc' ? -1 : 1;
+        groups.forEach(g => { const c = g.main.cells[cc.idx]; g.v = parse(c ? (c.dataset.sort || c.textContent) : ''); });
+        groups.sort((a, b) => { if (a.v.e && !b.v.e) return 1; if (b.v.e && !a.v.e) return -1; return cmp(a.v, b.v) * dir || a.o - b.o; });
+        cc.th.setAttribute('data-sortdir', st.dir);
+      }
+      busy = true; const f = document.createDocumentFragment(); groups.forEach(g => { f.appendChild(g.main); g.rest.forEach(r => f.appendChild(r)); }); tb.appendChild(f); if (obs) obs.takeRecords(); busy = false;
+    }
+    function stamp(table) {   // remember the original order once, before the first sort
+      const tb = table.tBodies[0]; if (!tb) return; if (tb.dataset.stamped === String(tb.rows.length) && tb.rows.length && tb.rows[0].dataset.o1 !== undefined) return;
+      Array.from(tb.rows).forEach((r, i) => { r.dataset.o1 = String(i + 1); }); tb.dataset.stamped = String(tb.rows.length);
+    }
+    document.addEventListener('click', e => {
+      const th = e.target.closest && e.target.closest('th.sortable-th'); if (!th) return;
+      const table = th.closest('table'); if (!table) return;
+      const k = keyOf(table), txt = th.textContent.replace(/\s+/g, ' ').trim(), cur = state[k];
+      let dir = 'asc'; if (cur && cur.col === txt) dir = cur.dir === 'asc' ? 'desc' : (cur.dir === 'desc' ? '' : 'asc');
+      stamp(table); state[k] = { col: txt, dir }; apply(table, state[k]);
+    });
+    function refresh(root) {
+      const list = root.matches && root.matches('table') ? [root] : Array.from(root.querySelectorAll ? root.querySelectorAll('table') : []);
+      list.forEach(t => { decorate(t); const st = state[keyOf(t)]; if (st && st.dir) { stamp(t); apply(t, st); } });
+    }
+    function schedule(nodes) { nodes.forEach(n => pend.add(n)); if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; const l = Array.from(pend); pend.clear(); l.forEach(n => { if (document.body.contains(n)) refresh(n); }); }); }
+    const pend = new Set();
+    obs = new MutationObserver(ms => {
+      if (busy) return;
+      const nodes = []; ms.forEach(m => { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!t) return; const tb = t.closest ? t.closest('table') : null; if (tb) nodes.push(tb); m.addedNodes.forEach(a => { if (a.nodeType === 1 && (a.matches('table') || a.querySelector('table'))) nodes.push(a); }); });
+      if (nodes.length) schedule(nodes);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => refresh(document.body));
+    refresh(document.body);
+  })();
   </script>
 </body>
 </html>
