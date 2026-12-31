@@ -682,9 +682,10 @@
         <!-- TAB: STOCK REQUESTS -->
         <section id="tab-requests" class="hidden space-y-3">
           <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-5">
-            <div>
-              <h3 class="text-2xl font-black text-slate-900">Stock Requests</h3>
-              <p class="text-xs text-slate-500 mt-0.5">ایڈمن اپروول، ایکسپائری ڈیٹ انٹری، ریکویسٹ ایڈٹ/ڈیلیٹ اور کسٹم تاریخ کے مطابق پرسن ہسٹری ایکسپورٹ۔ کسی آئٹم کو شامل نہ کرنا ہو تو اس کی مقدار 0 کر دیں۔</p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div><h3 class="text-2xl font-black text-slate-900">Stock Requests</h3>
+              <p class="text-xs text-slate-500 mt-0.5">ایڈمن اپروول، ایکسپائری ڈیٹ انٹری، ریکویسٹ ایڈٹ/ڈیلیٹ اور کسٹم تاریخ کے مطابق پرسن ہسٹری ایکسپورٹ۔ کسی آئٹم کو شامل نہ کرنا ہو تو اس کی مقدار 0 کر دیں۔</p></div>
+              <button onclick="openDirectIssue()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition shadow-md whitespace-nowrap">➕ Issue Stock to Rider</button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
               <div class="md:col-span-2">
@@ -782,7 +783,7 @@
           </div>
           <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h3 class="font-bold text-slate-800 text-lg">Office Inventory Issued Records</h3>
-              <button onclick="openBulkRecordModal('issued')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></div>
+              <span class="flex flex-wrap gap-2"><button onclick="openDirectIssue()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">➕ Issue Stock to Rider</button><button onclick="openBulkRecordModal('issued')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-xs">📤 Bulk Add (Excel)</button></span></div>
             <div id="issuedRawBox" class="overflow-x-auto max-h-[600px]">Loading...</div>
           </div>
         </section>
@@ -943,6 +944,23 @@
     </div>
   </div>
 
+  <div id="directIssueModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-emerald-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">➕ Issue Stock to Rider (without request)</h3><button onclick="closeDirectIssue()" class="text-white font-bold text-xl">✕</button></div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-600 leading-relaxed">Stock goes straight from the Demand Room to the rider's balance, like an approved request. It is written in the <b>Issued</b> records.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Rider</label><select id="diRider" class="w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-3 py-2 text-sm"></select></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Date</label><input type="date" id="diDate" class="w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-3 py-2 text-sm"></div>
+        </div>
+        <input id="diSearch" oninput="diFilter()" placeholder="Search item…" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+        <div id="diItems" class="space-y-2 max-h-[48vh] overflow-y-auto"></div>
+        <p id="diSummary" class="text-xs font-bold text-slate-600"></p>
+        <button id="diSaveBtn" onclick="saveDirectIssue()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md">✅ Issue Stock</button>
+      </div>
+    </div>
+  </div>
+
   <div id="exactStockModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-emerald-700 text-white p-5 flex justify-between items-center"><h3 class="font-bold text-lg">✏ Set Exact Demand Room Stock</h3><button onclick="closeExactStock()" class="text-white font-bold text-xl">✕</button></div>
@@ -1060,6 +1078,7 @@
       <div class="bg-slate-900 text-white p-5 flex justify-between items-center"><h3 id="editReqModalTitle" class="font-bold text-lg">✏️ Edit Stock Request</h3><button onclick="closeEditRequestModal()" class="text-white font-bold px-2 py-1">✕</button></div>
       <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <input type="hidden" id="editReqIdHidden">
+        <p id="editReqNote" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-xl p-2.5 leading-relaxed">This request is already approved. Changing a quantity also changes the Issued records, the Demand Room stock and the rider's balance by the same difference.</p>
         <div id="editReqItemsContainer" class="grid grid-cols-2 gap-3"></div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Admin Remarks / Note</label>
@@ -1516,7 +1535,7 @@
         img.onerror = fb; img.src = LOGO_URL;
       });
     }
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRf7cInnWt65KNAD2xZi3A1tu2U0fsEKwMls4KEuHw7FmDMdThzqJGTl2wcMHzRPLM2w/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNRL8woIUzRL-OxR_n6FwJjUq0t5psv4kdskmXal436NQTA1RqyPZsE4gCDmwgEa5UOQ/exec";
 
     let rawEmployees = [], rawIssued = [], rawConsumed = [], rawDemand = [], rawAdminConsumed = [], rawRequests = [], rawBorrows = [], rawCenterBorrows = [], rawCenterReturns = [], rawLate = [], rawNotices = [], rawNoticeAcks = [], rawLoginRecord = [], rawThresholds = [];
     let allCategories = [], fieldCategories = [];
@@ -1534,7 +1553,7 @@
     const EXCLUDED_FIELD_ITEMS = ["SMALL BAG", "LARGE BAG", "ICE POUCH", "ICE PACK", "TONER 05A", "TONER 79", "OTHERS"];
     const EXPIRY_REQUIRED_ITEMS = ["AEROBIC", "ANAEROBIC", "PEADS", "COVID"];
     const REQUEST_META_COLS = ["REQ ID", "REQUEST ID", "DATE", "REGION", "EMP ID", "EMP NAME", "STATUS", "HANDLER", "REMARKS", "CLOSED DATE"];
-    const MODAL_IDS = ['exactStockModal','chatPanel','settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
+    const MODAL_IDS = ['directIssueModal','exactStockModal','chatPanel','settingsModal','bulkRecordModal','demandModal','bulkDemandModal','adminConsumptionModal','staffModal','requestModal','editRequestModal','employeeFormModal','thresholdModal','bulkRiderModal','riderHistoryModal','borrowModal','centerReturnModal','passwordModal','createLoginModal','recoverPasswordModal','recordEditModal','expiryEditModal','consMissingModal','consHistoryModal','noticeAckModal'];
 
     /* ---------- helpers ---------- */
     function esc(s) {
@@ -2661,6 +2680,58 @@
       try { const res = await apiPost({ type: 'demand_adjust', items, expectOut, addedBy: toTitleCase(localStorage.getItem('logged_name') || 'Admin') }, { strict: true }); closeExactStock(); refreshAfterWrite(); toast('✅ Exact stock saved (' + (res.changed || 0) + ' item(s))'); }
       catch (e) { hideLoader(); alert('❌ ' + e.message); }
     }
+    /* ---------- issue stock to a rider without a request ---------- */
+    function openDirectIssue() {
+      computeDemandRoomBalances();
+      const ids = activeRiders('ALL');
+      document.getElementById('diRider').innerHTML = '<option value="">— choose rider —</option>' + ids.map(id => `<option value="${esc(id)}">${esc(id)} — ${esc(toTitleCase(empMap[id] || ''))} (${esc(empRegionMap[id] || 'Center 1')})</option>`).join('');
+      document.getElementById('diDate').value = toISODate(new Date());
+      document.getElementById('diSearch').value = '';
+      const items = allCategories.filter(c => isEnabled(c) && !isExpHolder(c) && (demandBalanceMap[c] || 0) > 0);
+      document.getElementById('diItems').innerHTML = items.length ? items.map(c => {
+        const avail = demandBalanceMap[c] || 0;
+        let exp = '';
+        if (needsExpiryInput(c)) {
+          const bl = batchesWithLeft(c), firstOk = bl.find(b => b.days !== null && b.days >= 0);
+          exp = bl.length
+            ? `<select class="di-exp bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs font-semibold text-amber-900 max-w-[15rem]" data-item="${esc(c)}" onchange="this.parentElement.querySelector('.di-exp-other').classList.toggle('hidden', this.value !== '__other')"><option value="">— expiry / batch —</option>${bl.map(b => `<option value="${esc(b.d)}" ${firstOk && b === firstOk ? 'selected' : ''}>${esc(b.d)} • SIN ${esc(b.sin || '—')} • ${b.left} left${b.days !== null && b.days < 0 ? ' • EXPIRED' : ''}</option>`).join('')}<option value="__other">Other date…</option></select><input type="date" class="di-exp-other hidden bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs" data-item="${esc(c)}">`
+            : `<span class="text-[10px] text-rose-600">No open batch</span><input type="date" class="di-exp-other bg-amber-50 border border-amber-300 rounded px-2 py-1 text-xs" data-item="${esc(c)}">`;
+        }
+        return `<div class="di-row flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs" data-name="${esc(c.toLowerCase())} ${esc(toTitleCase(c).toLowerCase())}"><div><strong class="text-slate-800">${T(c)}</strong> <span class="text-[11px] text-emerald-700">(Demand Avail: ${avail})</span></div><div class="flex flex-wrap items-center gap-2">${exp}<input type="number" min="0" max="${avail}" step="1" value="" placeholder="0" data-item="${esc(c)}" data-avail="${avail}" oninput="diSum()" class="di-qty w-20 text-center border-2 border-slate-400 rounded-lg px-1 py-1 font-bold text-sky-700"></div></div>`;
+      }).join('') : '<p class="text-sm text-slate-500 p-3">No stock available in the Demand Room.</p>';
+      document.getElementById('directIssueModal').classList.remove('hidden'); diSum();
+    }
+    function closeDirectIssue() { document.getElementById('directIssueModal').classList.add('hidden'); }
+    function diFilter() { const q = document.getElementById('diSearch').value.trim().toLowerCase(); document.querySelectorAll('#diItems .di-row').forEach(r => { r.style.display = !q || r.dataset.name.includes(q) ? '' : 'none'; }); }
+    function diPicked() { const o = {}; document.querySelectorAll('.di-qty').forEach(i => { const v = Number(i.value); if (i.value !== '' && v > 0) o[i.dataset.item] = v; }); return o; }
+    function diSum() {
+      const p = diPicked(), n = Object.keys(p).length, tot = Object.values(p).reduce((a, b) => a + b, 0);
+      document.querySelectorAll('.di-qty').forEach(i => { i.style.borderColor = Number(i.value) > Number(i.dataset.avail) ? '#e11d48' : ''; });
+      document.getElementById('diSummary').innerText = n ? `${n} item(s), ${tot} pieces selected.` : 'Nothing selected yet.';
+    }
+    async function saveDirectIssue() {
+      const rid = document.getElementById('diRider').value, date = document.getElementById('diDate').value, items = diPicked();
+      if (!rid) { alert('Choose a rider first.'); return; }
+      if (!date || date > toISODate(new Date())) { alert('Date is empty or in the future.'); return; }
+      if (!Object.keys(items).length) { alert('Enter a quantity for at least one item.'); return; }
+      const over = Object.keys(items).filter(k => items[k] > (demandBalanceMap[k] || 0));
+      if (over.length) { alert('More than the Demand Room has:\n• ' + over.map(k => `${toTitleCase(k)} (available ${demandBalanceMap[k] || 0}, asked ${items[k]})`).join('\n• ')); return; }
+      if (noNet()) { alert('Internet is needed to issue stock.'); return; }
+      const expiry = {}, noExp = [];
+      Object.keys(items).forEach(k => {
+        if (!needsExpiryInput(k)) return;
+        const sel = document.querySelector(`.di-exp[data-item="${CSS.escape(k)}"]`), oth = document.querySelector(`.di-exp-other[data-item="${CSS.escape(k)}"]`);
+        const v = sel ? (sel.value === '__other' ? oth.value : sel.value) : (oth ? oth.value : '');
+        if (v) expiry[k] = v; else noExp.push(toTitleCase(k));
+      });
+      const rname = toTitleCase(empMap[rid] || rid);
+      if (!confirm(`Issue stock to ${rname} (${rid}) on ${date}?\n\n${Object.keys(items).map(k => `${toTitleCase(k)}: ${items[k]}`).join('\n')}${noExp.length ? '\n\n⚠ No expiry date chosen for: ' + noExp.join(', ') : ''}`)) return;
+      showLoader('Issuing stock...');
+      try {
+        await apiPost({ type: 'issue_direct', riderId: rid, date, items, expiry, clientId: 'di-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }, { strict: true });
+        closeDirectIssue(); refreshAfterWrite(); toast('✅ Stock issued to ' + rname);
+      } catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
     function openBulkDemandModal() { document.getElementById('bulkDemandModal').classList.remove('hidden'); }
     function closeBulkDemandModal() { document.getElementById('bulkDemandModal').classList.add('hidden'); }
 
@@ -2970,6 +3041,7 @@
       document.getElementById('editReqIdHidden').value = reqId;
       document.getElementById('editReqModalTitle').innerText = `✏️ Edit Request: ${reqId} (${req.empName})`;
       document.getElementById('editReqRemarksInput').value = req.remarks || "";
+      document.getElementById('editReqNote').classList.toggle('hidden', norm(req.status) !== 'RESOLVED');
       document.getElementById('editReqItemsContainer').innerHTML = fieldCategories.map(item => `
         <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
           <label class="block text-xs font-bold text-slate-700 mb-1">${T(item)}</label>
@@ -2989,7 +3061,7 @@
         const res = await apiPost({ type: "edit_request", reqId, items, remarks });
         closeEditRequestModal();
         refreshAfterWrite();
-        alert(savedMsg(res, "✅ Request Updated In Google Sheet!"));
+        alert(savedMsg(res, "✅ Request Updated In Google Sheet!" + (res && res.issuedAdjusted ? "\nIssued records, Demand Room and rider balance were updated too." : "")));
       } catch (e) { hideLoader(); alert("❌ Error: " + e.message); }
     }
 
@@ -5707,7 +5779,9 @@
 
         // the first columns always hold Date / Region / Emp ID / Emp Name (Case Number for consumption), whatever the sheet header says
         const POS_LABELS = kind === 'consumed' ? ["Date", "Region", "Emp ID", "Emp Name", "Case Number"] : ["Date", "Region", "Emp ID", "Emp Name"];
-        let html = `<table id="${tableId}" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold">`;
+        const selSet = rawSel[kind];
+        let html = `<div class="flex flex-wrap items-center gap-2 mb-3 text-xs"><label class="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer"><input type="checkbox" class="w-[18px] h-[18px] accent-emerald-600" onchange="rawSelAll('${kind}',this.checked)"> Select all shown</label><span id="rawSelCnt_${kind}" class="font-bold text-slate-500"></span><button onclick="rawDeleteSel('${kind}')" id="rawSelDel_${kind}" class="hidden bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg transition">🗑️ Delete Selected</button><button onclick="rawExportSel('${kind}')" id="rawSelExp_${kind}" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-lg transition">📥 Export Selected</button><button onclick="rawSelClear('${kind}')" id="rawSelClr_${kind}" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg transition">✖ Clear</button></div>`;
+        html += `<table id="${tableId}" class="rawtbl w-full text-left text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 font-bold"><th class="p-3 border-b no-export w-8"></th>`;
         validColIndices.forEach(idx => { html += `<th data-ci="${idx}" class="p-3 border-b whitespace-nowrap">${idx < POS_LABELS.length ? esc(POS_LABELS[idx]) : T(h[idx])}</th>`; });
         html += `<th class="p-3 border-b whitespace-nowrap no-export fz-r">Actions</th>`;
         html += `</tr></thead><tbody class="divide-y divide-slate-100">`;
@@ -5725,7 +5799,8 @@
           if (startFilter && rowDate && rowDate < startFilter) continue;
           if (endFilter && rowDate && rowDate > endFilter) continue;
           count++;
-          html += `<tr class="hover:bg-slate-50">`;
+          const fpSel = r.slice(0, fpLen).map(x => (x === null || x === undefined) ? "" : x).join("|");
+          html += `<tr class="hover:bg-slate-50"><td class="p-3 no-export"><input type="checkbox" class="raw-chk w-[18px] h-[18px] accent-emerald-600 cursor-pointer" data-kind="${kind}" data-row="${i + 1}" data-fpl="${fpLen}" data-fp="${esc(fpSel)}" ${selSet.has(fpSel + '#' + (i + 1)) ? 'checked' : ''} onchange="rawSelToggle(this)"></td>`;
           validColIndices.forEach(idx => {
             let val = (r[idx] !== undefined && r[idx] !== null) ? r[idx] : '';
             if (idx === 0 && rowDate) val = rowDate;
@@ -5740,12 +5815,46 @@
           </td>`;
           html += `</tr>`;
         }
-        if (count === 0) html += `<tr><td colspan="${validColIndices.length + 1}" class="p-6 text-center text-slate-400">No Matching Records Found For Selected Filters.</td></tr>`;
+        if (count === 0) html += `<tr><td colspan="${validColIndices.length + 2}" class="p-6 text-center text-slate-400">No Matching Records Found For Selected Filters.</td></tr>`;
         return html + `</tbody></table>`;
       };
       document.getElementById('issuedRawBox').innerHTML = buildFilteredTable(rawIssued, 'issuedRawTable', 'issuedSearchInput', 'issuedRegionFilter', 'issuedStartDate', 'issuedEndDate', 'issued');
       document.getElementById('consumptionRawBox').innerHTML = buildFilteredTable(rawConsumed, 'consumptionRawTable', 'consSearchInput', 'consRegionFilter', 'consStartDate', 'consEndDate', 'consumed');
       applyFreeze('issuedRawTable'); applyFreeze('consumptionRawTable');
+      rawSelSync('issued'); rawSelSync('consumed');
+    }
+    /* ---------- multiple selection in the Issued / Consumption record tables ---------- */
+    const rawSel = { issued: new Set(), consumed: new Set() };
+    const rawKey = el => el.dataset.fp + '#' + el.dataset.row;
+    function rawSelSync(kind) {
+      const boxes = Array.from(document.querySelectorAll('.raw-chk[data-kind="' + kind + '"]')), have = new Set(boxes.map(rawKey));
+      Array.from(rawSel[kind]).forEach(k => { if (!have.has(k)) rawSel[kind].delete(k); });
+      const n = rawSel[kind].size, set = (id, on) => { const e = document.getElementById(id + kind); if (e) e.classList.toggle('hidden', !on); };
+      const c = document.getElementById('rawSelCnt_' + kind); if (c) c.innerText = n ? n + ' selected' : '';
+      set('rawSelDel_', n > 0); set('rawSelExp_', n > 0); set('rawSelClr_', n > 0);
+    }
+    function rawSelToggle(el) { const k = rawKey(el), s = rawSel[el.dataset.kind]; if (el.checked) s.add(k); else s.delete(k); rawSelSync(el.dataset.kind); }
+    function rawSelAll(kind, on) { document.querySelectorAll('.raw-chk[data-kind="' + kind + '"]').forEach(b => { b.checked = on; if (on) rawSel[kind].add(rawKey(b)); else rawSel[kind].delete(rawKey(b)); }); rawSelSync(kind); }
+    function rawSelClear(kind) { rawSel[kind].clear(); document.querySelectorAll('.raw-chk[data-kind="' + kind + '"]').forEach(b => { b.checked = false; }); rawSelSync(kind); }
+    function rawChosen(kind) { return Array.from(document.querySelectorAll('.raw-chk[data-kind="' + kind + '"]')).filter(b => rawSel[kind].has(rawKey(b))); }
+    async function rawDeleteSel(kind) {
+      const boxes = rawChosen(kind); if (!boxes.length) { alert('Nothing selected on screen.'); return; }
+      if (noNet()) { alert('Internet is needed to delete records.'); return; }
+      if (!confirm(`Delete ${boxes.length} selected ${kind === 'issued' ? 'Issued' : 'Consumption'} record(s) for ever?` + (kind === 'issued' ? '\n(Deleting Issued records gives the stock back to the Demand Room and takes it from the riders.)' : '\n(Deleting consumption gives the stock back to the riders.)') + '\n\nThis cannot be undone.')) return;
+      showLoader('Deleting ' + boxes.length + ' record(s)...');
+      try {
+        const res = await apiPost({ type: 'delete_records', kind, rows: boxes.map(b => ({ row: Number(b.dataset.row), fp: b.dataset.fp, fpLen: Number(b.dataset.fpl) })) }, { strict: true });
+        rawSel[kind].clear(); refreshAfterWrite(); toast('🗑️ ' + ((res && res.deleted) || boxes.length) + ' record(s) deleted');
+      } catch (e) { hideLoader(); alert('❌ ' + e.message); }
+    }
+    function rawExportSel(kind) {
+      const boxes = rawChosen(kind); if (!boxes.length) return;
+      const rows = (kind === 'issued' ? rawIssued : rawConsumed), h = rows[0] || [];
+      const keep = []; h.forEach((c, i) => { const n = c ? c.toString().trim() : ''; if (n && !/threshold|max limit/i.test(n)) keep.push(i); });
+      const out = [keep.map(i => h[i])];
+      boxes.forEach(b => { const r = rows[Number(b.dataset.row) - 1]; if (r) out.push(keep.map(i => r[i] === undefined || r[i] === null ? '' : r[i])); });
+      const csv = out.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = (kind === 'issued' ? 'Issued' : 'Consumption') + '_selected.csv'; a.click();
     }
 
     // Freeze the identifying columns (Emp ID + Name; Date + Region too when the screen is wide) and pin Actions to the right.
